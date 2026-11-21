@@ -1,9 +1,10 @@
 """
-train_mos.py — Multi-Station HRRRv4 MOS Trainer (Synoptic Data API + Raw IEM AZ_COOP)
+train_mos.py — Multi-Station HRRRv4 MOS Trainer (Synoptic Data API + Un-Estimated IEM COOP)
 - Trains on EVERY available HRRRv4 day (SAMPLE_STEP_DAYS = 1) across 00Z, 06Z, 12Z, 18Z
   while preserving the chronological 75% train / 25% holdout validation split.
-- Uses raw observed NWS COOP daily reports (network=AZ_COOP) rather than estimated
-  Climodat (AZCLIMATE) series, and removes non-physical aggregates (AZ0000, AZC002).
+- Uses strictly observed NWS COOP daily reports (raw AZ_COOP + un-estimated AZCLIMATE
+  fallback for WFO/SHEF-reported COOP sites like Bellemont WFO AZ0678), and removes
+  non-physical aggregates (AZ0000, AZC002).
 """
 import argparse
 import asyncio
@@ -330,11 +331,10 @@ def discover_all_public_northern_az_stations(
             "elev_ft": 5000,
         }
         match = resolve_physical_az_coop(cand_meta, coop_catalog)
-        if match is None:
-            continue
-        cand_meta["az_coop_id"] = match["az_coop_id"]
-        if match.get("elev_ft") is not None:
-            cand_meta["elev_ft"] = match["elev_ft"]
+        if match is not None:
+            cand_meta["az_coop_id"] = match["az_coop_id"]
+            if match.get("elev_ft") is not None:
+                cand_meta["elev_ft"] = match["elev_ft"]
         candidates[sid] = cand_meta
 
     new_syn_ids = [sid for sid, m in candidates.items() if sid not in existing_stations and m.get("source") == "SYNOPTIC"]
@@ -369,7 +369,7 @@ def discover_all_public_northern_az_stations(
             if df is not None and not df.empty and len(df) >= req_days and df.index.max() >= recent_cutoff:
                 verified[sid] = candidates[sid]
                 prefetched_obs[sid] = df
-                print(f"  [+] Verified Raw COOP ({candidates[sid]['az_coop_id']}): {sid} — {candidates[sid]['name']} ({len(df)} days)")
+                print(f"  [+] Verified Raw COOP: {sid} — {candidates[sid]['name']} ({len(df)} days)")
         except Exception:
             continue
 
@@ -735,7 +735,8 @@ def main():
         if obs_df is not None:
             cached_hits += 1
         else:
-            print(f"[{idx}/{len(coop_targets)}] Fetching raw AZ_COOP ({meta.get('az_coop_id')}) observations for {sid} ({meta['name']})...")
+            src_lbl = meta.get("az_coop_id") or f"un-estimated {meta.get('iem_id', sid)}"
+            print(f"[{idx}/{len(coop_targets)}] Fetching raw COOP ({src_lbl}) observations for {sid} ({meta['name']})...")
             try:
                 obs_df = fetch_raw_az_coop_daily_df(sid, meta, START_DATE, END_DATE, session=session)
                 save_cached_obs(sid, obs_df)
@@ -744,7 +745,7 @@ def main():
                 continue
 
         if obs_df is None or obs_df.empty or not isinstance(obs_df.index, pd.DatetimeIndex):
-            print(f"  [!] Skipping {sid}: no valid un-estimated AZ_COOP records returned.")
+            print(f"  [!] Skipping {sid}: no valid un-estimated COOP records returned.")
             continue
         obs_df = obs_df[obs_df.index <= pd.Timestamp(END_DATE)]
         if len(obs_df) < 200:
