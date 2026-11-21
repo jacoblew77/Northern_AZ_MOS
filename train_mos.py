@@ -143,27 +143,29 @@ def format_station_name(raw_name: str, network: str) -> str:
 
 def sanitize_stations_dict(raw_stations: dict, session: requests.Session) -> dict:
     """
-    Removes non-physical COOP aggregates (AZ0000, AZC002), links physical AZ#### COOP
-    sites to their real 5-character AZ_COOP station ID, and fixes double-converted elevations.
+    Removes non-physical COOP aggregates (AZ0000, AZC002) and duplicate airport COOPs,
+    links physical AZ#### COOP sites to their AZ_COOP ID when available (or keeps iem_id
+    for un-estimated AZCLIMATE fallback such as Bellemont WFO AZ0678), and fixes elevations.
     """
     coop_catalog = fetch_az_coop_catalog(session)
     cleaned = {}
     for sid, meta in raw_stations.items():
         if is_synthetic_coop_station(sid, meta.get("name", "")):
-            print(f"  [-] Dropping non-physical aggregate station: {sid} ({meta.get('name', '')})")
+            print(f"  [-] Dropping non-physical/duplicate station: {sid} ({meta.get('name', '')})")
             continue
 
         m = dict(meta)
         if m.get("network") == "AZCLIMATE":
-            match = resolve_physical_az_coop(m, coop_catalog)
-            if match is None:
-                print(f"  [-] Dropping unmapped/non-physical COOP station: {sid} ({m.get('name', '')})")
+            if not re.match(r"^AZ\d{4}$", str(sid).strip().upper()):
+                print(f"  [-] Dropping invalid COOP ID: {sid} ({m.get('name', '')})")
                 continue
             m["source"] = "IEM_COOP"
             m["iem_id"] = sid
-            m["az_coop_id"] = match["az_coop_id"]
-            if match.get("elev_ft") is not None:
-                m["elev_ft"] = match["elev_ft"]
+            match = resolve_physical_az_coop(m, coop_catalog)
+            if match is not None:
+                m["az_coop_id"] = match["az_coop_id"]
+                if match.get("elev_ft") is not None:
+                    m["elev_ft"] = match["elev_ft"]
             elif m.get("elev_ft", 5000) > 13000:
                 m["elev_ft"] = int(round(m["elev_ft"] / 3.28084))
         else:
