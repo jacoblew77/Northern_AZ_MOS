@@ -3,6 +3,8 @@ update_forecast.py — Operational 6-Hourly HRRR MOS Runner (Synoptic + Un-Estim
 - Fetches latest 48-hr synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 - Verifies against Synoptic UTC diurnal windows and strictly un-estimated IEM COOP reports
   (including WFO/SHEF-reported COOP sites such as Bellemont WFO AZ0678).
+- Includes Today in the verification history chart so this morning's MOS and raw HRRR
+  forecasts appear even before official observations post.
 - Writes:
   * docs/all_forecasts.json    — Full set of trained stations (consumed by docs/index.html).
   * docs/latest_forecasts.json — Stripped-down curated list controlled by control_stations.json
@@ -299,7 +301,8 @@ def find_init_for_verify_date(target_v_date: datetime.date, cyc: str, fhrs: list
 
 
 def backfill_past_7_days(stations: dict, hist_records: dict, today_mst: datetime.date):
-    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, 0, -1)]
+    """Backfills missing cycle guidance across [today_mst - 7d .. today_mst] (including Today)."""
+    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
     sample_stn = next(iter(stations.values()))
 
     needed_runs = {}
@@ -325,7 +328,7 @@ def backfill_past_7_days(stations: dict, hist_records: dict, today_mst: datetime
         return
 
     tasks = [(init_dt, fh) for init_dt, fhr_set in sorted(needed_runs.items()) for fh in sorted(fhr_set)]
-    print(f"Backfilling multi-cycle 7-day verification ({len(missing_jobs)} slots across {len(tasks)} GRIB slices)...")
+    print(f"Backfilling multi-cycle verification + Today ({len(missing_jobs)} slots across {len(tasks)} GRIB slices)...")
 
     with ThreadPoolExecutor(max_workers=24) as pool:
         fetched = list(pool.map(
@@ -369,7 +372,8 @@ def backfill_past_7_days(stations: dict, hist_records: dict, today_mst: datetime
 
 
 def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict, today_mst: datetime.date) -> dict:
-    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, 0, -1)]
+    """Builds the 8-day series (past 7 days + Today) for each synoptic cycle."""
+    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
     stn_hist = hist_records.get(stn_id, {})
 
     by_cycle = {}
@@ -390,7 +394,7 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
                     raw_errs.append(abs(raw_f - obs_val))
                 cyc_out[kind].append({
                     "date": d_iso,
-                    "label": dt.strftime("%a %m/%d"),
+                    "label": f"Today {dt.strftime('%m/%d')}" if dt == today_mst else dt.strftime("%a %m/%d"),
                     "obs_f": obs_val,
                     "mos_f": mos_f,
                     "raw_f": raw_f,
@@ -463,8 +467,6 @@ def main():
             hist_bundle = json.load(f)
         if hist_bundle.get("schema_version") == 2:
             hist_records = hist_bundle.get("records", {})
-
-    backfill_past_7_days(stations, hist_records, today_mst)
 
     base_meta = {
         "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -553,8 +555,6 @@ def main():
         for old_iso in [d for d in stn_hist if d < prune_cutoff]:
             del stn_hist[old_iso]
 
-        verif_7d = build_station_7d_verification(stn_id, obs_map, hist_records, today_mst)
-
         all_stations_out[stn_id] = {
             "id": stn_id,
             "name": meta["name"],
@@ -567,8 +567,15 @@ def main():
             "prev_obs_max": round(last_max, 1) if last_max is not None else None,
             "periods": periods_out,
             "hourly_curve": hourly_curve,
-            "past_7d_verification": verif_7d,
+            "past_7d_verification": {},
         }
+
+    # Backfill any missing cycle slots across past 7 days + Today, then build verification series
+    backfill_past_7_days(stations, hist_records, today_mst)
+    for stn_id in all_stations_out:
+        all_stations_out[stn_id]["past_7d_verification"] = build_station_7d_verification(
+            stn_id, obs_maps.get(stn_id, {}), hist_records, today_mst
+        )
 
     curated_latest_out = build_curated_latest_forecasts(all_stations_out)
 
