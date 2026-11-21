@@ -1,10 +1,9 @@
 """
-mos_core.py — Shared Constants, Raw Observation Ingestion (Synoptic + Raw AZ_COOP),
+mos_core.py — Shared Constants, Raw Observation Ingestion (Synoptic + Un-Estimated IEM COOP),
 and HRRR Predictor Feature Engineering for Northern AZ MOS.
 """
 import datetime
 import io
-import json
 import math
 import os
 import re
@@ -18,11 +17,12 @@ from urllib3.util import Retry
 
 SYNOPTIC_BASE = "https://api.synopticdata.com/v2"
 IEM_DAILY_URL = "https://mesonet.agron.iastate.edu/cgi-bin/request/daily.py"
+IEM_DAILY_TXT_URL = "https://mesonet.agron.iastate.edu/api/1/daily.txt"
 IEM_AZCOOP_GEOJSON = "https://mesonet.agron.iastate.edu/geojson/network/AZ_COOP.geojson"
 IEM_AZCLIMATE_GEOJSON = "https://mesonet.agron.iastate.edu/geojson/network/AZCLIMATE.geojson"
 
-# Non-physical regional/statewide aggregates in IEM Climodat to always exclude
-SYNTHETIC_COOP_IDS = {"AZ0000"}
+# Non-physical regional/statewide aggregates & duplicate airport Climodat threads to exclude
+SYNTHETIC_COOP_IDS = {"AZ0000", "AZ3010", "AZ7855", "AZ9439"}
 SYNTHETIC_COOP_PREFIXES = ("AZC",)
 
 NETWORK_PRIORITY = {
@@ -73,7 +73,7 @@ _AZ_COOP_CATALOG_CACHE = None
 
 
 def is_synthetic_coop_station(sid: str, name: str = "") -> bool:
-    """Returns True for non-physical IEM Climodat aggregates (statewide mean / climate divisions)."""
+    """Returns True for non-physical IEM Climodat aggregates or duplicate airport COOP threads."""
     s = str(sid).strip().upper()
     n = str(name).strip().lower()
     if s in SYNTHETIC_COOP_IDS or any(s.startswith(p) for p in SYNTHETIC_COOP_PREFIXES):
@@ -87,7 +87,7 @@ def create_sync_session(pool_size: int = 24) -> requests.Session:
     s = requests.Session()
     retries = Retry(
         total=4,
-        backoff_factor=0.7,
+        backoff_factor=1.0,
         status_forcelist=[429, 500, 502, 503, 504],
         raise_on_status=False,
     )
@@ -205,7 +205,7 @@ def parse_timeseries_diurnal_df(
 
 
 def fetch_az_coop_catalog(session: requests.Session = None) -> list:
-    """Fetches physical NWS COOP stations from IEM's AZ_COOP network (no synthetic Climodat sites)."""
+    """Fetches physical NWS COOP stations from IEM's AZ_COOP network."""
     global _AZ_COOP_CATALOG_CACHE
     if _AZ_COOP_CATALOG_CACHE is not None:
         return _AZ_COOP_CATALOG_CACHE
@@ -243,8 +243,8 @@ def fetch_az_coop_catalog(session: requests.Session = None) -> list:
 
 def resolve_physical_az_coop(meta: dict, catalog: list) -> dict:
     """
-    Matches an AZ#### station entry to its physical 5-character NWSLI station in AZ_COOP
-    by coordinate proximity (<= 6 km). Returns matched AZ_COOP metadata or None.
+    Matches an AZ#### station entry to its 5-character NWSLI station in AZ_COOP
+    by coordinate proximity (<= 6 km), if present in AZ_COOP.
     """
     if meta.get("az_coop_id"):
         target_id = str(meta["az_coop_id"]).strip().upper()
@@ -270,6 +270,130 @@ def resolve_physical_az_coop(meta: dict, catalog: list) -> dict:
     return None
 
 
+def _is_truthy_flag(val) -> bool:
+    if pd.isna(val):
+        return False
+    s = str(val).strip().lower()
+    return s in ("true", "t", "1", "yes", "y", "e")
+
+
+def _parse_iem_daily_csv(csv_text: str, filter_estimated: bool = False) -> pd.DataFrame:
+    """
+    Parses CSV output from IEM daily.py or /api/1/daily.txt.
+    When `filter_estimated=True` (used on AZCLIMATE), rejects any temperature
+    marked estimated (`*_estimated == True`) so synthetic Climodat values are never used.
+    """
+    if not csv_text or len(csv_text.strip()) < 25:
+        return pd.DataFrame()
+
+    df = pd.read_csv(io.StringIO(csv_text), comment="#", na_values=["M", "T", " ", "", "None", "null"])
+    if df.empty:
+        return pd.DataFrame()
+    df.columns = [c.strip().lower() for c in df.columns]
+
+    stn_col = next((c for c in ["station", "stid", "id"] if c in df.columns), None)
+    date_col = next((c for c in ["day", "date"] if c in df.columns), None)
+    min_col = next((c for c in ["min_temp_f", "low", "tmin"] if c in df.columns), None)
+    max_col = next((c for c in ["max_temp_f", "high", "tmax"] if c in df.columns), None)
+    if not date_col or not min_col or not max_col:
+        return pd.DataFrame()
+
+    df["obs_min"] = pd.to_numeric(df[min_col], errors="coerce")
+    df["obs_max"] = pd.to_numeric(df[max_col], errors="coerce")
+
+    if filter_estimated:
+        est_cols = [c for c in df.columns if "estim" in c]
+        if est_cols:
+            for ec in est_cols:
+                is_est = df[ec].map(_is_truthy_flag)
+                if "min" in ec:
+                    df.loc[is_est, "obs_min"] = np.nan
+                elif "max" in ec:
+                    df.loc[is_est, "obs_max"] = np.nan
+                else:
+                    # Generic temp_estimated / is_estimated flag
+                    if "precip" not in ec and "snow" not in ec:
+                        df.loc[is_est, ["obs_min", "obs_max"]] = np.nan
+        else:
+            # Fallback for headerless/short-named daily.txt where boolean columns immediately follow max_temp_f, min_temp_f
+            cols = list(df.columns)
+            max_idx = cols.index(max_col)
+            min_idx = cols.index(min_col)
+            for offset in (1, 2):
+                cand_idx = max(max_idx, min_idx) + offset
+                if cand_idx < len(cols):
+                    c_name = cols[cand_idx]
+                    sample_vals = set(df[c_name].dropna().astype(str).str.lower().unique())
+                    if sample_vals and sample_vals <= {"true", "false", "0", "1"}:
+                        is_est = df[c_name].map(_is_truthy_flag)
+                        df.loc[is_est, ["obs_min", "obs_max"]] = np.nan
+
+    df["date"] = pd.DatetimeIndex(pd.to_datetime(df[date_col], errors="coerce")).tz_localize(None).normalize()
+    df = df.dropna(subset=["date"])
+
+    df.loc[(df["obs_min"] < -55.0) | (df["obs_min"] > 135.0), "obs_min"] = np.nan
+    df.loc[(df["obs_max"] < -55.0) | (df["obs_max"] > 135.0), "obs_max"] = np.nan
+    bad_pair = df["obs_min"].notna() & df["obs_max"].notna() & (
+        (df["obs_max"] < df["obs_min"]) | ((df["obs_max"] - df["obs_min"]) > 75.0)
+    )
+    df.loc[bad_pair, ["obs_min", "obs_max"]] = np.nan
+    df = df.dropna(subset=["obs_min", "obs_max"], how="all")
+    if df.empty:
+        return pd.DataFrame()
+
+    keep_cols = ["date", "obs_min", "obs_max"]
+    if stn_col:
+        df["station"] = df[stn_col].astype(str).str.strip().str.upper()
+        keep_cols.insert(0, "station")
+
+    return df[keep_cols].round(1)
+
+
+def fetch_azclimate_unestimated_df(
+    iem_id: str,
+    start_date: str,
+    end_date: str,
+    session: requests.Session = None,
+) -> pd.DataFrame:
+    """
+    Fetches annual blocks from IEM's AZCLIMATE daily API for physical sites like
+    Bellemont WFO (AZ0678) that report under WFO/SHEF IDs rather than 5-char AZ_COOP IDs,
+    strictly stripping every day where IEM's `estimated` flag is True.
+    """
+    sess = session or create_sync_session()
+    s_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d") - datetime.timedelta(days=2)
+    e_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+    frames = []
+
+    for yr in range(s_dt.year, e_dt.year + 1):
+        resp = sess.get(
+            IEM_DAILY_TXT_URL,
+            params={"network": "AZCLIMATE", "station": iem_id, "year": yr},
+            timeout=30,
+        )
+        time.sleep(0.4)
+        if resp.status_code != 200:
+            continue
+        parsed = _parse_iem_daily_csv(resp.text, filter_estimated=True)
+        if not parsed.empty:
+            frames.append(parsed)
+
+    if not frames:
+        return pd.DataFrame()
+
+    combined = pd.concat(frames, ignore_index=True)
+    combined = combined[(combined["date"] >= pd.Timestamp(s_dt)) & (combined["date"] <= pd.Timestamp(e_dt))]
+    if combined.empty:
+        return pd.DataFrame()
+
+    return (
+        combined[["date", "obs_min", "obs_max"]]
+        .drop_duplicates(subset=["date"])
+        .sort_values("date")
+        .set_index("date")
+    )
+
+
 def fetch_raw_az_coop_daily_df(
     stn_id: str,
     meta: dict,
@@ -278,8 +402,10 @@ def fetch_raw_az_coop_daily_df(
     session: requests.Session = None,
 ) -> pd.DataFrame:
     """
-    Fetches strictly observed (NEVER IEM-estimated) daily High/Low temperatures from
-    IEM's raw AZ_COOP network (/cgi-bin/request/daily.py). Missing observer days remain NaN.
+    Fetches strictly observed (NEVER estimated) daily High/Low temperatures for a COOP site:
+      1. Queries raw IEM AZ_COOP (/cgi-bin/request/daily.py) if mapped to a 5-char AZ_COOP ID.
+      2. Falls back to un-estimated AZCLIMATE (filtering out all `estimated=True` rows) for
+         WFO/SHEF-reported COOP sites such as Bellemont WFO (AZ0678 / FGZ).
     """
     if is_synthetic_coop_station(stn_id, meta.get("name", "")):
         return pd.DataFrame()
@@ -287,61 +413,135 @@ def fetch_raw_az_coop_daily_df(
     sess = session or create_sync_session()
     catalog = fetch_az_coop_catalog(sess)
     coop_match = resolve_physical_az_coop(meta, catalog)
-    if coop_match is None:
-        return pd.DataFrame()
 
-    az_coop_id = coop_match["az_coop_id"]
-    s_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d") - datetime.timedelta(days=2)
-    e_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+    if coop_match is not None:
+        az_coop_id = coop_match["az_coop_id"]
+        s_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d") - datetime.timedelta(days=2)
+        e_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+        resp = sess.get(
+            IEM_DAILY_URL,
+            params={
+                "network": "AZ_COOP",
+                "stations": az_coop_id,
+                "sts": s_dt.strftime("%Y-%m-%d"),
+                "ets": e_dt.strftime("%Y-%m-%d"),
+                "var": "max_temp_f,min_temp_f",
+                "format": "csv",
+                "na": "M",
+            },
+            timeout=30,
+        )
+        time.sleep(2.1)  # Respect IEM daily.py 2-second per-IP throttle
+        if resp.status_code == 200:
+            parsed = _parse_iem_daily_csv(resp.text, filter_estimated=False)
+            if not parsed.empty:
+                return (
+                    parsed[["date", "obs_min", "obs_max"]]
+                    .drop_duplicates(subset=["date"])
+                    .sort_values("date")
+                    .set_index("date")
+                )
 
-    params = {
-        "network": "AZ_COOP",
-        "stations": az_coop_id,
-        "sts": s_dt.strftime("%Y-%m-%d"),
-        "ets": e_dt.strftime("%Y-%m-%d"),
-        "var": "max_temp_f,min_temp_f",
-        "format": "csv",
-        "na": "M",
-    }
-    resp = sess.get(IEM_DAILY_URL, params=params, timeout=30)
-    resp.raise_for_status()
-    if not resp.text or len(resp.text.strip()) < 30:
-        return pd.DataFrame()
+    iem_id = meta.get("iem_id", stn_id)
+    if re.match(r"^AZ\d{4}$", str(iem_id).upper()):
+        return fetch_azclimate_unestimated_df(iem_id, start_date, end_date, session=sess)
 
-    df = pd.read_csv(io.StringIO(resp.text), comment="#", na_values=["M", "T", " ", "", "None", "null"])
-    df.columns = [c.strip().lower() for c in df.columns]
+    return pd.DataFrame()
 
-    date_col = next((c for c in ["day", "date"] if c in df.columns), None)
-    min_col = next((c for c in ["min_temp_f", "low", "tmin"] if c in df.columns), None)
-    max_col = next((c for c in ["max_temp_f", "high", "tmax"] if c in df.columns), None)
-    if not date_col or not min_col or not max_col:
-        return pd.DataFrame()
 
-    df["date"] = pd.DatetimeIndex(pd.to_datetime(df[date_col], errors="coerce")).tz_localize(None).normalize()
-    df["obs_min"] = pd.to_numeric(df[min_col], errors="coerce")
-    df["obs_max"] = pd.to_numeric(df[max_col], errors="coerce")
-    df = df.dropna(subset=["date"])
+def fetch_coop_obs_batch(
+    session: requests.Session,
+    stations: dict,
+    coop_ids: list,
+    start_dt: datetime.date,
+    end_dt: datetime.date,
+) -> dict:
+    """
+    Fetches recent verification High/Low observations for ALL COOP stations in minimal
+    batched requests (avoiding IEM's per-IP concurrent request throttle):
+      1. One single comma-separated query to `daily.py?network=AZ_COOP` for all mapped AZ_COOP sites.
+      2. One per-date query to `/api/1/daily.txt?network=AZCLIMATE&date=YYYY-MM-DD` (filtering out
+         all `estimated=True` rows) to fill sites like Bellemont WFO (AZ0678) that report via WFO/SHEF IDs.
+    """
+    obs_maps = {sid: {} for sid in coop_ids}
+    if not coop_ids:
+        return obs_maps
 
-    # Enforce physical bounds per variable without fabricating missing values
-    df.loc[(df["obs_min"] < -55.0) | (df["obs_min"] > 135.0), "obs_min"] = np.nan
-    df.loc[(df["obs_max"] < -55.0) | (df["obs_max"] > 135.0), "obs_max"] = np.nan
-    bad_pair = df["obs_min"].notna() & df["obs_max"].notna() & (
-        (df["obs_max"] < df["obs_min"]) | ((df["obs_max"] - df["obs_min"]) > 75.0)
-    )
-    df.loc[bad_pair, ["obs_min", "obs_max"]] = np.nan
+    catalog = fetch_az_coop_catalog(session)
+    coop_to_sid = {}
+    for sid in coop_ids:
+        meta = stations[sid]["meta"]
+        match = resolve_physical_az_coop(meta, catalog)
+        if match is not None:
+            coop_to_sid[match["az_coop_id"]] = sid
 
-    df = df.dropna(subset=["obs_min", "obs_max"], how="all")
-    if df.empty:
-        return pd.DataFrame()
+    # 1. Single batched request for all mapped AZ_COOP stations
+    if coop_to_sid:
+        try:
+            resp = session.get(
+                IEM_DAILY_URL,
+                params={
+                    "network": "AZ_COOP",
+                    "stations": ",".join(sorted(coop_to_sid.keys())),
+                    "sts": start_dt.isoformat(),
+                    "ets": end_dt.isoformat(),
+                    "var": "max_temp_f,min_temp_f",
+                    "format": "csv",
+                    "na": "M",
+                },
+                timeout=35,
+            )
+            time.sleep(2.1)
+            if resp.status_code == 200:
+                parsed = _parse_iem_daily_csv(resp.text, filter_estimated=False)
+                if not parsed.empty and "station" in parsed.columns:
+                    for _, row in parsed.iterrows():
+                        sid = coop_to_sid.get(row["station"])
+                        if not sid:
+                            continue
+                        d_iso = row["date"].strftime("%Y-%m-%d")
+                        mn = None if pd.isna(row["obs_min"]) else round(float(row["obs_min"]), 1)
+                        mx = None if pd.isna(row["obs_max"]) else round(float(row["obs_max"]), 1)
+                        obs_maps[sid][d_iso] = {"min": mn, "max": mx}
+        except Exception as exc:
+            print(f"  [!] Batched AZ_COOP fetch warning: {exc}")
 
-    out = (
-        df[["date", "obs_min", "obs_max"]]
-        .drop_duplicates(subset=["date"])
-        .sort_values("date")
-        .set_index("date")
-        .round(1)
-    )
-    return out
+    # 2. Fill unmapped/WFO COOP sites (e.g., Bellemont WFO AZ0678) using un-estimated AZCLIMATE daily dumps
+    target_set = set(coop_ids)
+    cur_d = start_dt
+    while cur_d <= end_dt:
+        d_iso = cur_d.isoformat()
+        need_day = any(
+            d_iso not in obs_maps[sid]
+            or obs_maps[sid][d_iso].get("min") is None
+            or obs_maps[sid][d_iso].get("max") is None
+            for sid in coop_ids
+        )
+        if need_day:
+            try:
+                resp = session.get(
+                    IEM_DAILY_TXT_URL,
+                    params={"network": "AZCLIMATE", "date": d_iso},
+                    timeout=25,
+                )
+                time.sleep(0.5)
+                if resp.status_code == 200:
+                    parsed = _parse_iem_daily_csv(resp.text, filter_estimated=True)
+                    if not parsed.empty and "station" in parsed.columns:
+                        for _, row in parsed.iterrows():
+                            sid = row["station"]
+                            if sid not in target_set:
+                                continue
+                            slot = obs_maps[sid].setdefault(d_iso, {"min": None, "max": None})
+                            if slot["min"] is None and not pd.isna(row["obs_min"]):
+                                slot["min"] = round(float(row["obs_min"]), 1)
+                            if slot["max"] is None and not pd.isna(row["obs_max"]):
+                                slot["max"] = round(float(row["obs_max"]), 1)
+            except Exception as exc:
+                print(f"  [!] Un-estimated AZCLIMATE fetch warning for {d_iso}: {exc}")
+        cur_d += datetime.timedelta(days=1)
+
+    return obs_maps
 
 
 def extract_period_features(var_arrays: dict, period: dict, init_dt: datetime.datetime, meta: dict) -> dict:
