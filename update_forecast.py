@@ -1,7 +1,8 @@
 """
-update_forecast.py — Operational 6-Hourly HRRR MOS Runner (Synoptic + Raw IEM AZ_COOP)
+update_forecast.py — Operational 6-Hourly HRRR MOS Runner (Synoptic + Un-Estimated IEM COOP)
 - Fetches latest 48-hr synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
-- Verifies against Synoptic UTC diurnal windows and raw un-estimated AZ_COOP daily reports.
+- Verifies against Synoptic UTC diurnal windows and strictly un-estimated IEM COOP reports
+  (including WFO/SHEF-reported COOP sites such as Bellemont WFO AZ0678).
 - Writes:
   * docs/all_forecasts.json    — Full set of trained stations (consumed by docs/index.html).
   * docs/latest_forecasts.json — Stripped-down curated list controlled by control_stations.json
@@ -25,7 +26,7 @@ from mos_core import (
     create_sync_session,
     despike_cwop_series,
     extract_period_features,
-    fetch_raw_az_coop_daily_df,
+    fetch_coop_obs_batch,
     get_synoptic_token,
     get_verify_date_mst,
     is_synthetic_coop_station,
@@ -176,21 +177,6 @@ def fetch_synoptic_recent_obs_batch(
                     vals["min"], vals["max"] = None, None
 
     return obs_maps
-
-
-def fetch_raw_coop_obs_window(stn_id: str, meta: dict, start_dt: datetime.date, end_dt: datetime.date) -> tuple:
-    """Fetches raw, un-estimated daily High/Low observations from IEM AZ_COOP for verification."""
-    obs_map = {}
-    try:
-        df = fetch_raw_az_coop_daily_df(stn_id, meta, start_dt.isoformat(), end_dt.isoformat())
-        if df is not None and not df.empty:
-            for dt_idx, row in df.iterrows():
-                mn = None if pd.isna(row["obs_min"]) else round(float(row["obs_min"]), 1)
-                mx = None if pd.isna(row["obs_max"]) else round(float(row["obs_max"]), 1)
-                obs_map[dt_idx.strftime("%Y-%m-%d")] = {"min": mn, "max": mx}
-    except Exception:
-        pass
-    return stn_id, obs_map
 
 
 def get_latest_obs_display(obs_map: dict, before_date: datetime.date) -> tuple:
@@ -467,11 +453,9 @@ def main():
         obs_maps.update(fetch_synoptic_recent_obs_batch(session, stations, syn_ids, obs_start, today_mst, token))
 
     if coop_ids:
-        coop_start = today_mst - datetime.timedelta(days=14)
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            coop_futures = [pool.submit(fetch_raw_coop_obs_window, sid, stations[sid]["meta"], coop_start, today_mst) for sid in coop_ids]
-            for sid, omap in (f.result() for f in coop_futures):
-                obs_maps[sid] = omap
+        coop_start = today_mst - datetime.timedelta(days=12)
+        print(f"Fetching batched un-estimated COOP High/Low verification for {len(coop_ids)} stations...")
+        obs_maps.update(fetch_coop_obs_batch(session, stations, coop_ids, coop_start, today_mst))
 
     hist_records = {}
     if os.path.exists(HIST_JSON):
