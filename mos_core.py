@@ -311,11 +311,9 @@ def _parse_iem_daily_csv(csv_text: str, filter_estimated: bool = False) -> pd.Da
                 elif "max" in ec:
                     df.loc[is_est, "obs_max"] = np.nan
                 else:
-                    # Generic temp_estimated / is_estimated flag
                     if "precip" not in ec and "snow" not in ec:
                         df.loc[is_est, ["obs_min", "obs_max"]] = np.nan
         else:
-            # Fallback for headerless/short-named daily.txt where boolean columns immediately follow max_temp_f, min_temp_f
             cols = list(df.columns)
             max_idx = cols.index(max_col)
             min_idx = cols.index(min_col)
@@ -475,7 +473,6 @@ def fetch_coop_obs_batch(
         if match is not None:
             coop_to_sid[match["az_coop_id"]] = sid
 
-    # 1. Single batched request for all mapped AZ_COOP stations
     if coop_to_sid:
         try:
             resp = session.get(
@@ -506,7 +503,6 @@ def fetch_coop_obs_batch(
         except Exception as exc:
             print(f"  [!] Batched AZ_COOP fetch warning: {exc}")
 
-    # 2. Fill unmapped/WFO COOP sites (e.g., Bellemont WFO AZ0678) using un-estimated AZCLIMATE daily dumps
     target_set = set(coop_ids)
     cur_d = start_dt
     while cur_d <= end_dt:
