@@ -1,6 +1,6 @@
 {
-  "updated_utc": "2026-11-21 20:24 UTC",
-  "updated_mst": "2026-11-21 01:23 PM MST",
+  "updated_utc": "2026-11-22 00:00 UTC",
+  "updated_mst": "2026-11-21 04:59 PM MST",
   "hrrr_init_utc": "2026-11-21 18:00Z",
   "synoptic_cycle": "18Z",
   "stations": {
@@ -384,6 +384,13 @@
               "obs_f": null,
               "mos_f": 39.1,
               "raw_f": 36.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 20.3,
+              "raw_f": 26.0
             }
           ],
           "max": [
@@ -435,6 +442,13 @@
               "obs_f": null,
               "mos_f": 54.5,
               "raw_f": 49.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.8,
+              "raw_f": 51.2
             }
           ],
           "min_mos_mae": null,
@@ -492,6 +506,13 @@
               "obs_f": null,
               "mos_f": 33.2,
               "raw_f": 33.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 21.3,
+              "raw_f": 25.8
             }
           ],
           "max": [
@@ -543,6 +564,13 @@
               "obs_f": null,
               "mos_f": 56.1,
               "raw_f": 51.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.8,
+              "raw_f": 51.3
             }
           ],
           "min_mos_mae": null,
@@ -600,6 +628,13 @@
               "obs_f": null,
               "mos_f": 37.3,
               "raw_f": 35.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 18.9,
+              "raw_f": 24.9
             }
           ],
           "max": [
@@ -651,6 +686,13 @@
               "obs_f": null,
               "mos_f": 55.9,
               "raw_f": 51.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.3,
+              "raw_f": 50.9
             }
           ],
           "min_mos_mae": null,
@@ -708,6 +750,13 @@
               "obs_f": null,
               "mos_f": 34.5,
               "raw_f": 34.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 19.8,
+              "raw_f": 25.0
             }
           ],
           "max": [
@@ -759,6 +808,13 @@
               "obs_f": null,
               "mos_f": 55.7,
               "raw_f": 51.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.7,
+              "raw_f": 50.9
             }
           ],
           "min_mos_mae": null,
@@ -1155,6 +1211,13 @@
               "obs_f": 44.6,
               "mos_f": 40.2,
               "raw_f": 39.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 28.4,
+              "mos_f": 25.2,
+              "raw_f": 28.5
             }
           ],
           "max": [
@@ -1206,12 +1269,19 @@
               "obs_f": 53.6,
               "mos_f": 52.4,
               "raw_f": 52.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 51.8,
+              "mos_f": 51.8,
+              "raw_f": 51.8
             }
           ],
-          "min_mos_mae": 2.2,
-          "min_raw_mae": 3.44,
-          "max_mos_mae": 3.1,
-          "max_raw_mae": 2.93
+          "min_mos_mae": 2.33,
+          "min_raw_mae": 3.03,
+          "max_mos_mae": 2.71,
+          "max_raw_mae": 2.56
         },
         "06Z": {
           "min": [
@@ -1263,6 +1333,13 @@
               "obs_f": 44.6,
               "mos_f": 41.1,
               "raw_f": 40.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 28.4,
+              "mos_f": 26.4,
+              "raw_f": 29.2
             }
           ],
           "max": [
@@ -1314,12 +1391,19 @@
               "obs_f": 53.6,
               "mos_f": 53.4,
               "raw_f": 53.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 51.8,
+              "mos_f": 51.9,
+              "raw_f": 51.9
             }
           ],
-          "min_mos_mae": 1.24,
-          "min_raw_mae": 2.49,
-          "max_mos_mae": 2.56,
-          "max_raw_mae": 2.3
+          "min_mos_mae": 1.34,
+          "min_raw_mae": 2.28,
+          "max_mos_mae": 2.25,
+          "max_raw_mae": 2.03
         },
         "12Z": {
           "min": [
@@ -1371,6 +1455,13 @@
               "obs_f": 44.6,
               "mos_f": 40.1,
               "raw_f": 39.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 28.4,
+              "mos_f": 24.4,
+              "raw_f": 28.8
             }
           ],
           "max": [
@@ -1422,12 +1513,19 @@
               "obs_f": 53.6,
               "mos_f": 54.0,
               "raw_f": 54.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 51.8,
+              "mos_f": 51.6,
+              "raw_f": 51.6
             }
           ],
-          "min_mos_mae": 3.04,
-          "min_raw_mae": 3.27,
-          "max_mos_mae": 2.7,
-          "max_raw_mae": 2.39
+          "min_mos_mae": 3.16,
+          "min_raw_mae": 2.91,
+          "max_mos_mae": 2.39,
+          "max_raw_mae": 2.11
         },
         "18Z": {
           "min": [
@@ -1479,6 +1577,13 @@
               "obs_f": 44.6,
               "mos_f": 40.6,
               "raw_f": 40.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 28.4,
+              "mos_f": 21.8,
+              "raw_f": 26.0
             }
           ],
           "max": [
@@ -1530,12 +1635,19 @@
               "obs_f": 53.6,
               "mos_f": 53.5,
               "raw_f": 53.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 51.8,
+              "mos_f": 51.4,
+              "raw_f": 51.4
             }
           ],
-          "min_mos_mae": 2.31,
-          "min_raw_mae": 3.23,
-          "max_mos_mae": 2.66,
-          "max_raw_mae": 2.43
+          "min_mos_mae": 2.85,
+          "min_raw_mae": 3.13,
+          "max_mos_mae": 2.38,
+          "max_raw_mae": 2.17
         }
       },
       "control_city": "PRESCOTT KPRC"
@@ -1547,9 +1659,9 @@
       "lat": 34.5972,
       "lon": -113.1739,
       "elev_ft": 3970,
-      "obs_date_label": null,
-      "prev_obs_min": null,
-      "prev_obs_max": null,
+      "obs_date_label": "Fri, Nov 20",
+      "prev_obs_min": 31.0,
+      "prev_obs_max": 59.0,
       "periods": [
         {
           "key": "max_1",
@@ -1917,432 +2029,488 @@
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 43.8,
               "raw_f": 45.2
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 41.8,
               "raw_f": 46.8
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 39.0,
               "mos_f": 41.6,
               "raw_f": 48.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 47.1,
               "raw_f": 50.4
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 35.9,
               "raw_f": 39.5
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 36.6,
               "raw_f": 44.3
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 40.4,
               "raw_f": 40.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.0,
+              "mos_f": 33.0,
+              "raw_f": 35.2
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 72.0,
               "mos_f": 59.5,
               "raw_f": 53.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 73.0,
               "mos_f": 60.2,
               "raw_f": 59.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 62.0,
               "mos_f": 67.3,
               "raw_f": 63.4
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 64.0,
               "mos_f": 55.5,
               "raw_f": 49.5
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 55.0,
               "mos_f": 55.4,
               "raw_f": 52.5
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 56.0,
               "mos_f": 59.6,
               "raw_f": 54.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 59.0,
               "mos_f": 54.7,
               "raw_f": 50.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 53.9,
+              "raw_f": 52.0
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 4.52,
+          "min_raw_mae": 8.3,
+          "max_mos_mae": 6.69,
+          "max_raw_mae": 8.55
         },
         "06Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 48.3,
               "raw_f": 48.5
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 43.2,
               "raw_f": 46.4
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 39.0,
               "mos_f": 42.5,
               "raw_f": 48.6
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 49.2,
               "raw_f": 51.4
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 34.5,
               "raw_f": 39.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 38.6,
               "raw_f": 44.3
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 38.7,
               "raw_f": 41.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.0,
+              "mos_f": 32.3,
+              "raw_f": 34.9
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 72.0,
               "mos_f": 59.6,
               "raw_f": 54.5
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 73.0,
               "mos_f": 60.0,
               "raw_f": 59.2
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 62.0,
               "mos_f": 67.9,
               "raw_f": 63.6
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 64.0,
               "mos_f": 55.9,
               "raw_f": 49.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 55.0,
               "mos_f": 54.5,
               "raw_f": 52.7
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 56.0,
               "mos_f": 59.8,
               "raw_f": 55.1
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 59.0,
               "mos_f": 54.0,
               "raw_f": 51.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 53.7,
+              "raw_f": 51.9
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 5.41,
+          "min_raw_mae": 8.85,
+          "max_mos_mae": 6.88,
+          "max_raw_mae": 8.22
         },
         "12Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 42.8,
               "raw_f": 47.2
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 41.1,
               "raw_f": 46.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 39.0,
               "mos_f": 41.5,
               "raw_f": 48.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 44.0,
               "raw_f": 49.1
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 32.3,
               "raw_f": 39.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 36.1,
               "raw_f": 44.1
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 39.2,
               "raw_f": 42.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.0,
+              "mos_f": 31.7,
+              "raw_f": 35.6
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 72.0,
               "mos_f": 57.1,
               "raw_f": 53.6
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 73.0,
               "mos_f": 60.1,
               "raw_f": 58.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 62.0,
               "mos_f": 65.7,
               "raw_f": 62.6
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 64.0,
               "mos_f": 56.2,
               "raw_f": 51.2
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 55.0,
               "mos_f": 55.7,
               "raw_f": 52.9
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 56.0,
               "mos_f": 59.4,
               "raw_f": 55.4
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 59.0,
               "mos_f": 55.6,
               "raw_f": 52.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 53.7,
+              "raw_f": 51.9
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.09,
+          "min_raw_mae": 8.58,
+          "max_mos_mae": 6.64,
+          "max_raw_mae": 7.9
         },
         "18Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 47.0,
               "raw_f": 46.9
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 42.9,
               "raw_f": 45.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 39.0,
               "mos_f": 42.9,
               "raw_f": 48.5
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 48.8,
               "raw_f": 50.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 32.7,
               "raw_f": 38.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 38.6,
               "raw_f": 44.3
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 39.7,
               "raw_f": 39.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.0,
+              "mos_f": 31.5,
+              "raw_f": 35.5
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 72.0,
               "mos_f": 56.4,
               "raw_f": 53.9
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 73.0,
               "mos_f": 60.6,
               "raw_f": 59.2
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 62.0,
               "mos_f": 65.7,
               "raw_f": 62.6
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 64.0,
               "mos_f": 56.5,
               "raw_f": 51.2
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 55.0,
               "mos_f": 56.1,
               "raw_f": 53.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 56.0,
               "mos_f": 59.3,
               "raw_f": 54.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 59.0,
               "mos_f": 55.7,
               "raw_f": 51.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 55.1,
+              "raw_f": 51.8
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 5.01,
+          "min_raw_mae": 8.19,
+          "max_mos_mae": 6.47,
+          "max_raw_mae": 7.95
         }
       },
       "control_city": "Bagdad"
@@ -2745,6 +2913,13 @@
               "obs_f": null,
               "mos_f": 29.4,
               "raw_f": 28.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 15.3,
+              "raw_f": 21.8
             }
           ],
           "max": [
@@ -2796,6 +2971,13 @@
               "obs_f": null,
               "mos_f": 34.3,
               "raw_f": 34.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 35.1,
+              "raw_f": 35.9
             }
           ],
           "min_mos_mae": null,
@@ -2853,6 +3035,13 @@
               "obs_f": null,
               "mos_f": 29.7,
               "raw_f": 29.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 15.8,
+              "raw_f": 22.9
             }
           ],
           "max": [
@@ -2904,6 +3093,13 @@
               "obs_f": null,
               "mos_f": 36.3,
               "raw_f": 36.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 35.3,
+              "raw_f": 36.2
             }
           ],
           "min_mos_mae": null,
@@ -2961,6 +3157,13 @@
               "obs_f": null,
               "mos_f": 28.3,
               "raw_f": 27.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 16.7,
+              "raw_f": 21.8
             }
           ],
           "max": [
@@ -3012,6 +3215,13 @@
               "obs_f": null,
               "mos_f": 36.8,
               "raw_f": 36.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 34.7,
+              "raw_f": 35.6
             }
           ],
           "min_mos_mae": null,
@@ -3069,6 +3279,13 @@
               "obs_f": null,
               "mos_f": 27.9,
               "raw_f": 27.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 16.8,
+              "raw_f": 22.1
             }
           ],
           "max": [
@@ -3120,6 +3337,13 @@
               "obs_f": null,
               "mos_f": 36.3,
               "raw_f": 36.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 34.9,
+              "raw_f": 35.5
             }
           ],
           "min_mos_mae": null,
@@ -3528,6 +3752,13 @@
               "obs_f": null,
               "mos_f": 54.0,
               "raw_f": 48.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 41.1,
+              "raw_f": 36.4
             }
           ],
           "max": [
@@ -3579,6 +3810,13 @@
               "obs_f": null,
               "mos_f": 63.6,
               "raw_f": 58.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 60.4,
+              "raw_f": 56.1
             }
           ],
           "min_mos_mae": null,
@@ -3636,6 +3874,13 @@
               "obs_f": null,
               "mos_f": 53.4,
               "raw_f": 48.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 40.8,
+              "raw_f": 36.6
             }
           ],
           "max": [
@@ -3687,6 +3932,13 @@
               "obs_f": null,
               "mos_f": 65.2,
               "raw_f": 60.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 62.3,
+              "raw_f": 56.2
             }
           ],
           "min_mos_mae": null,
@@ -3744,6 +3996,13 @@
               "obs_f": null,
               "mos_f": 46.9,
               "raw_f": 47.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 40.0,
+              "raw_f": 35.9
             }
           ],
           "max": [
@@ -3795,6 +4054,13 @@
               "obs_f": null,
               "mos_f": 65.8,
               "raw_f": 60.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 60.7,
+              "raw_f": 55.9
             }
           ],
           "min_mos_mae": null,
@@ -3852,6 +4118,13 @@
               "obs_f": null,
               "mos_f": 48.3,
               "raw_f": 46.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 39.9,
+              "raw_f": 36.2
             }
           ],
           "max": [
@@ -3903,6 +4176,13 @@
               "obs_f": null,
               "mos_f": 65.5,
               "raw_f": 60.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 62.1,
+              "raw_f": 55.7
             }
           ],
           "min_mos_mae": null,
@@ -4305,6 +4585,13 @@
               "obs_f": 35.6,
               "mos_f": 35.1,
               "raw_f": 34.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 17.6,
+              "mos_f": 13.0,
+              "raw_f": 23.8
             }
           ],
           "max": [
@@ -4356,12 +4643,19 @@
               "obs_f": 46.4,
               "mos_f": 43.8,
               "raw_f": 43.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 44.8,
+              "raw_f": 44.6
             }
           ],
-          "min_mos_mae": 2.41,
-          "min_raw_mae": 6.57,
-          "max_mos_mae": 1.4,
-          "max_raw_mae": 1.37
+          "min_mos_mae": 2.69,
+          "min_raw_mae": 6.52,
+          "max_mos_mae": 1.48,
+          "max_raw_mae": 1.42
         },
         "06Z": {
           "min": [
@@ -4413,6 +4707,13 @@
               "obs_f": 35.6,
               "mos_f": 33.7,
               "raw_f": 34.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 17.6,
+              "mos_f": 14.0,
+              "raw_f": 23.9
             }
           ],
           "max": [
@@ -4464,12 +4765,19 @@
               "obs_f": 46.4,
               "mos_f": 46.2,
               "raw_f": 46.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 45.2,
+              "raw_f": 45.0
             }
           ],
-          "min_mos_mae": 2.27,
-          "min_raw_mae": 5.99,
-          "max_mos_mae": 1.64,
-          "max_raw_mae": 1.57
+          "min_mos_mae": 2.44,
+          "min_raw_mae": 6.02,
+          "max_mos_mae": 1.74,
+          "max_raw_mae": 1.65
         },
         "12Z": {
           "min": [
@@ -4521,6 +4829,13 @@
               "obs_f": 35.6,
               "mos_f": 35.4,
               "raw_f": 33.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 17.6,
+              "mos_f": 14.2,
+              "raw_f": 23.8
             }
           ],
           "max": [
@@ -4572,12 +4887,19 @@
               "obs_f": 46.4,
               "mos_f": 46.8,
               "raw_f": 46.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 44.6,
+              "raw_f": 44.4
             }
           ],
-          "min_mos_mae": 2.54,
-          "min_raw_mae": 6.34,
-          "max_mos_mae": 1.13,
-          "max_raw_mae": 1.04
+          "min_mos_mae": 2.65,
+          "min_raw_mae": 6.33,
+          "max_mos_mae": 1.21,
+          "max_raw_mae": 1.11
         },
         "18Z": {
           "min": [
@@ -4629,6 +4951,13 @@
               "obs_f": 35.6,
               "mos_f": 35.1,
               "raw_f": 33.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 17.6,
+              "mos_f": 14.7,
+              "raw_f": 23.8
             }
           ],
           "max": [
@@ -4680,12 +5009,19 @@
               "obs_f": 46.4,
               "mos_f": 46.3,
               "raw_f": 45.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 45.4,
+              "raw_f": 44.8
             }
           ],
-          "min_mos_mae": 2.43,
-          "min_raw_mae": 6.96,
-          "max_mos_mae": 1.39,
-          "max_raw_mae": 1.5
+          "min_mos_mae": 2.49,
+          "min_raw_mae": 6.86,
+          "max_mos_mae": 1.54,
+          "max_raw_mae": 1.56
         }
       },
       "control_city": "Grand Canyon KGCN"
@@ -5082,6 +5418,13 @@
               "obs_f": 36.0,
               "mos_f": 33.0,
               "raw_f": 32.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 20.0,
+              "mos_f": 20.3,
+              "raw_f": 23.9
             }
           ],
           "max": [
@@ -5133,12 +5476,19 @@
               "obs_f": 49.0,
               "mos_f": 47.5,
               "raw_f": 43.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 45.0,
+              "mos_f": 48.9,
+              "raw_f": 43.8
             }
           ],
-          "min_mos_mae": 3.64,
-          "min_raw_mae": 4.33,
-          "max_mos_mae": 2.9,
-          "max_raw_mae": 5.56
+          "min_mos_mae": 3.22,
+          "min_raw_mae": 4.28,
+          "max_mos_mae": 3.02,
+          "max_raw_mae": 5.01
         },
         "06Z": {
           "min": [
@@ -5190,6 +5540,13 @@
               "obs_f": 36.0,
               "mos_f": 33.3,
               "raw_f": 34.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 20.0,
+              "mos_f": 21.3,
+              "raw_f": 23.8
             }
           ],
           "max": [
@@ -5241,12 +5598,19 @@
               "obs_f": 49.0,
               "mos_f": 48.8,
               "raw_f": 44.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 45.0,
+              "mos_f": 48.9,
+              "raw_f": 44.0
             }
           ],
-          "min_mos_mae": 4.0,
-          "min_raw_mae": 4.33,
-          "max_mos_mae": 2.61,
-          "max_raw_mae": 5.27
+          "min_mos_mae": 3.66,
+          "min_raw_mae": 4.26,
+          "max_mos_mae": 2.78,
+          "max_raw_mae": 4.74
         },
         "12Z": {
           "min": [
@@ -5298,6 +5662,13 @@
               "obs_f": 36.0,
               "mos_f": 34.4,
               "raw_f": 33.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 20.0,
+              "mos_f": 21.5,
+              "raw_f": 24.2
             }
           ],
           "max": [
@@ -5349,12 +5720,19 @@
               "obs_f": 49.0,
               "mos_f": 49.0,
               "raw_f": 45.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 45.0,
+              "mos_f": 48.2,
+              "raw_f": 43.2
             }
           ],
-          "min_mos_mae": 3.27,
-          "min_raw_mae": 3.8,
-          "max_mos_mae": 2.53,
-          "max_raw_mae": 5.19
+          "min_mos_mae": 3.05,
+          "min_raw_mae": 3.85,
+          "max_mos_mae": 2.61,
+          "max_raw_mae": 4.76
         },
         "18Z": {
           "min": [
@@ -5406,6 +5784,13 @@
               "obs_f": 36.0,
               "mos_f": 34.6,
               "raw_f": 33.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 20.0,
+              "mos_f": 21.6,
+              "raw_f": 24.0
             }
           ],
           "max": [
@@ -5457,12 +5842,19 @@
               "obs_f": 49.0,
               "mos_f": 48.9,
               "raw_f": 44.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 45.0,
+              "mos_f": 49.0,
+              "raw_f": 44.0
             }
           ],
-          "min_mos_mae": 3.07,
-          "min_raw_mae": 3.74,
-          "max_mos_mae": 2.76,
-          "max_raw_mae": 5.11
+          "min_mos_mae": 2.89,
+          "min_raw_mae": 3.77,
+          "max_mos_mae": 2.91,
+          "max_raw_mae": 4.6
         }
       },
       "control_city": "Williams"
@@ -5474,9 +5866,9 @@
       "lat": 35.2302,
       "lon": -111.8221,
       "elev_ft": 7152,
-      "obs_date_label": null,
-      "prev_obs_min": null,
-      "prev_obs_max": null,
+      "obs_date_label": "Fri, Nov 20",
+      "prev_obs_min": 35.0,
+      "prev_obs_max": 44.0,
       "periods": [
         {
           "key": "max_1",
@@ -5826,432 +6218,488 @@
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 36.8,
               "raw_f": 36.1
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 21.1,
               "raw_f": 32.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 24.0,
               "raw_f": 36.0
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 43.8,
               "raw_f": 41.2
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 17.0,
               "mos_f": 13.2,
               "raw_f": 31.2
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 23.6,
               "raw_f": 33.4
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 29.7,
               "raw_f": 30.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 14.3,
+              "raw_f": 24.5
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 45.0,
               "mos_f": 44.3,
               "raw_f": 41.1
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 52.2,
               "raw_f": 50.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 53.0,
               "mos_f": 51.3,
               "raw_f": 49.4
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 42.4,
               "raw_f": 38.9
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 48.0,
               "raw_f": 45.1
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 48.7,
               "raw_f": 45.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 44.0,
               "mos_f": 45.0,
               "raw_f": 41.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 47.2,
+              "raw_f": 44.2
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.03,
+          "min_raw_mae": 8.47,
+          "max_mos_mae": 1.59,
+          "max_raw_mae": 4.04
         },
         "06Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 37.2,
               "raw_f": 36.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 20.2,
               "raw_f": 32.7
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 23.3,
               "raw_f": 35.3
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 41.0,
               "raw_f": 40.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 17.0,
               "mos_f": 14.9,
               "raw_f": 31.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 25.5,
               "raw_f": 33.1
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 31.5,
               "raw_f": 31.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 14.3,
+              "raw_f": 24.7
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 45.0,
               "mos_f": 45.0,
               "raw_f": 41.6
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 53.3,
               "raw_f": 50.6
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 53.0,
               "mos_f": 52.5,
               "raw_f": 49.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 43.1,
               "raw_f": 39.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 45.6,
               "raw_f": 45.6
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 45.6,
               "raw_f": 45.6
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 44.0,
               "mos_f": 42.7,
               "raw_f": 42.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 44.1,
+              "raw_f": 44.1
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.49,
+          "min_raw_mae": 8.24,
+          "max_mos_mae": 1.89,
+          "max_raw_mae": 3.66
         },
         "12Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 36.5,
               "raw_f": 35.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 23.6,
               "raw_f": 32.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 26.4,
               "raw_f": 36.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 41.5,
               "raw_f": 39.9
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 17.0,
               "mos_f": 17.4,
               "raw_f": 31.0
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 29.0,
               "raw_f": 33.7
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 31.4,
               "raw_f": 30.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 18.2,
+              "raw_f": 27.5
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 45.0,
               "mos_f": 45.0,
               "raw_f": 41.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 53.3,
               "raw_f": 50.6
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 53.0,
               "mos_f": 52.3,
               "raw_f": 49.5
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 43.2,
               "raw_f": 39.9
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 45.9,
               "raw_f": 45.9
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 45.9,
               "raw_f": 45.9
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 44.0,
               "mos_f": 43.5,
               "raw_f": 43.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 46.7,
+              "raw_f": 43.8
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.14,
+          "min_raw_mae": 8.27,
+          "max_mos_mae": 1.7,
+          "max_raw_mae": 3.41
         },
         "18Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 35.4,
               "raw_f": 34.7
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 23.4,
               "raw_f": 32.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 26.5,
               "raw_f": 35.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 41.2,
               "raw_f": 40.5
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 17.0,
               "mos_f": 16.0,
               "raw_f": 31.3
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 22.0,
               "mos_f": 28.0,
               "raw_f": 33.4
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 31.3,
               "raw_f": 30.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 17.2,
+              "raw_f": 27.4
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 45.0,
               "mos_f": 44.5,
               "raw_f": 41.2
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 52.4,
               "raw_f": 49.6
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 53.0,
               "mos_f": 52.6,
               "raw_f": 49.8
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 43.7,
               "raw_f": 40.3
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 48.6,
               "raw_f": 45.5
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 49.3,
               "raw_f": 46.5
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 44.0,
               "mos_f": 46.1,
               "raw_f": 43.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 47.4,
+              "raw_f": 44.5
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.06,
+          "min_raw_mae": 8.44,
+          "max_mos_mae": 1.23,
+          "max_raw_mae": 3.57
         }
       },
       "control_city": "Bellemont"
@@ -6263,9 +6711,9 @@
       "lat": 34.6114,
       "lon": -111.835,
       "elev_ft": 3212,
-      "obs_date_label": null,
-      "prev_obs_min": null,
-      "prev_obs_max": null,
+      "obs_date_label": "Fri, Nov 20",
+      "prev_obs_min": 42.0,
+      "prev_obs_max": 69.0,
       "periods": [
         {
           "key": "max_1",
@@ -6627,432 +7075,488 @@
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 44.8,
               "raw_f": 50.3
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 36.4,
               "raw_f": 44.0
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 33.7,
               "raw_f": 45.1
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 48.7,
               "raw_f": 54.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.9,
               "raw_f": 40.8
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 33.9,
               "raw_f": 43.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 42.0,
               "mos_f": 36.2,
               "raw_f": 45.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 29.4,
+              "raw_f": 37.0
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 70.0,
               "mos_f": 66.8,
               "raw_f": 58.7
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 69.0,
               "raw_f": 65.2
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 66.0,
               "mos_f": 71.9,
               "raw_f": 68.8
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 64.8,
               "raw_f": 57.7
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 64.4,
               "raw_f": 59.0
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 67.3,
               "raw_f": 63.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 69.0,
               "mos_f": 64.3,
               "raw_f": 59.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 60.3,
+              "raw_f": 59.0
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.09,
+          "min_raw_mae": 5.83,
+          "max_mos_mae": 5.56,
+          "max_raw_mae": 7.71
         },
         "06Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 43.7,
               "raw_f": 51.6
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 37.0,
               "raw_f": 43.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 33.5,
               "raw_f": 44.0
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 45.3,
               "raw_f": 54.0
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 33.4,
               "raw_f": 41.1
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 33.4,
               "raw_f": 42.9
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 42.0,
               "mos_f": 36.2,
               "raw_f": 45.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 30.5,
+              "raw_f": 37.7
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 70.0,
               "mos_f": 64.6,
               "raw_f": 58.5
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 69.0,
               "raw_f": 65.4
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 66.0,
               "mos_f": 71.0,
               "raw_f": 68.6
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 62.9,
               "raw_f": 56.7
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 64.3,
               "raw_f": 59.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 67.1,
               "raw_f": 63.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 69.0,
               "mos_f": 65.6,
               "raw_f": 61.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 60.3,
+              "raw_f": 59.1
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 3.33,
+          "min_raw_mae": 5.71,
+          "max_mos_mae": 5.81,
+          "max_raw_mae": 7.5
         },
         "12Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 41.0,
               "raw_f": 49.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 37.0,
               "raw_f": 43.8
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 34.1,
               "raw_f": 45.1
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 40.6,
               "raw_f": 51.5
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.4,
               "raw_f": 39.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 35.1,
               "raw_f": 43.5
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 42.0,
               "mos_f": 35.3,
               "raw_f": 46.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 29.2,
+              "raw_f": 37.1
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 70.0,
               "mos_f": 64.4,
               "raw_f": 58.5
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 68.8,
               "raw_f": 65.0
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 66.0,
               "mos_f": 70.9,
               "raw_f": 68.3
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 62.3,
               "raw_f": 56.0
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 63.5,
               "raw_f": 58.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 67.5,
               "raw_f": 64.4
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 69.0,
               "mos_f": 65.4,
               "raw_f": 61.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 59.0,
+              "raw_f": 58.9
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 4.07,
+          "min_raw_mae": 5.3,
+          "max_mos_mae": 6.09,
+          "max_raw_mae": 7.74
         },
         "18Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 42.9,
               "raw_f": 48.7
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 40.0,
               "mos_f": 39.6,
               "raw_f": 43.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 37.0,
               "mos_f": 35.9,
               "raw_f": 44.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 47.0,
               "mos_f": 44.7,
               "raw_f": 52.2
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 30.8,
               "raw_f": 39.3
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 36.5,
               "raw_f": 43.3
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 42.0,
               "mos_f": 36.7,
               "raw_f": 47.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 27.5,
+              "raw_f": 35.9
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 70.0,
               "mos_f": 62.8,
               "raw_f": 57.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 68.1,
               "raw_f": 65.4
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 66.0,
               "mos_f": 70.5,
               "raw_f": 69.1
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 63.3,
               "raw_f": 59.0
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 71.0,
               "mos_f": 63.1,
               "raw_f": 59.0
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 67.4,
               "raw_f": 63.9
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 69.0,
               "mos_f": 65.9,
               "raw_f": 61.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 60.6,
+              "raw_f": 58.2
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.7,
+          "min_raw_mae": 5.61,
+          "max_mos_mae": 5.99,
+          "max_raw_mae": 7.5
         }
       },
       "control_city": "Camp Verde"
@@ -7431,6 +7935,13 @@
               "obs_f": null,
               "mos_f": 37.0,
               "raw_f": 42.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 34.6,
+              "raw_f": 37.7
             }
           ],
           "max": [
@@ -7482,6 +7993,13 @@
               "obs_f": null,
               "mos_f": 56.7,
               "raw_f": 53.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 58.3,
+              "raw_f": 56.5
             }
           ],
           "min_mos_mae": null,
@@ -7539,6 +8057,13 @@
               "obs_f": null,
               "mos_f": 39.9,
               "raw_f": 44.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 34.5,
+              "raw_f": 38.4
             }
           ],
           "max": [
@@ -7590,6 +8115,13 @@
               "obs_f": null,
               "mos_f": 58.3,
               "raw_f": 55.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 59.2,
+              "raw_f": 56.6
             }
           ],
           "min_mos_mae": null,
@@ -7647,6 +8179,13 @@
               "obs_f": null,
               "mos_f": 39.2,
               "raw_f": 41.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 32.6,
+              "raw_f": 36.5
             }
           ],
           "max": [
@@ -7698,6 +8237,13 @@
               "obs_f": null,
               "mos_f": 58.6,
               "raw_f": 55.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 59.2,
+              "raw_f": 56.7
             }
           ],
           "min_mos_mae": null,
@@ -7755,6 +8301,13 @@
               "obs_f": null,
               "mos_f": 39.3,
               "raw_f": 42.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 33.6,
+              "raw_f": 37.3
             }
           ],
           "max": [
@@ -7806,6 +8359,13 @@
               "obs_f": null,
               "mos_f": 58.9,
               "raw_f": 55.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 58.9,
+              "raw_f": 56.2
             }
           ],
           "min_mos_mae": null,
@@ -8190,6 +8750,13 @@
               "obs_f": 39.2,
               "mos_f": 41.4,
               "raw_f": 39.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 33.8,
+              "mos_f": 36.4,
+              "raw_f": 33.9
             }
           ],
           "max": [
@@ -8241,12 +8808,19 @@
               "obs_f": 52.0,
               "mos_f": 52.1,
               "raw_f": 53.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 48.2,
+              "mos_f": 48.7,
+              "raw_f": 49.8
             }
           ],
-          "min_mos_mae": 2.06,
-          "min_raw_mae": 0.99,
-          "max_mos_mae": 1.43,
-          "max_raw_mae": 2.1
+          "min_mos_mae": 2.12,
+          "min_raw_mae": 0.87,
+          "max_mos_mae": 1.31,
+          "max_raw_mae": 2.04
         },
         "06Z": {
           "min": [
@@ -8298,6 +8872,13 @@
               "obs_f": 39.2,
               "mos_f": 38.8,
               "raw_f": 37.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 33.8,
+              "mos_f": 35.0,
+              "raw_f": 34.0
             }
           ],
           "max": [
@@ -8349,12 +8930,19 @@
               "obs_f": 52.0,
               "mos_f": 51.6,
               "raw_f": 52.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 48.2,
+              "mos_f": 49.2,
+              "raw_f": 50.0
             }
           ],
-          "min_mos_mae": 0.84,
-          "min_raw_mae": 1.39,
-          "max_mos_mae": 1.9,
-          "max_raw_mae": 1.89
+          "min_mos_mae": 0.89,
+          "min_raw_mae": 1.24,
+          "max_mos_mae": 1.79,
+          "max_raw_mae": 1.87
         },
         "12Z": {
           "min": [
@@ -8406,6 +8994,13 @@
               "obs_f": 39.2,
               "mos_f": 38.8,
               "raw_f": 38.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 33.8,
+              "mos_f": 31.7,
+              "raw_f": 31.3
             }
           ],
           "max": [
@@ -8457,12 +9052,19 @@
               "obs_f": 52.0,
               "mos_f": 52.6,
               "raw_f": 53.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 48.2,
+              "mos_f": 49.0,
+              "raw_f": 49.6
             }
           ],
-          "min_mos_mae": 1.13,
-          "min_raw_mae": 1.3,
-          "max_mos_mae": 1.2,
-          "max_raw_mae": 1.37
+          "min_mos_mae": 1.25,
+          "min_raw_mae": 1.45,
+          "max_mos_mae": 1.15,
+          "max_raw_mae": 1.38
         },
         "18Z": {
           "min": [
@@ -8514,6 +9116,13 @@
               "obs_f": 39.2,
               "mos_f": 39.9,
               "raw_f": 39.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 33.8,
+              "mos_f": 30.9,
+              "raw_f": 30.3
             }
           ],
           "max": [
@@ -8565,12 +9174,19 @@
               "obs_f": 52.0,
               "mos_f": 52.6,
               "raw_f": 53.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 48.2,
+              "mos_f": 49.3,
+              "raw_f": 49.9
             }
           ],
-          "min_mos_mae": 0.57,
-          "min_raw_mae": 0.74,
-          "max_mos_mae": 1.2,
-          "max_raw_mae": 1.39
+          "min_mos_mae": 0.86,
+          "min_raw_mae": 1.09,
+          "max_mos_mae": 1.19,
+          "max_raw_mae": 1.42
         }
       },
       "control_city": "Page"
@@ -8961,6 +9577,13 @@
               "obs_f": 39.0,
               "mos_f": 33.6,
               "raw_f": 36.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 31.4,
+              "raw_f": 34.1
             }
           ],
           "max": [
@@ -9012,12 +9635,19 @@
               "obs_f": 63.0,
               "mos_f": 56.6,
               "raw_f": 58.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 51.1,
+              "raw_f": 50.0
             }
           ],
-          "min_mos_mae": 3.72,
-          "min_raw_mae": 1.56,
-          "max_mos_mae": 3.16,
-          "max_raw_mae": 4.02
+          "min_mos_mae": 3.2,
+          "min_raw_mae": 1.65,
+          "max_mos_mae": 3.78,
+          "max_raw_mae": 4.68
         },
         "06Z": {
           "min": [
@@ -9069,6 +9699,13 @@
               "obs_f": 39.0,
               "mos_f": 34.3,
               "raw_f": 36.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 31.9,
+              "raw_f": 34.0
             }
           ],
           "max": [
@@ -9120,12 +9757,19 @@
               "obs_f": 63.0,
               "mos_f": 60.6,
               "raw_f": 60.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 51.5,
+              "raw_f": 50.0
             }
           ],
-          "min_mos_mae": 3.62,
-          "min_raw_mae": 1.42,
-          "max_mos_mae": 1.86,
-          "max_raw_mae": 2.78
+          "min_mos_mae": 3.03,
+          "min_raw_mae": 1.52,
+          "max_mos_mae": 2.63,
+          "max_raw_mae": 3.65
         },
         "12Z": {
           "min": [
@@ -9177,6 +9821,13 @@
               "obs_f": 39.0,
               "mos_f": 32.1,
               "raw_f": 35.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 31.0,
+              "raw_f": 34.1
             }
           ],
           "max": [
@@ -9228,12 +9879,19 @@
               "obs_f": 63.0,
               "mos_f": 60.8,
               "raw_f": 60.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 51.7,
+              "raw_f": 50.1
             }
           ],
-          "min_mos_mae": 3.88,
-          "min_raw_mae": 1.24,
-          "max_mos_mae": 2.26,
-          "max_raw_mae": 2.24
+          "min_mos_mae": 3.4,
+          "min_raw_mae": 1.38,
+          "max_mos_mae": 2.93,
+          "max_raw_mae": 3.18
         },
         "18Z": {
           "min": [
@@ -9285,6 +9943,13 @@
               "obs_f": 39.0,
               "mos_f": 32.3,
               "raw_f": 35.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 30.3,
+              "raw_f": 33.2
             }
           ],
           "max": [
@@ -9336,12 +10001,19 @@
               "obs_f": 63.0,
               "mos_f": 60.1,
               "raw_f": 60.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 52.9,
+              "raw_f": 50.3
             }
           ],
-          "min_mos_mae": 5.04,
-          "min_raw_mae": 2.14,
-          "max_mos_mae": 2.08,
-          "max_raw_mae": 2.54
+          "min_mos_mae": 4.48,
+          "min_raw_mae": 1.98,
+          "max_mos_mae": 2.58,
+          "max_raw_mae": 3.4
         }
       },
       "control_city": "Wupatki N.M."
@@ -9732,6 +10404,13 @@
               "obs_f": 35.6,
               "mos_f": 34.4,
               "raw_f": 31.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 24.1,
+              "mos_f": 26.9,
+              "raw_f": 30.2
             }
           ],
           "max": [
@@ -9783,12 +10462,19 @@
               "obs_f": 44.6,
               "mos_f": 43.7,
               "raw_f": 42.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 46.4,
+              "mos_f": 45.5,
+              "raw_f": 44.4
             }
           ],
-          "min_mos_mae": 2.5,
-          "min_raw_mae": 5.71,
-          "max_mos_mae": 2.4,
-          "max_raw_mae": 3.11
+          "min_mos_mae": 2.54,
+          "min_raw_mae": 5.76,
+          "max_mos_mae": 2.21,
+          "max_raw_mae": 2.98
         },
         "06Z": {
           "min": [
@@ -9840,6 +10526,13 @@
               "obs_f": 35.6,
               "mos_f": 35.5,
               "raw_f": 33.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 24.1,
+              "mos_f": 26.4,
+              "raw_f": 30.0
             }
           ],
           "max": [
@@ -9891,12 +10584,19 @@
               "obs_f": 44.6,
               "mos_f": 43.3,
               "raw_f": 43.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 46.4,
+              "mos_f": 45.5,
+              "raw_f": 44.3
             }
           ],
-          "min_mos_mae": 2.53,
-          "min_raw_mae": 4.94,
-          "max_mos_mae": 2.37,
-          "max_raw_mae": 2.69
+          "min_mos_mae": 2.5,
+          "min_raw_mae": 5.06,
+          "max_mos_mae": 2.19,
+          "max_raw_mae": 2.61
         },
         "12Z": {
           "min": [
@@ -9948,6 +10648,13 @@
               "obs_f": 35.6,
               "mos_f": 34.2,
               "raw_f": 32.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 24.1,
+              "mos_f": 26.8,
+              "raw_f": 30.4
             }
           ],
           "max": [
@@ -9999,12 +10706,19 @@
               "obs_f": 44.6,
               "mos_f": 45.1,
               "raw_f": 44.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 46.4,
+              "mos_f": 45.2,
+              "raw_f": 43.9
             }
           ],
-          "min_mos_mae": 2.89,
-          "min_raw_mae": 5.61,
-          "max_mos_mae": 1.47,
-          "max_raw_mae": 2.39
+          "min_mos_mae": 2.86,
+          "min_raw_mae": 5.7,
+          "max_mos_mae": 1.44,
+          "max_raw_mae": 2.4
         },
         "18Z": {
           "min": [
@@ -10056,6 +10770,13 @@
               "obs_f": 35.6,
               "mos_f": 33.8,
               "raw_f": 32.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 24.1,
+              "mos_f": 26.5,
+              "raw_f": 30.2
             }
           ],
           "max": [
@@ -10107,12 +10828,19 @@
               "obs_f": 44.6,
               "mos_f": 44.7,
               "raw_f": 43.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 46.4,
+              "mos_f": 45.4,
+              "raw_f": 44.0
             }
           ],
-          "min_mos_mae": 3.29,
-          "min_raw_mae": 5.64,
-          "max_mos_mae": 1.91,
-          "max_raw_mae": 2.74
+          "min_mos_mae": 3.17,
+          "min_raw_mae": 5.7,
+          "max_mos_mae": 1.8,
+          "max_raw_mae": 2.7
         }
       },
       "control_city": "Flagstaff"
@@ -10124,9 +10852,9 @@
       "lat": 34.7433,
       "lon": -111.4139,
       "elev_ft": 7585,
-      "obs_date_label": "Sun, Nov 08",
-      "prev_obs_min": 33.0,
-      "prev_obs_max": 53.0,
+      "obs_date_label": null,
+      "prev_obs_min": null,
+      "prev_obs_max": null,
       "periods": [
         {
           "key": "max_1",
@@ -10503,6 +11231,13 @@
               "obs_f": null,
               "mos_f": 31.5,
               "raw_f": 31.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 24.1,
+              "raw_f": 29.5
             }
           ],
           "max": [
@@ -10554,6 +11289,13 @@
               "obs_f": null,
               "mos_f": 37.6,
               "raw_f": 37.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 39.3,
+              "raw_f": 39.3
             }
           ],
           "min_mos_mae": null,
@@ -10611,6 +11353,13 @@
               "obs_f": null,
               "mos_f": 32.2,
               "raw_f": 31.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 23.5,
+              "raw_f": 29.5
             }
           ],
           "max": [
@@ -10662,6 +11411,13 @@
               "obs_f": null,
               "mos_f": 39.7,
               "raw_f": 39.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 39.3,
+              "raw_f": 39.3
             }
           ],
           "min_mos_mae": null,
@@ -10719,6 +11475,13 @@
               "obs_f": null,
               "mos_f": 28.2,
               "raw_f": 31.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 23.1,
+              "raw_f": 29.3
             }
           ],
           "max": [
@@ -10770,6 +11533,13 @@
               "obs_f": null,
               "mos_f": 39.5,
               "raw_f": 39.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 39.4,
+              "raw_f": 39.4
             }
           ],
           "min_mos_mae": null,
@@ -10827,6 +11597,13 @@
               "obs_f": null,
               "mos_f": 28.7,
               "raw_f": 31.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 23.0,
+              "raw_f": 29.5
             }
           ],
           "max": [
@@ -10878,6 +11655,13 @@
               "obs_f": null,
               "mos_f": 39.9,
               "raw_f": 39.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 39.7,
+              "raw_f": 39.7
             }
           ],
           "min_mos_mae": null,
@@ -10895,9 +11679,9 @@
       "lat": 34.2333,
       "lon": -111.3333,
       "elev_ft": 4888,
-      "obs_date_label": null,
-      "prev_obs_min": null,
-      "prev_obs_max": null,
+      "obs_date_label": "Fri, Nov 20",
+      "prev_obs_min": 31.0,
+      "prev_obs_max": 60.0,
       "periods": [
         {
           "key": "max_1",
@@ -11241,432 +12025,488 @@
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 43.0,
               "raw_f": 46.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 33.4,
               "raw_f": 39.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 34.4,
               "raw_f": 42.1
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 46.0,
               "mos_f": 42.4,
               "raw_f": 48.1
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 30.0,
               "mos_f": 29.8,
               "raw_f": 36.3
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 33.0,
               "mos_f": 32.0,
               "raw_f": 40.8
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 30.1,
               "raw_f": 36.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 31.0,
+              "mos_f": 30.0,
+              "raw_f": 34.1
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 67.0,
               "mos_f": 53.5,
               "raw_f": 47.3
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 60.9,
               "raw_f": 56.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 63.1,
               "raw_f": 59.8
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 54.2,
               "raw_f": 48.5
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 57.0,
               "mos_f": 53.1,
               "raw_f": 53.1
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 57.2,
               "raw_f": 57.2
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 52.4,
               "raw_f": 52.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 52.3,
+              "raw_f": 52.3
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 1.36,
+          "min_raw_mae": 5.21,
+          "max_mos_mae": 5.41,
+          "max_raw_mae": 7.56
         },
         "06Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 41.3,
               "raw_f": 44.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 34.2,
               "raw_f": 40.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 35.1,
               "raw_f": 41.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 46.0,
               "mos_f": 45.7,
               "raw_f": 48.6
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 30.0,
               "mos_f": 31.6,
               "raw_f": 36.8
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 33.0,
               "mos_f": 33.8,
               "raw_f": 40.2
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 32.4,
               "raw_f": 37.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 31.0,
+              "mos_f": 30.1,
+              "raw_f": 34.5
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 67.0,
               "mos_f": 52.6,
               "raw_f": 48.5
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 60.7,
               "raw_f": 57.3
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 62.6,
               "raw_f": 59.4
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 52.4,
               "raw_f": 48.4
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 57.0,
               "mos_f": 53.1,
               "raw_f": 53.1
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 57.2,
               "raw_f": 57.2
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 55.0,
               "raw_f": 55.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 52.2,
+              "raw_f": 52.2
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 0.77,
+          "min_raw_mae": 5.31,
+          "max_mos_mae": 5.45,
+          "max_raw_mae": 7.11
         },
         "12Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 43.8,
               "raw_f": 45.1
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 37.2,
               "raw_f": 38.8
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 37.2,
               "raw_f": 41.9
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 46.0,
               "mos_f": 42.1,
               "raw_f": 45.1
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 30.0,
               "mos_f": 31.8,
               "raw_f": 36.3
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 33.0,
               "mos_f": 34.7,
               "raw_f": 41.1
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 31.4,
               "raw_f": 36.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 31.0,
+              "mos_f": 30.8,
+              "raw_f": 34.8
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 67.0,
               "mos_f": 52.4,
               "raw_f": 48.4
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 60.4,
               "raw_f": 57.1
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 62.4,
               "raw_f": 59.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 54.3,
               "raw_f": 50.5
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 57.0,
               "mos_f": 53.7,
               "raw_f": 53.7
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 56.9,
               "raw_f": 56.9
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 54.5,
               "raw_f": 54.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 52.1,
+              "raw_f": 52.1
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 1.9,
+          "min_raw_mae": 4.95,
+          "max_mos_mae": 5.26,
+          "max_raw_mae": 6.95
         },
         "18Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 41.0,
               "mos_f": 44.2,
               "raw_f": 45.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 36.8,
               "raw_f": 39.1
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 35.0,
               "mos_f": 37.9,
               "raw_f": 42.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 46.0,
               "mos_f": 43.3,
               "raw_f": 45.9
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 30.0,
               "mos_f": 31.4,
               "raw_f": 36.8
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 33.0,
               "mos_f": 35.9,
               "raw_f": 40.4
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 31.0,
               "mos_f": 29.6,
               "raw_f": 36.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 31.0,
+              "mos_f": 28.1,
+              "raw_f": 33.6
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 67.0,
               "mos_f": 55.3,
               "raw_f": 50.1
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 61.6,
               "raw_f": 57.9
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 63.0,
               "mos_f": 63.2,
               "raw_f": 60.0
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 61.0,
               "mos_f": 57.1,
               "raw_f": 52.4
             },
             {
               "date": "2026-11-18",
               "label": "Wed 11/18",
-              "obs_f": null,
+              "obs_f": 57.0,
               "mos_f": 57.8,
               "raw_f": 53.4
             },
             {
               "date": "2026-11-19",
               "label": "Thu 11/19",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 57.3,
               "raw_f": 57.3
             },
             {
               "date": "2026-11-20",
               "label": "Fri 11/20",
-              "obs_f": null,
+              "obs_f": 60.0,
               "mos_f": 54.4,
               "raw_f": 54.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 60.0,
+              "mos_f": 52.0,
+              "raw_f": 52.0
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.4,
+          "min_raw_mae": 4.75,
+          "max_mos_mae": 4.31,
+          "max_raw_mae": 6.31
         }
       },
       "control_city": "Payson"
@@ -12069,6 +12909,13 @@
               "obs_f": null,
               "mos_f": 27.8,
               "raw_f": 38.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 31.6,
+              "raw_f": 35.3
             }
           ],
           "max": [
@@ -12120,6 +12967,13 @@
               "obs_f": null,
               "mos_f": 53.0,
               "raw_f": 53.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.7,
+              "raw_f": 52.2
             }
           ],
           "min_mos_mae": null,
@@ -12177,6 +13031,13 @@
               "obs_f": null,
               "mos_f": 29.0,
               "raw_f": 39.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 32.7,
+              "raw_f": 36.6
             }
           ],
           "max": [
@@ -12228,6 +13089,13 @@
               "obs_f": null,
               "mos_f": 56.4,
               "raw_f": 54.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.4,
+              "raw_f": 52.2
             }
           ],
           "min_mos_mae": null,
@@ -12285,6 +13153,13 @@
               "obs_f": null,
               "mos_f": 29.2,
               "raw_f": 37.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 31.7,
+              "raw_f": 39.1
             }
           ],
           "max": [
@@ -12336,6 +13211,13 @@
               "obs_f": null,
               "mos_f": 55.0,
               "raw_f": 55.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.3,
+              "raw_f": 52.2
             }
           ],
           "min_mos_mae": null,
@@ -12393,6 +13275,13 @@
               "obs_f": null,
               "mos_f": 28.6,
               "raw_f": 37.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 29.3,
+              "raw_f": 34.4
             }
           ],
           "max": [
@@ -12444,6 +13333,13 @@
               "obs_f": null,
               "mos_f": 56.9,
               "raw_f": 55.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 54.4,
+              "raw_f": 52.1
             }
           ],
           "min_mos_mae": null,
@@ -12461,9 +13357,9 @@
       "lat": 36.6786,
       "lon": -110.5419,
       "elev_ft": 7297,
-      "obs_date_label": null,
-      "prev_obs_min": null,
-      "prev_obs_max": null,
+      "obs_date_label": "Tue, Nov 17",
+      "prev_obs_min": 38.0,
+      "prev_obs_max": 49.0,
       "periods": [
         {
           "key": "max_1",
@@ -12807,28 +13703,28 @@
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 33.5,
               "raw_f": 36.9
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 33.0,
               "raw_f": 32.7
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 33.9,
               "raw_f": 35.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 38.0,
               "mos_f": 33.7,
               "raw_f": 38.4
             },
@@ -12852,34 +13748,41 @@
               "obs_f": null,
               "mos_f": 31.1,
               "raw_f": 34.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 30.4,
+              "raw_f": 29.5
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 46.9,
               "raw_f": 43.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 48.0,
               "mos_f": 49.5,
               "raw_f": 50.3
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 51.9,
               "raw_f": 52.4
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 48.7,
               "raw_f": 46.3
             },
@@ -12903,40 +13806,47 @@
               "obs_f": null,
               "mos_f": 44.8,
               "raw_f": 42.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 41.4,
+              "raw_f": 40.3
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.22,
+          "min_raw_mae": 1.7,
+          "max_mos_mae": 1.75,
+          "max_raw_mae": 3.4
         },
         "06Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.3,
               "raw_f": 37.8
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 36.0,
               "raw_f": 32.5
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 34.9,
               "raw_f": 34.5
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 38.0,
               "mos_f": 33.7,
               "raw_f": 37.4
             },
@@ -12960,34 +13870,41 @@
               "obs_f": null,
               "mos_f": 30.3,
               "raw_f": 33.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 28.4,
+              "raw_f": 29.2
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 44.5,
               "raw_f": 40.6
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 48.0,
               "mos_f": 49.1,
               "raw_f": 49.7
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 51.8,
               "raw_f": 52.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 49.7,
               "raw_f": 47.0
             },
@@ -13011,40 +13928,47 @@
               "obs_f": null,
               "mos_f": 45.7,
               "raw_f": 43.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 41.5,
+              "raw_f": 40.5
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.42,
+          "min_raw_mae": 2.1,
+          "max_mos_mae": 2.38,
+          "max_raw_mae": 3.72
         },
         "12Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.5,
               "raw_f": 37.9
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.7,
               "raw_f": 33.2
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 32.5,
               "raw_f": 34.4
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 38.0,
               "mos_f": 33.7,
               "raw_f": 39.8
             },
@@ -13068,34 +13992,41 @@
               "obs_f": null,
               "mos_f": 29.8,
               "raw_f": 33.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 30.7,
+              "raw_f": 29.3
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 45.7,
               "raw_f": 42.1
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 48.0,
               "mos_f": 49.3,
               "raw_f": 49.7
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 51.9,
               "raw_f": 52.0
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 48.2,
               "raw_f": 45.3
             },
@@ -13119,40 +14050,47 @@
               "obs_f": null,
               "mos_f": 46.5,
               "raw_f": 44.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 40.7,
+              "raw_f": 39.9
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.25,
+          "min_raw_mae": 2.62,
+          "max_mos_mae": 2.12,
+          "max_raw_mae": 3.83
         },
         "18Z": {
           "min": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 32.1,
               "raw_f": 36.7
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 32.0,
               "mos_f": 31.1,
               "raw_f": 33.0
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 36.0,
               "mos_f": 32.0,
               "raw_f": 35.2
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 38.0,
               "mos_f": 34.8,
               "raw_f": 38.9
             },
@@ -13176,34 +14114,41 @@
               "obs_f": null,
               "mos_f": 30.2,
               "raw_f": 33.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 30.0,
+              "raw_f": 29.0
             }
           ],
           "max": [
             {
               "date": "2026-11-14",
               "label": "Sat 11/14",
-              "obs_f": null,
+              "obs_f": 50.0,
               "mos_f": 47.9,
               "raw_f": 45.0
             },
             {
               "date": "2026-11-15",
               "label": "Sun 11/15",
-              "obs_f": null,
+              "obs_f": 48.0,
               "mos_f": 48.7,
               "raw_f": 49.6
             },
             {
               "date": "2026-11-16",
               "label": "Mon 11/16",
-              "obs_f": null,
+              "obs_f": 54.0,
               "mos_f": 51.6,
               "raw_f": 51.7
             },
             {
               "date": "2026-11-17",
               "label": "Tue 11/17",
-              "obs_f": null,
+              "obs_f": 49.0,
               "mos_f": 45.2,
               "raw_f": 41.9
             },
@@ -13227,12 +14172,19 @@
               "obs_f": null,
               "mos_f": 46.2,
               "raw_f": 43.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 40.9,
+              "raw_f": 39.5
             }
           ],
-          "min_mos_mae": null,
-          "min_raw_mae": null,
-          "max_mos_mae": null,
-          "max_raw_mae": null
+          "min_mos_mae": 2.05,
+          "min_raw_mae": 1.85,
+          "max_mos_mae": 2.25,
+          "max_raw_mae": 4.0
         }
       },
       "control_city": "Navajo N.M."
@@ -13617,6 +14569,13 @@
               "obs_f": 33.8,
               "mos_f": 33.5,
               "raw_f": 32.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 29.7,
+              "raw_f": 31.0
             }
           ],
           "max": [
@@ -13668,12 +14627,19 @@
               "obs_f": 60.8,
               "mos_f": 57.8,
               "raw_f": 55.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 50.0,
+              "mos_f": 51.3,
+              "raw_f": 49.6
             }
           ],
-          "min_mos_mae": 1.87,
-          "min_raw_mae": 1.49,
-          "max_mos_mae": 2.57,
-          "max_raw_mae": 2.84
+          "min_mos_mae": 1.7,
+          "min_raw_mae": 1.4,
+          "max_mos_mae": 2.41,
+          "max_raw_mae": 2.54
         },
         "06Z": {
           "min": [
@@ -13725,6 +14691,13 @@
               "obs_f": 33.8,
               "mos_f": 31.2,
               "raw_f": 32.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 34.2,
+              "raw_f": 36.3
             }
           ],
           "max": [
@@ -13776,12 +14749,19 @@
               "obs_f": 60.8,
               "mos_f": 59.7,
               "raw_f": 57.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 50.0,
+              "mos_f": 51.5,
+              "raw_f": 49.7
             }
           ],
-          "min_mos_mae": 2.6,
-          "min_raw_mae": 1.84,
-          "max_mos_mae": 2.07,
-          "max_raw_mae": 2.37
+          "min_mos_mae": 2.77,
+          "min_raw_mae": 2.37,
+          "max_mos_mae": 2.0,
+          "max_raw_mae": 2.11
         },
         "12Z": {
           "min": [
@@ -13833,6 +14813,13 @@
               "obs_f": 33.8,
               "mos_f": 32.5,
               "raw_f": 31.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 31.5,
+              "raw_f": 33.0
             }
           ],
           "max": [
@@ -13884,12 +14871,19 @@
               "obs_f": 60.8,
               "mos_f": 60.4,
               "raw_f": 57.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 50.0,
+              "mos_f": 51.9,
+              "raw_f": 49.5
             }
           ],
-          "min_mos_mae": 2.6,
-          "min_raw_mae": 2.2,
-          "max_mos_mae": 1.61,
-          "max_raw_mae": 2.33
+          "min_mos_mae": 2.44,
+          "min_raw_mae": 2.28,
+          "max_mos_mae": 1.65,
+          "max_raw_mae": 2.1
         },
         "18Z": {
           "min": [
@@ -13941,6 +14935,13 @@
               "obs_f": 33.8,
               "mos_f": 29.2,
               "raw_f": 31.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 25.7,
+              "raw_f": 29.9
             }
           ],
           "max": [
@@ -13992,12 +14993,19 @@
               "obs_f": 60.8,
               "mos_f": 60.6,
               "raw_f": 57.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 50.0,
+              "mos_f": 51.8,
+              "raw_f": 49.3
             }
           ],
-          "min_mos_mae": 3.29,
-          "min_raw_mae": 2.19,
-          "max_mos_mae": 1.5,
-          "max_raw_mae": 2.59
+          "min_mos_mae": 3.44,
+          "min_raw_mae": 1.95,
+          "max_mos_mae": 1.54,
+          "max_raw_mae": 2.35
         }
       },
       "control_city": "Winslow"
@@ -14370,6 +15378,13 @@
               "obs_f": null,
               "mos_f": 29.8,
               "raw_f": 34.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 27.5,
+              "raw_f": 31.7
             }
           ],
           "max": [
@@ -14421,6 +15436,13 @@
               "obs_f": null,
               "mos_f": 47.5,
               "raw_f": 47.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 45.6,
+              "raw_f": 43.2
             }
           ],
           "min_mos_mae": null,
@@ -14478,6 +15500,13 @@
               "obs_f": null,
               "mos_f": 30.0,
               "raw_f": 34.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 28.8,
+              "raw_f": 32.9
             }
           ],
           "max": [
@@ -14529,6 +15558,13 @@
               "obs_f": null,
               "mos_f": 49.5,
               "raw_f": 49.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 45.5,
+              "raw_f": 43.3
             }
           ],
           "min_mos_mae": null,
@@ -14586,6 +15622,13 @@
               "obs_f": null,
               "mos_f": 29.1,
               "raw_f": 33.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 30.1,
+              "raw_f": 34.6
             }
           ],
           "max": [
@@ -14637,6 +15680,13 @@
               "obs_f": null,
               "mos_f": 49.7,
               "raw_f": 49.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 45.4,
+              "raw_f": 43.1
             }
           ],
           "min_mos_mae": null,
@@ -14694,6 +15744,13 @@
               "obs_f": null,
               "mos_f": 29.1,
               "raw_f": 34.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 26.3,
+              "raw_f": 29.3
             }
           ],
           "max": [
@@ -14745,6 +15802,13 @@
               "obs_f": null,
               "mos_f": 49.5,
               "raw_f": 49.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 45.5,
+              "raw_f": 43.0
             }
           ],
           "min_mos_mae": null,
@@ -15129,6 +16193,13 @@
               "obs_f": 37.4,
               "mos_f": 38.6,
               "raw_f": 36.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 37.2,
+              "raw_f": 35.8
             }
           ],
           "max": [
@@ -15180,12 +16251,19 @@
               "obs_f": 53.6,
               "mos_f": 50.8,
               "raw_f": 50.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 43.7,
+              "raw_f": 43.3
             }
           ],
-          "min_mos_mae": 1.31,
-          "min_raw_mae": 0.66,
-          "max_mos_mae": 2.96,
-          "max_raw_mae": 3.63
+          "min_mos_mae": 1.8,
+          "min_raw_mae": 1.05,
+          "max_mos_mae": 2.7,
+          "max_raw_mae": 3.24
         },
         "06Z": {
           "min": [
@@ -15237,6 +16315,13 @@
               "obs_f": 37.4,
               "mos_f": 38.6,
               "raw_f": 37.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 38.3,
+              "raw_f": 36.7
             }
           ],
           "max": [
@@ -15288,12 +16373,19 @@
               "obs_f": 53.6,
               "mos_f": 51.7,
               "raw_f": 51.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 44.3,
+              "raw_f": 44.0
             }
           ],
-          "min_mos_mae": 1.86,
-          "min_raw_mae": 0.87,
-          "max_mos_mae": 2.54,
-          "max_raw_mae": 3.47
+          "min_mos_mae": 2.41,
+          "min_raw_mae": 1.35,
+          "max_mos_mae": 2.41,
+          "max_raw_mae": 3.19
         },
         "12Z": {
           "min": [
@@ -15345,6 +16437,13 @@
               "obs_f": 37.4,
               "mos_f": 38.2,
               "raw_f": 36.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 35.3,
+              "raw_f": 35.2
             }
           ],
           "max": [
@@ -15396,12 +16495,19 @@
               "obs_f": 53.6,
               "mos_f": 52.4,
               "raw_f": 52.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 42.9,
+              "raw_f": 42.4
             }
           ],
-          "min_mos_mae": 1.47,
-          "min_raw_mae": 1.06,
-          "max_mos_mae": 2.07,
-          "max_raw_mae": 3.03
+          "min_mos_mae": 1.7,
+          "min_raw_mae": 1.33,
+          "max_mos_mae": 1.82,
+          "max_raw_mae": 2.7
         },
         "18Z": {
           "min": [
@@ -15453,6 +16559,13 @@
               "obs_f": 37.4,
               "mos_f": 38.7,
               "raw_f": 36.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 33.9,
+              "raw_f": 34.3
             }
           ],
           "max": [
@@ -15504,12 +16617,19 @@
               "obs_f": 53.6,
               "mos_f": 52.9,
               "raw_f": 52.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 42.8,
+              "mos_f": 42.6,
+              "raw_f": 41.9
             }
           ],
-          "min_mos_mae": 1.41,
-          "min_raw_mae": 1.29,
-          "max_mos_mae": 1.61,
-          "max_raw_mae": 3.11
+          "min_mos_mae": 1.47,
+          "min_raw_mae": 1.41,
+          "max_mos_mae": 1.44,
+          "max_raw_mae": 2.84
         }
       },
       "control_city": "Show Low"
@@ -15900,6 +17020,13 @@
               "obs_f": null,
               "mos_f": 39.6,
               "raw_f": 42.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 37.3,
+              "raw_f": 37.3
             }
           ],
           "max": [
@@ -15951,6 +17078,13 @@
               "obs_f": null,
               "mos_f": 51.6,
               "raw_f": 51.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 50.3,
+              "raw_f": 46.3
             }
           ],
           "min_mos_mae": 3.2,
@@ -16008,6 +17142,13 @@
               "obs_f": null,
               "mos_f": 40.2,
               "raw_f": 41.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 32.9,
+              "raw_f": 34.6
             }
           ],
           "max": [
@@ -16059,6 +17200,13 @@
               "obs_f": null,
               "mos_f": 51.9,
               "raw_f": 51.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 50.0,
+              "raw_f": 46.1
             }
           ],
           "min_mos_mae": 2.38,
@@ -16116,6 +17264,13 @@
               "obs_f": null,
               "mos_f": 37.5,
               "raw_f": 42.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 31.2,
+              "raw_f": 34.1
             }
           ],
           "max": [
@@ -16167,6 +17322,13 @@
               "obs_f": null,
               "mos_f": 54.7,
               "raw_f": 51.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 49.8,
+              "raw_f": 45.7
             }
           ],
           "min_mos_mae": 4.64,
@@ -16224,6 +17386,13 @@
               "obs_f": null,
               "mos_f": 36.6,
               "raw_f": 40.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 31.7,
+              "raw_f": 34.6
             }
           ],
           "max": [
@@ -16275,6 +17444,13 @@
               "obs_f": null,
               "mos_f": 53.5,
               "raw_f": 53.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 49.8,
+              "raw_f": 45.4
             }
           ],
           "min_mos_mae": 4.08,
@@ -16677,6 +17853,13 @@
               "obs_f": null,
               "mos_f": 31.4,
               "raw_f": 39.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 25.6,
+              "raw_f": 31.4
             }
           ],
           "max": [
@@ -16728,6 +17911,13 @@
               "obs_f": null,
               "mos_f": 53.5,
               "raw_f": 52.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 48.1,
+              "raw_f": 45.3
             }
           ],
           "min_mos_mae": null,
@@ -16785,6 +17975,13 @@
               "obs_f": null,
               "mos_f": 32.0,
               "raw_f": 39.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 29.2,
+              "raw_f": 35.7
             }
           ],
           "max": [
@@ -16836,6 +18033,13 @@
               "obs_f": null,
               "mos_f": 53.8,
               "raw_f": 53.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 47.4,
+              "raw_f": 44.5
             }
           ],
           "min_mos_mae": null,
@@ -16893,6 +18097,13 @@
               "obs_f": null,
               "mos_f": 31.9,
               "raw_f": 38.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 26.4,
+              "raw_f": 31.4
             }
           ],
           "max": [
@@ -16944,6 +18155,13 @@
               "obs_f": null,
               "mos_f": 54.2,
               "raw_f": 53.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 47.4,
+              "raw_f": 44.7
             }
           ],
           "min_mos_mae": null,
@@ -17001,6 +18219,13 @@
               "obs_f": null,
               "mos_f": 31.4,
               "raw_f": 37.7
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 27.6,
+              "raw_f": 33.7
             }
           ],
           "max": [
@@ -17052,6 +18277,13 @@
               "obs_f": null,
               "mos_f": 54.8,
               "raw_f": 54.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": null,
+              "mos_f": 47.6,
+              "raw_f": 44.7
             }
           ],
           "min_mos_mae": null,
@@ -17454,6 +18686,13 @@
               "obs_f": 33.8,
               "mos_f": 32.6,
               "raw_f": 31.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 28.8,
+              "raw_f": 28.7
             }
           ],
           "max": [
@@ -17505,12 +18744,19 @@
               "obs_f": 53.6,
               "mos_f": 49.7,
               "raw_f": 47.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 43.0,
+              "mos_f": 44.2,
+              "raw_f": 41.6
             }
           ],
-          "min_mos_mae": 2.06,
-          "min_raw_mae": 5.77,
+          "min_mos_mae": 1.97,
+          "min_raw_mae": 5.24,
           "max_mos_mae": 1.16,
-          "max_raw_mae": 2.97
+          "max_raw_mae": 2.77
         },
         "06Z": {
           "min": [
@@ -17562,6 +18808,13 @@
               "obs_f": 33.8,
               "mos_f": 33.7,
               "raw_f": 32.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 29.9,
+              "raw_f": 27.6
             }
           ],
           "max": [
@@ -17613,12 +18866,19 @@
               "obs_f": 53.6,
               "mos_f": 51.2,
               "raw_f": 48.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 43.0,
+              "mos_f": 43.8,
+              "raw_f": 41.3
             }
           ],
-          "min_mos_mae": 2.97,
-          "min_raw_mae": 5.37,
-          "max_mos_mae": 1.46,
-          "max_raw_mae": 2.99
+          "min_mos_mae": 2.64,
+          "min_raw_mae": 5.02,
+          "max_mos_mae": 1.38,
+          "max_raw_mae": 2.83
         },
         "12Z": {
           "min": [
@@ -17670,6 +18930,13 @@
               "obs_f": 33.8,
               "mos_f": 31.6,
               "raw_f": 30.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 32.0,
+              "raw_f": 31.9
             }
           ],
           "max": [
@@ -17721,12 +18988,19 @@
               "obs_f": 53.6,
               "mos_f": 51.0,
               "raw_f": 48.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 43.0,
+              "mos_f": 43.8,
+              "raw_f": 41.3
             }
           ],
-          "min_mos_mae": 3.27,
-          "min_raw_mae": 5.47,
-          "max_mos_mae": 1.24,
-          "max_raw_mae": 2.79
+          "min_mos_mae": 3.09,
+          "min_raw_mae": 5.0,
+          "max_mos_mae": 1.19,
+          "max_raw_mae": 2.65
         },
         "18Z": {
           "min": [
@@ -17778,6 +19052,13 @@
               "obs_f": 33.8,
               "mos_f": 33.1,
               "raw_f": 30.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 29.5,
+              "raw_f": 27.3
             }
           ],
           "max": [
@@ -17829,12 +19110,19 @@
               "obs_f": 53.6,
               "mos_f": 51.9,
               "raw_f": 49.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 43.0,
+              "mos_f": 44.1,
+              "raw_f": 41.5
             }
           ],
-          "min_mos_mae": 2.67,
-          "min_raw_mae": 5.27,
-          "max_mos_mae": 1.19,
-          "max_raw_mae": 3.2
+          "min_mos_mae": 2.42,
+          "min_raw_mae": 4.97,
+          "max_mos_mae": 1.18,
+          "max_raw_mae": 2.99
         }
       },
       "control_city": "Window Rock"
@@ -18243,6 +19531,13 @@
               "obs_f": 36.0,
               "mos_f": 32.7,
               "raw_f": 35.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 32.3,
+              "raw_f": 35.5
             }
           ],
           "max": [
@@ -18294,12 +19589,19 @@
               "obs_f": 61.0,
               "mos_f": 55.7,
               "raw_f": 55.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 50.6,
+              "raw_f": 47.6
             }
           ],
-          "min_mos_mae": 1.3,
-          "min_raw_mae": 1.56,
-          "max_mos_mae": 5.61,
-          "max_raw_mae": 7.1
+          "min_mos_mae": 1.17,
+          "min_raw_mae": 1.8,
+          "max_mos_mae": 5.84,
+          "max_raw_mae": 7.51
         },
         "06Z": {
           "min": [
@@ -18351,6 +19653,13 @@
               "obs_f": 36.0,
               "mos_f": 33.9,
               "raw_f": 36.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 33.6,
+              "raw_f": 36.5
             }
           ],
           "max": [
@@ -18402,12 +19711,19 @@
               "obs_f": 61.0,
               "mos_f": 56.0,
               "raw_f": 56.2
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 50.7,
+              "raw_f": 47.8
             }
           ],
-          "min_mos_mae": 1.77,
-          "min_raw_mae": 1.44,
-          "max_mos_mae": 5.36,
-          "max_raw_mae": 6.56
+          "min_mos_mae": 1.75,
+          "min_raw_mae": 1.83,
+          "max_mos_mae": 5.6,
+          "max_raw_mae": 7.01
         },
         "12Z": {
           "min": [
@@ -18459,6 +19775,13 @@
               "obs_f": 36.0,
               "mos_f": 32.5,
               "raw_f": 35.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 34.5,
+              "raw_f": 37.3
             }
           ],
           "max": [
@@ -18510,12 +19833,19 @@
               "obs_f": 61.0,
               "mos_f": 59.1,
               "raw_f": 56.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 51.9,
+              "raw_f": 47.5
             }
           ],
-          "min_mos_mae": 1.87,
-          "min_raw_mae": 1.5,
-          "max_mos_mae": 4.74,
-          "max_raw_mae": 6.5
+          "min_mos_mae": 1.95,
+          "min_raw_mae": 1.98,
+          "max_mos_mae": 4.91,
+          "max_raw_mae": 7.0
         },
         "18Z": {
           "min": [
@@ -18567,6 +19897,13 @@
               "obs_f": 36.0,
               "mos_f": 32.4,
               "raw_f": 35.4
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 32.0,
+              "mos_f": 30.6,
+              "raw_f": 33.5
             }
           ],
           "max": [
@@ -18618,12 +19955,19 @@
               "obs_f": 61.0,
               "mos_f": 59.4,
               "raw_f": 56.8
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 58.0,
+              "mos_f": 51.5,
+              "raw_f": 47.2
             }
           ],
-          "min_mos_mae": 2.04,
-          "min_raw_mae": 1.77,
-          "max_mos_mae": 4.99,
-          "max_raw_mae": 6.96
+          "min_mos_mae": 1.96,
+          "min_raw_mae": 1.74,
+          "max_mos_mae": 5.17,
+          "max_raw_mae": 7.44
         }
       },
       "control_city": "Petrified NM"
@@ -19014,6 +20358,13 @@
               "obs_f": 42.8,
               "mos_f": 37.5,
               "raw_f": 38.3
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 32.0,
+              "raw_f": 30.7
             }
           ],
           "max": [
@@ -19065,12 +20416,19 @@
               "obs_f": 59.0,
               "mos_f": 58.4,
               "raw_f": 55.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 41.0,
+              "mos_f": 41.2,
+              "raw_f": 41.0
             }
           ],
-          "min_mos_mae": 3.1,
-          "min_raw_mae": 4.1,
-          "max_mos_mae": 1.17,
-          "max_raw_mae": 2.17
+          "min_mos_mae": 2.94,
+          "min_raw_mae": 3.65,
+          "max_mos_mae": 1.05,
+          "max_raw_mae": 1.9
         },
         "06Z": {
           "min": [
@@ -19122,6 +20480,13 @@
               "obs_f": 42.8,
               "mos_f": 39.2,
               "raw_f": 39.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 31.7,
+              "raw_f": 30.9
             }
           ],
           "max": [
@@ -19173,12 +20538,19 @@
               "obs_f": 59.0,
               "mos_f": 59.3,
               "raw_f": 56.6
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 41.0,
+              "mos_f": 41.3,
+              "raw_f": 40.1
             }
           ],
-          "min_mos_mae": 2.47,
-          "min_raw_mae": 3.19,
-          "max_mos_mae": 0.63,
-          "max_raw_mae": 1.93
+          "min_mos_mae": 2.35,
+          "min_raw_mae": 2.88,
+          "max_mos_mae": 0.59,
+          "max_raw_mae": 1.8
         },
         "12Z": {
           "min": [
@@ -19230,6 +20602,13 @@
               "obs_f": 42.8,
               "mos_f": 38.6,
               "raw_f": 37.9
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 32.6,
+              "raw_f": 32.4
             }
           ],
           "max": [
@@ -19281,12 +20660,19 @@
               "obs_f": 59.0,
               "mos_f": 58.8,
               "raw_f": 56.5
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 41.0,
+              "mos_f": 40.4,
+              "raw_f": 39.3
             }
           ],
-          "min_mos_mae": 3.14,
-          "min_raw_mae": 3.63,
-          "max_mos_mae": 1.33,
-          "max_raw_mae": 1.96
+          "min_mos_mae": 3.05,
+          "min_raw_mae": 3.45,
+          "max_mos_mae": 1.24,
+          "max_raw_mae": 1.92
         },
         "18Z": {
           "min": [
@@ -19338,6 +20724,13 @@
               "obs_f": 42.8,
               "mos_f": 39.1,
               "raw_f": 38.1
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 30.2,
+              "mos_f": 31.3,
+              "raw_f": 30.6
             }
           ],
           "max": [
@@ -19389,12 +20782,19 @@
               "obs_f": 59.0,
               "mos_f": 59.4,
               "raw_f": 57.0
+            },
+            {
+              "date": "2026-11-21",
+              "label": "Today 11/21",
+              "obs_f": 41.0,
+              "mos_f": 40.7,
+              "raw_f": 39.4
             }
           ],
-          "min_mos_mae": 2.9,
-          "min_raw_mae": 4.37,
-          "max_mos_mae": 1.66,
-          "max_raw_mae": 2.23
+          "min_mos_mae": 2.67,
+          "min_raw_mae": 3.88,
+          "max_mos_mae": 1.49,
+          "max_raw_mae": 2.15
         }
       },
       "control_city": "Springerville"
