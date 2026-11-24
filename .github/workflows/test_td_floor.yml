@@ -1,0 +1,60 @@
+name: Experiment - Test Dewpoint Floor Guardrail
+
+on:
+  workflow_dispatch:
+    inputs:
+      all_stations:
+        description: 'Run on ALL 180 cached stations (false = run on 12 key moisture & control stations)'
+        required: true
+        default: false
+        type: boolean
+      min_val_gain:
+        description: 'Minimum validation MAE gain (°F) required to activate a floor'
+        required: true
+        default: '0.03'
+        type: string
+
+jobs:
+  test-td-floor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Restore cached HRRR-Zarr pixel matrices
+        uses: actions/cache@v4
+        with:
+          path: zarr_pixel_cache
+          key: hrrr-zarr-daily-cache-${{ hashFiles('stations.json') }}-v3
+          restore-keys: |
+            hrrr-zarr-daily-cache-
+
+      - name: Restore cached daily surface observations
+        uses: actions/cache@v4
+        with:
+          path: obs_cache
+          key: obs-raw-diurnal-cache-${{ hashFiles('stations.json') }}-v2
+          restore-keys: |
+            obs-raw-diurnal-cache-
+
+      - name: Install packages
+        run: pip install -q aiohttp fsspec numcodecs "numpy<2" pandas requests tqdm "zarr<3"
+
+      - name: Run Dewpoint Floor Backtest
+        run: |
+          ARGS="--min-val-gain ${{ github.event.inputs.min_val_gain }}"
+          if [ "${{ github.event.inputs.all_stations }}" = "true" ]; then
+            ARGS="$ARGS --all-stations"
+          fi
+          python -u test_td_floor.py $ARGS
+
+      - name: Upload experiment results artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: td-floor-experiment-results
+          path: td_floor_experiment_results.json
