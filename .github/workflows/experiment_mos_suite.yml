@@ -1,0 +1,55 @@
+name: Experiment - 7-Method Min-T MOS Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      all_stations:
+        description: 'Run on ALL 180 cached stations (false = run on 12 key moisture & control stations)'
+        required: true
+        default: false
+        type: boolean
+
+jobs:
+  run-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Restore cached HRRR-Zarr pixel matrices
+        uses: actions/cache@v4
+        with:
+          path: zarr_pixel_cache
+          key: hrrr-zarr-daily-cache-${{ hashFiles('stations.json') }}-v3
+          restore-keys: |
+            hrrr-zarr-daily-cache-
+
+      - name: Restore cached daily surface observations
+        uses: actions/cache@v4
+        with:
+          path: obs_cache
+          key: obs-raw-diurnal-cache-${{ hashFiles('stations.json') }}-v2
+          restore-keys: |
+            obs-raw-diurnal-cache-
+
+      - name: Install packages
+        run: pip install -q aiohttp fsspec numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
+
+      - name: Run 7-Method Min-T MOS Benchmark
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.all_stations }}" = "true" ]; then
+            ARGS="--all-stations"
+          fi
+          python -u experiment_mos_suite.py $ARGS
+
+      - name: Upload experiment results JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: mos-experiment-results
+          path: mos_experiment_results.json
