@@ -1,11 +1,8 @@
 """
-experiment_mos_suite.py — Rigorous 7-Method Min-T MOS Benchmark Suite (Zero API Calls)
-Evaluates 7 scientifically grounded MOS post-processing techniques on the exact same
-chronological 75% Train / 25% Blind Holdout split using cached HRRR-Zarr matrices
-(zarr_pixel_cache/) and raw observations (obs_cache/).
-
-Outputs a compact JSON report (`mos_experiment_results.json`) with overall leaderboard,
-Cool vs. Warm season MAE, RMSE, worst-case cold bust, and per-station winners.
+experiment_mos_suite.py — Round 2 Min-T MOS Benchmark Suite (Zero API Calls)
+Tests expanded nocturnal boundary-layer physics, regularized 2-season Ridge,
+Ridge + L1-GBDT ensembling, and strictly causal EWMA bias correction on the
+exact same 75% Chronological Train / 25% Blind Holdout split.
 """
 import argparse
 import datetime
@@ -18,9 +15,10 @@ import warnings
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.linear_model import HuberRegressor, RidgeCV
+from sklearn.linear_model import RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from tqdm.auto import tqdm
 
 from mos_core import CANDIDATE_PREDICTORS, CYCLE_PERIODS, extract_period_features, get_verify_date_mst
 from train_mos import CACHE_DIR, OBS_CACHE_DIR, SAMPLE_STEP_DAYS, forward_screening_regression
@@ -45,7 +43,7 @@ DEFAULT_TEST_STATIONS = [
     "AZ82",    # Control: Mogollon ASOS
 ]
 
-PHYSICS_EXTRA_COLS = [
+PHYSICS_V1_COLS = [
     "hrrr_min_dp2m",
     "hrrr_t_minus_mindp",
     "rci_clear_calm",
@@ -55,16 +53,26 @@ PHYSICS_EXTRA_COLS = [
     "wspd10_log",
 ]
 
-ALL_PHYSICS_COLS = CANDIDATE_PREDICTORS + PHYSICS_EXTRA_COLS
+PHYSICS_V2_EXTRA = [
+    "hrrr_t_drop",
+    "hrrr_dpt_drop",
+    "u10_x_rci",
+    "v10_x_rci",
+    "inv_x_rci",
+]
+
+V1_COLS = CANDIDATE_PREDICTORS + PHYSICS_V1_COLS
+V2_COLS = V1_COLS + PHYSICS_V2_EXTRA
 
 METHOD_NAMES = [
     "M0_baseline_ols",
-    "M1_seasonal_ols",
     "M2_physics_ridge",
-    "M3_l1_huber_residual",
-    "M4_gbdt_l1_residual",
-    "M5_causal_bias_l1",
-    "M6_ensemble_blend",
+    "R1_ridge_v2_physics",
+    "R2_ridge_seasonal",
+    "R3_ridge_causal_ewma",
+    "R4_gbdt_v2_l1",
+    "R5_blend_ridge_gbdt",
+    "R6_blend_causal_ewma",
 ]
 
 
@@ -91,42 +99,46 @@ def load_zarr_matrix_pkl(sid: str) -> dict:
     return {}
 
 
-def compute_window_min_dpt_f(var_arrays: dict, fhrs: list) -> float:
-    arr = var_arrays.get("dpt_2m")
+def _valid_k_to_f(arr, fh: int) -> float:
     if arr is None:
         return np.nan
-    vals = []
-    for fh in fhrs:
-        idx = fh - 1
-        if 0 <= idx < len(arr):
-            k = float(arr[idx])
-            if 180.0 <= k <= 340.0:
-                vals.append((k - 273.15) * 9.0 / 5.0 + 32.0)
-    return float(min(vals)) if len(vals) == len(fhrs) else np.nan
+    idx = fh - 1
+    if 0 <= idx < len(arr):
+        k = float(arr[idx])
+        if 180.0 <= k <= 340.0:
+            return (k - 273.15) * 9.0 / 5.0 + 32.0
+    return np.nan
 
 
 def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
-    """Adds nonlinear nocturnal boundary-layer & cold-air-pooling predictors."""
-    min_td = compute_window_min_dpt_f(var_arrays, fhrs)
-    if np.isnan(min_td):
-        min_td = feats["hrrr_win_dp2m"]
+    """Adds Round 1 + Round 2 nocturnal boundary-layer & cold-air-pooling predictors."""
+    dpt_arr = var_arrays.get("dpt_2m")
+    tmp_arr = var_arrays.get("tmp_2m")
 
+    dpts = [_valid_k_to_f(dpt_arr, fh) for fh in fhrs]
+    valid_dpts = [d for d in dpts if not np.isnan(d)]
+    min_td = float(min(valid_dpts)) if valid_dpts else feats["hrrr_win_dp2m"]
+    start_td = dpts[0] if not np.isnan(dpts[0]) else feats["hrrr_win_dp2m"]
+
+    start_t = _valid_k_to_f(tmp_arr, fhrs[0])
     t_ext = feats["hrrr_ext_t"]
+    if np.isnan(start_t):
+        start_t = feats["hrrr_win_temp"]
+
     tcdc = np.clip(feats["hrrr_tcdc"], 0.0, 100.0)
     wspd = max(0.0, feats["hrrr_wspd10_kt"])
     dpd = max(0.0, feats["hrrr_win_dpd"])
     snow_in = max(0.0, feats["hrrr_snow_in"])
 
-    # Radiational Cooling Index: clear skies * light-wind decoupling
     rci_clear_calm = (1.0 - tcdc / 100.0) * math.exp(-wspd / 5.0)
     rci_dry = rci_clear_calm * dpd
     snow_flag = 1.0 if snow_in >= 0.2 else 0.0
     snow_clear_calm = snow_flag * rci_clear_calm
 
-    # Free-atmosphere (700 mb in °F) minus 2m surface temp -> valley inversion strength proxy
     tmp_700_f = feats["hrrr_tmp_700"] * 9.0 / 5.0 + 32.0
     inv_proxy = tmp_700_f - t_ext
 
+    # Round 1 physics
     feats["hrrr_min_dp2m"] = min_td
     feats["hrrr_t_minus_mindp"] = t_ext - min_td
     feats["rci_clear_calm"] = rci_clear_calm
@@ -134,6 +146,13 @@ def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
     feats["snow_clear_calm"] = snow_clear_calm
     feats["inv_proxy_700_2m"] = inv_proxy
     feats["wspd10_log"] = math.log1p(wspd)
+
+    # Round 2 physics: nocturnal cooling/drying trends & directional drainage interactions
+    feats["hrrr_t_drop"] = max(0.0, start_t - t_ext)
+    feats["hrrr_dpt_drop"] = start_td - min_td
+    feats["u10_x_rci"] = feats["hrrr_u10_kt"] * rci_clear_calm
+    feats["v10_x_rci"] = feats["hrrr_v10_kt"] * rci_clear_calm
+    feats["inv_x_rci"] = inv_proxy * rci_clear_calm
     return feats
 
 
@@ -148,10 +167,7 @@ def compute_causal_ewma_bias(
     halflife_days: float = 7.0,
     damp: float = 0.5,
 ) -> np.ndarray:
-    """
-    Computes strictly causal EWMA of past forecast errors (obs - pred) using only
-    dates <= (current_date - lag_days) so there is zero data leakage.
-    """
+    """Strictly causal EWMA of past forecast errors (obs - pred) using dates <= current - lag_days."""
     n = len(dates)
     adj = np.zeros(n, dtype=np.float64)
     dt_arr = dates.values.astype("datetime64[D]").astype(np.int64)
@@ -159,8 +175,7 @@ def compute_causal_ewma_bias(
 
     for i in range(n):
         cutoff = dt_arr[i] - lag_days
-        # Look back up to 21 days prior to cutoff
-        mask = (dt_arr < cutoff + 1) & (dt_arr >= cutoff - 21)
+        mask = (dt_arr <= cutoff) & (dt_arr >= cutoff - 21)
         if np.any(mask):
             age = (cutoff - dt_arr[mask]).astype(np.float64)
             w = np.exp(-decay * age)
@@ -170,7 +185,6 @@ def compute_causal_ewma_bias(
 
 
 def evaluate_period(df_p: pd.DataFrame) -> dict:
-    """Runs all 7 methods on one (station, cycle, period) using 75% train / 25% blind test."""
     df_p = df_p.sort_values("verify_date").reset_index(drop=True)
     split_idx = int(len(df_p) * 0.75)
     tr_df = df_p.iloc[:split_idx].copy()
@@ -180,47 +194,53 @@ def evaluate_period(df_p: pd.DataFrame) -> dict:
     y_te = te_df["target"].values
     raw_tr = tr_df["hrrr_ext_t"].values
     raw_te = te_df["hrrr_ext_t"].values
-    res_tr = y_tr - raw_tr  # Forecast error target for residual models
+    res_tr = y_tr - raw_tr
 
     is_cool_tr = tr_df["verify_date"].dt.month.isin([10, 11, 12, 1, 2, 3]).values
     is_cool_te = te_df["verify_date"].dt.month.isin([10, 11, 12, 1, 2, 3]).values
+    all_dates = pd.concat([tr_df["verify_date"], te_df["verify_date"]], ignore_index=True)
 
     preds = {}
 
-    # M0: Current baseline forward-screening OLS
+    # M0: Baseline forward-screening OLS
     sel0, wts0 = forward_screening_regression(tr_df, "target", CANDIDATE_PREDICTORS)
     preds["M0_baseline_ols"] = predict_ols_df(te_df, sel0, wts0)
 
-    # M1: NWS 2-Season Stratified OLS (Cool Oct-Mar vs Warm Apr-Sep)
-    pred_m1 = np.empty(len(te_df), dtype=np.float64)
+    # M2: Round 1 anchor — RidgeCV on residuals with v1 physics
+    X_tr_v1, X_te_v1 = tr_df[V1_COLS].values, te_df[V1_COLS].values
+    ridge_v1 = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
+    ridge_v1.fit(X_tr_v1, res_tr)
+    preds["M2_physics_ridge"] = raw_te + ridge_v1.predict(X_te_v1)
+
+    # R1: RidgeCV on residuals with v2 physics
+    X_tr_v2, X_te_v2 = tr_df[V2_COLS].values, te_df[V2_COLS].values
+    ridge_v2 = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
+    ridge_v2.fit(X_tr_v2, res_tr)
+    pred_r1_tr = raw_tr + ridge_v2.predict(X_tr_v2)
+    pred_r1_te = raw_te + ridge_v2.predict(X_te_v2)
+    preds["R1_ridge_v2_physics"] = pred_r1_te
+
+    # R2: 2-Season (Cool/Warm) RidgeCV with v2 physics
+    pred_r2_te = np.empty(len(te_df), dtype=np.float64)
     for season_flag in (True, False):
-        tr_s = tr_df[is_cool_tr == season_flag]
+        tr_mask = (is_cool_tr == season_flag)
         te_mask = (is_cool_te == season_flag)
         if not np.any(te_mask):
             continue
-        if len(tr_s) >= 80:
-            sel_s, wts_s = forward_screening_regression(tr_s, "target", CANDIDATE_PREDICTORS)
-            pred_m1[te_mask] = predict_ols_df(te_df.iloc[te_mask], sel_s, wts_s)
+        if np.sum(tr_mask) >= 100:
+            rm = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
+            rm.fit(X_tr_v2[tr_mask], res_tr[tr_mask])
+            pred_r2_te[te_mask] = raw_te[te_mask] + rm.predict(X_te_v2[te_mask])
         else:
-            pred_m1[te_mask] = preds["M0_baseline_ols"][te_mask]
-    preds["M1_seasonal_ols"] = pred_m1
+            pred_r2_te[te_mask] = pred_r1_te[te_mask]
+    preds["R2_ridge_seasonal"] = pred_r2_te
 
-    X_tr_phys = tr_df[ALL_PHYSICS_COLS].values
-    X_te_phys = te_df[ALL_PHYSICS_COLS].values
+    # R3: R1 Ridge v2 + strictly causal EWMA bias correction
+    errs_r1 = np.concatenate([y_tr - pred_r1_tr, y_te - pred_r1_te])
+    adj_r3 = compute_causal_ewma_bias(all_dates, errs_r1, lag_days=2, halflife_days=7.0, damp=0.5)
+    preds["R3_ridge_causal_ewma"] = pred_r1_te + adj_r3[split_idx:]
 
-    # M2: RidgeCV on residuals with boundary-layer physics features
-    ridge = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
-    ridge.fit(X_tr_phys, res_tr)
-    preds["M2_physics_ridge"] = raw_te + ridge.predict(X_te_phys)
-
-    # M3: Huber (robust L1-like) regression on residuals with physics features
-    huber = make_pipeline(StandardScaler(), HuberRegressor(epsilon=1.25, alpha=10.0, max_iter=500))
-    huber.fit(X_tr_phys, res_tr)
-    pred_m3_tr = raw_tr + huber.predict(X_tr_phys)
-    pred_m3_te = raw_te + huber.predict(X_te_phys)
-    preds["M3_l1_huber_residual"] = pred_m3_te
-
-    # M4: HistGradientBoostingRegressor with exact L1 (absolute_error) loss on residuals
+    # R4: L1 HistGradientBoostingRegressor on residuals with v2 physics
     gbdt = HistGradientBoostingRegressor(
         loss="absolute_error",
         learning_rate=0.04,
@@ -231,18 +251,20 @@ def evaluate_period(df_p: pd.DataFrame) -> dict:
         l2_regularization=2.0,
         random_state=42,
     )
-    gbdt.fit(X_tr_phys, res_tr)
-    pred_m4_te = raw_te + gbdt.predict(X_te_phys)
-    preds["M4_gbdt_l1_residual"] = pred_m4_te
+    gbdt.fit(X_tr_v2, res_tr)
+    pred_r4_tr = raw_tr + gbdt.predict(X_tr_v2)
+    pred_r4_te = raw_te + gbdt.predict(X_te_v2)
+    preds["R4_gbdt_v2_l1"] = pred_r4_te
 
-    # M5: M3 + strictly causal 14-day EWMA bias correction (2-day lag)
-    all_dates = pd.concat([tr_df["verify_date"], te_df["verify_date"]], ignore_index=True)
-    all_errs = np.concatenate([y_tr - pred_m3_tr, y_te - pred_m3_te])
-    causal_adj_all = compute_causal_ewma_bias(all_dates, all_errs, lag_days=2, halflife_days=7.0, damp=0.5)
-    preds["M5_causal_bias_l1"] = pred_m3_te + causal_adj_all[split_idx:]
+    # R5: 50/50 Blend of R1 (Ridge v2) + R4 (L1 GBDT v2)
+    pred_r5_tr = 0.5 * pred_r1_tr + 0.5 * pred_r4_tr
+    pred_r5_te = 0.5 * pred_r1_te + 0.5 * pred_r4_te
+    preds["R5_blend_ridge_gbdt"] = pred_r5_te
 
-    # M6: 50/50 Ensemble Blend of Huber Linear (M3) + L1 GBDT (M4)
-    preds["M6_ensemble_blend"] = 0.5 * pred_m3_te + 0.5 * pred_m4_te
+    # R6: R5 Blend + strictly causal EWMA bias correction
+    errs_r5 = np.concatenate([y_tr - pred_r5_tr, y_te - pred_r5_te])
+    adj_r6 = compute_causal_ewma_bias(all_dates, errs_r5, lag_days=2, halflife_days=7.0, damp=0.5)
+    preds["R6_blend_causal_ewma"] = pred_r5_te + adj_r6[split_idx:]
 
     return {
         "obs": y_te,
@@ -269,20 +291,21 @@ def main():
     else:
         target_ids = [s for s in DEFAULT_TEST_STATIONS if s in all_eq_stations]
 
-    print(f"Running 7-Method Min-T MOS Benchmark across {len(target_ids)} station(s)...")
+    print(f"Running Round 2 Min-T MOS Benchmark across {len(target_ids)} station(s)...")
     print("Split: 75% Chronological Train / 25% Blind Holdout\n")
 
     global_obs, global_raw, global_cool = [], [], []
     global_preds = {m: [] for m in METHOD_NAMES}
     station_reports = []
 
-    for sid in target_ids:
+    pbar = tqdm(target_ids, desc="Benchmarking Stations", unit="stn")
+    for sid in pbar:
         if sid not in all_eq_stations:
             continue
+        pbar.set_postfix_str(sid)
         obs_df = load_obs_pkl(sid)
         zarr_bundle = load_zarr_matrix_pkl(sid)
         if obs_df.empty or not zarr_bundle:
-            print(f"[!] Missing cache for {sid} — skipping.")
             continue
 
         meta = all_eq_stations[sid]["meta"]
@@ -366,7 +389,6 @@ def main():
             "methods": m_metrics,
         })
 
-    # Compute overall pooled leaderboard across all tested stations
     g_y = np.concatenate(global_obs)
     g_raw = np.concatenate(global_raw)
     g_cool = np.concatenate(global_cool)
@@ -388,7 +410,7 @@ def main():
         })
     leaderboard.sort(key=lambda x: x["mae"])
 
-    print("=== OVERALL LEADERBOARD (Pooled Across All Tested Stations) ===")
+    print("\n=== ROUND 2 LEADERBOARD (Pooled Across All Tested Stations) ===")
     print(f"{'Method':24s} | {'MAE':7s} | {'ΔvsM0':7s} | {'RMSE':7s} | {'Cool MAE':8s} | {'Warm MAE':8s} | {'P95 Err':7s}")
     print("-" * 82)
     for row in leaderboard:
@@ -406,6 +428,7 @@ def main():
 
     out = {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "round": 2,
         "split": "75% train / 25% blind holdout",
         "stations_tested": len(station_reports),
         "raw_hrrr_pooled_mae": round(float(np.mean(np.abs(g_raw - g_y))), 3),
@@ -414,7 +437,7 @@ def main():
     }
     with open(RESULTS_FILE, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved compact JSON report to {RESULTS_FILE}.")
+    print(f"\nSaved Round 2 JSON report to {RESULTS_FILE}.")
 
 
 if __name__ == "__main__":
