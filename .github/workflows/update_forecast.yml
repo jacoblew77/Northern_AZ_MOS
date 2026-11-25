@@ -23,7 +23,7 @@ jobs:
       - name: Install GRIB & numerical packages
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
-          pip install -q eccodes "numpy<2" pandas requests
+          pip install -q eccodes joblib "numpy<2" pandas requests scikit-learn
 
       - name: Run operational MOS forecast & verification update
         env:
