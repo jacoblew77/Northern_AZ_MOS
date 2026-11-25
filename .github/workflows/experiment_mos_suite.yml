@@ -4,10 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       all_stations:
-        description: 'Run on ALL 180 cached stations'
+        description: 'Run on ALL 180 stations (false = fast ~2.5 min test on 25 Control Stations)'
         required: true
-        default: true
+        default: false
         type: boolean
+
+permissions:
+  contents: read
 
 jobs:
   run-benchmark:
@@ -37,13 +40,26 @@ jobs:
           restore-keys: |
             obs-raw-diurnal-cache-
 
-      - name: Install packages
-        run: pip install -q aiohttp fsspec numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
+      - name: Cache Hyper MOS multi-model matrices (for Iteration 2+)
+        uses: actions/cache@v4
+        with:
+          path: multimodel_cache
+          key: hyper-mos-multimodel-cache-v1
+          restore-keys: |
+            hyper-mos-multimodel-cache-
 
-      - name: Run Round 3 Full-Network Benchmark (Min T + Max T)
+      - name: Install packages
+        run: pip install -q aiohttp catboost fsspec lightgbm numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
+
+      - name: Run Hyper MOS Iteration 1 Benchmark
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          ALL_STATIONS: ${{ github.event.inputs.all_stations }}
         run: |
           ARGS="--workers 4"
-          if [ "${{ github.event.inputs.all_stations }}" = "true" ]; then
+          if [ "$ALL_STATIONS" = "true" ]; then
             ARGS="$ARGS --all-stations"
           fi
           python -u experiment_mos_suite.py $ARGS
