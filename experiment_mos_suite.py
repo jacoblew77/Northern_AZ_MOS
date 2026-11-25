@@ -1,14 +1,11 @@
 """
-experiment_mos_suite.py — Hyper MOS Iteration 2: Multi-Model (HRRR + GFS 0.25 + 51-Member ECMWF IFS ENS)
-& Operational Timing Benchmark (T+1:45 vs T+4:15)
+experiment_mos_suite.py — Hyper MOS Iteration 3: 82-Member Super-Ensemble (ECMWF IFS + NOAA GEFS + GFS + HRRR),
+Leak-Free Chronological OOF Stacking, Tukey Quantile GBDTs, & Causal Error-Memory Trees
 
-Fixes all 4 Iteration 1 diagnostics:
-  1. Strict physical bounds + [P0.2, P99.8] winsorization on linear inputs (eliminates Max T RMSE spikes).
-  2. Per-station Out-of-Fold (OOF) L1-Simplex Stacking (protects canyon microclimates like Phantom Ranch).
-  3. Confidence-Gated Spatial Neighbor EWMA (only borrows neighbor bias when local obs are sparse/lagging).
-  4. Caches extracted HRRR features + year-chunked GFS & ECMWF IFS Ensemble arrays in multimodel_cache/.
-
-Zero Synoptic/IEM API calls. Outputs mos_experiment_results.json.
+- Restores Iteration 2's 534 MB multimodel_cache (GFS + IFS ENS + HRRR v3) in ~5s.
+- Adds 31-Member NOAA GEFS 0.25° (2020-2026) in ~2.5 min (saved into cache v3).
+- Fixes Iteration 2's in-sample regional OOF weight bias & cuts fitting runtime in half.
+- Zero Synoptic/IEM API calls. Outputs mos_experiment_results.json.
 """
 import argparse
 import datetime
@@ -56,7 +53,6 @@ MM_CACHE_DIR = "multimodel_cache"
 HRRR_FEAT_CACHE_DIR = os.path.join(MM_CACHE_DIR, "hrrr_v3_bounded_v1")
 SAMPLE_STEP_DAYS = 1
 
-# Northern Arizona bounding box (covers all 180 stations with margin)
 AZ_LAT_MIN, AZ_LAT_MAX = 33.40, 37.30
 AZ_LON_MIN, AZ_LON_MAX = -115.10, -108.70
 
@@ -93,11 +89,10 @@ SPATIAL_ANEN_COLS = [
 ]
 HRRR_HYPER_COLS = PHYSICS_V3_COLS + SPATIAL_ANEN_COLS
 
-MM_EXTRA_COLS = [
+MM_ITER2_COLS = [
     "gfs_bc_diff_hrrr",
     "gfs_win_rh_diff",
     "gfs_tcdc_diff",
-    "gfs_h500_diff",
     "gfs_t_swing",
     "ifs_mean_bc_diff_hrrr",
     "ifs_ctrl_bc_diff_hrrr",
@@ -113,13 +108,58 @@ MM_EXTRA_COLS = [
     "mm_has_gfs",
     "mm_has_ifs",
 ]
-FULL_MM_COLS = HRRR_HYPER_COLS + MM_EXTRA_COLS
+ITER2_MM_COLS = HRRR_HYPER_COLS + MM_ITER2_COLS
+
+GEFS_SUPER82_COLS = [
+    "gefs_mean_bc_diff_hrrr",
+    "gefs_ctrl_bc_diff_hrrr",
+    "gefs_ens_std_t",
+    "gefs_p10_bc_diff_hrrr",
+    "gefs_p90_bc_diff_hrrr",
+    "ifs_minus_gefs_diff",
+    "super82_mean_diff_hrrr",
+    "super82_spread_t",
+    "super82_skew_t",
+    "super82_sig_to_spread",
+    "mm_4way_spread",
+    "mm_has_gefs",
+]
+SUPER82_COLS = ITER2_MM_COLS + GEFS_SUPER82_COLS
+
+CAUSAL_MEM_COLS = [
+    "lag_hrrr_bias_7d",
+    "lag_hrrr_analog_bias_14d",
+    "lag_global_bias_10d",
+    "lag_global_vs_hrrr_skill_10d",
+    "lag_obs_anom_2d",
+]
+FULL_J4_COLS = SUPER82_COLS + CAUSAL_MEM_COLS
+
+GLOBAL_PEER_COLS = [
+    "ifs_mean_bc_t",
+    "ifs_ctrl_bc_t",
+    "gefs_mean_bc_t",
+    "gfs_bc_t",
+    "ifs_ens_std_t",
+    "gefs_ens_std_t",
+    "ifs_h500_m_clean",
+    "ifs_h500_std",
+    "gfs_rh_clean",
+    "gfs_tcc_clean",
+    "gfs_t_swing",
+    "sin_doy_1",
+    "cos_doy_1",
+    "sin_doy_2",
+    "cos_doy_2",
+    "norm_t",
+]
 
 STATIC_POOLED_COLS = [
     "stn_elev_kft",
     "stn_lat",
     "stn_lon",
     "stn_elev_rel_reg",
+    "stn_relief_span_kft",
     "stn_clim_amp",
     "stn_is_coop",
 ]
@@ -147,12 +187,12 @@ ANALOG_MATCH_COLS = [
 METHOD_NAMES = [
     "M0_original_ols",
     "R6_super_mos_current",
-    "H5_iter1_winner_ref",
-    "I1_hrrr_v3_oof_clean",
-    "I2_multimodel_T145",
-    "I3_multimodel_T415",
-    "I4_spread_gated_meta",
-    "I5_hyper_dual_ewma",
+    "I3_iter2_winner_ref",
+    "J1_leakfree_oof_mm",
+    "J2_super82_gefs_ifs",
+    "J3_tukey_quantile_peers",
+    "J4_causal_memory_trees",
+    "J5_regime_switched_hyper",
 ]
 
 
@@ -222,7 +262,6 @@ def load_zarr_matrix_pkl(sid: str) -> dict:
 
 
 def _bounded_val(arr, fh: int, lo: float, hi: float, default: float = np.nan) -> float:
-    """Strict physical range filter preventing corrupt GRIB/Zarr fill pixels from contaminating features."""
     if arr is None:
         return default
     idx = fh - 1
@@ -234,7 +273,6 @@ def _bounded_val(arr, fh: int, lo: float, hi: float, default: float = np.nan) ->
 
 
 def sanitize_base_feats(feats: dict) -> dict:
-    """Clamps base HRRR predictors to physical atmospheric bounds to prevent corrupt-pixel linear blowups."""
     bounds = {
         "hrrr_win_rh": (0.0, 100.0),
         "hrrr_lcdc": (0.0, 100.0),
@@ -261,7 +299,6 @@ def sanitize_base_feats(feats: dict) -> dict:
 
 
 def add_v3_trajectory_features_bounded(feats: dict, var_arrays: dict, period: dict) -> dict:
-    """Physically bounded intra-window trajectory, extreme-hour conditions, synoptic tendencies, & pre-window state."""
     fhrs = period["fhrs"]
     kind = period["kind"]
     tmp_arr = var_arrays.get("tmp_2m")
@@ -359,7 +396,6 @@ def add_v3_trajectory_features_bounded(feats: dict, var_arrays: dict, period: di
 
 
 def extract_station_data_worker(task: tuple) -> dict:
-    """Loads or builds cached per-station bounded HRRR v3 DataFrames + gap-free grid summaries."""
     sid, meta = task
     os.makedirs(HRRR_FEAT_CACHE_DIR, exist_ok=True)
     safe_sid = "".join(c for c in sid if c.isalnum() or c in ("_", "-"))
@@ -445,10 +481,9 @@ def extract_station_data_worker(task: tuple) -> dict:
 
 
 # ==============================================================================
-# MULTI-MODEL CLOUD ARCHIVE INGESTION & INCREMENTAL CACHING (GFS + ECMWF IFS ENS)
+# MULTI-MODEL CLOUD CACHES: GFS (v2 cached) + IFS ENS (v2 cached) + GEFS ENS (new)
 # ==============================================================================
 def _resolve_az_spatial_slice(ds, all_meta: dict) -> tuple:
-    """Resolves Northern AZ bounding-box integer indices and maps every station to its nearest 0.25-deg pixel."""
     lats = np.asarray(ds["latitude"].values, dtype=np.float64)
     lons_raw = np.asarray(ds["longitude"].values, dtype=np.float64)
     lons_180 = np.where(lons_raw > 180.0, lons_raw - 360.0, lons_raw)
@@ -459,7 +494,6 @@ def _resolve_az_spatial_slice(ds, all_meta: dict) -> tuple:
     sub_lats = lats[lat_idx]
     sub_lons = lons_180[lon_idx]
 
-    # Map each station to (local_iy, local_ix) and deduplicate unique grid cells
     unique_cells = []
     cell_to_uid = {}
     stn_to_uid = {}
@@ -489,96 +523,80 @@ def _to_fahrenheit_auto(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
 
 
 def ensure_gfs_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22") -> dict:
-    """Incrementally caches NOAA GFS 0.25-deg forecasts (2021-05-01..present) by calendar year in multimodel_cache/."""
+    """Loads cached GFS 0.25° years immediately if already on disk, fetching only missing years."""
     gfs_dir = os.path.join(MM_CACHE_DIR, "gfs_025_v1")
     os.makedirs(gfs_dir, exist_ok=True)
-    meta_status = {"available": False, "runs_cached": 0, "vars": []}
-
-    try:
-        ds = dynamical_catalog.open("noaa-gfs-forecast", chunks=None)
-    except Exception as exc:
-        print(f"  [!] Could not open noaa-gfs-forecast catalog ({exc}); checking local cache only.")
-        ds = None
-
-    if ds is not None:
-        lat_idx, lon_idx, cy, cx, stn_to_uid = _resolve_az_spatial_slice(ds, all_meta)
-        with open(os.path.join(gfs_dir, "stn_map.json"), "w") as f:
-            json.dump(stn_to_uid, f)
-
-        lead_hrs_all = np.round(pd.to_timedelta(ds["lead_time"].values).total_seconds() / 3600.0).astype(int)
-        lead_sel = np.flatnonzero((lead_hrs_all >= 0) & (lead_hrs_all <= 42))
-        sel_lead_hrs = lead_hrs_all[lead_sel]
-
-        init_pd = pd.to_datetime(ds["init_time"].values)
-        init_pd = init_pd[init_pd <= pd.Timestamp(max_date_str + "T23:59:59")]
-        n_valid_inits = len(init_pd)
-
-        cand_vars = {
-            "t2m": "temperature_2m",
-            "rh2m": "relative_humidity_2m",
-            "tcc": "total_cloud_cover_atmosphere",
-            "h500": "geopotential_height_500hpa",
-        }
-        avail_vars = {short: v for short, v in cand_vars.items() if v in ds.data_vars}
-        t_units = ds[avail_vars["t2m"]].attrs.get("units", "") if "t2m" in avail_vars else "degree_Celsius"
-
-        years = sorted(set(init_pd.year))
-        cur_year = datetime.date.today().year
-        for yr in years:
-            yr_file = os.path.join(gfs_dir, f"gfs_{yr}.npz")
-            yr_mask = np.flatnonzero(init_pd.year == yr)
-            if len(yr_mask) == 0:
-                continue
-            if os.path.exists(yr_file):
-                try:
-                    existing = np.load(yr_file)
-                    if yr < cur_year or len(existing["init_ns"]) >= len(yr_mask) - 8:
-                        continue
-                except Exception:
-                    pass
-
-            print(f"  [GFS Cache] Fetching Northern AZ GFS 0.25° year {yr} ({len(yr_mask)} runs across {len(avail_vars)} vars)...")
-            n_yr = len(yr_mask)
-            n_cells = len(cy)
-            n_leads = len(lead_sel)
-            yr_arrays = {short: np.full((n_yr, n_cells, n_leads), np.nan, dtype=np.float16) for short in avail_vars}
-
-            batch_sz = 160
-            for b0 in tqdm(range(0, n_yr, batch_sz), desc=f"GFS {yr}", leave=False):
-                b_idx = yr_mask[b0 : b0 + batch_sz]
-                sl_init = slice(int(b_idx[0]), int(b_idx[-1]) + 1)
-                sl_lat = slice(int(lat_idx[0]), int(lat_idx[-1]) + 1)
-                sl_lon = slice(int(lon_idx[0]), int(lon_idx[-1]) + 1)
-                sl_lead = slice(int(lead_sel[0]), int(lead_sel[-1]) + 1)
-
-                for short, vname in avail_vars.items():
-                    block = ds[vname].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon).to_numpy()
-                    pts = block[:, :, cy, cx].transpose(0, 2, 1).astype(np.float32)
-                    if short == "t2m":
-                        pts = _to_fahrenheit_auto(pts, t_units)
-                    elif short in ("rh2m", "tcc"):
-                        pts = np.where((pts < -0.5) | (pts > 105.0), np.nan, np.clip(pts, 0.0, 100.0))
-                    elif short == "h500":
-                        pts = np.where((pts < 4500.0) | (pts > 6300.0), np.nan, pts)
-                    yr_arrays[short][b0 : b0 + len(b_idx)] = pts.astype(np.float16)
-
-            np.savez_compressed(
-                yr_file,
-                init_ns=init_pd[yr_mask].values.astype("datetime64[ns]").astype(np.int64),
-                lead_hrs=sel_lead_hrs.astype(np.int16),
-                **yr_arrays,
-            )
-
     map_path = os.path.join(gfs_dir, "stn_map.json")
     yr_files = sorted(f for f in os.listdir(gfs_dir) if f.startswith("gfs_") and f.endswith(".npz"))
+
+    # Fast-path: if all 6 years (2021..2026) are already cached from Iteration 2, skip opening remote Zarr
+    need_remote = not (os.path.exists(map_path) and len(yr_files) >= 6)
+
+    if need_remote:
+        try:
+            ds = dynamical_catalog.open("noaa-gfs-forecast", chunks=None)
+        except Exception as exc:
+            print(f"  [!] Could not open noaa-gfs-forecast ({exc}); using local cache.")
+            ds = None
+
+        if ds is not None:
+            lat_idx, lon_idx, cy, cx, stn_to_uid = _resolve_az_spatial_slice(ds, all_meta)
+            with open(map_path, "w") as f:
+                json.dump(stn_to_uid, f)
+
+            lead_hrs_all = np.round(pd.to_timedelta(ds["lead_time"].values).total_seconds() / 3600.0).astype(int)
+            lead_sel = np.flatnonzero((lead_hrs_all >= 0) & (lead_hrs_all <= 42))
+            sel_lead_hrs = lead_hrs_all[lead_sel]
+
+            init_pd = pd.to_datetime(ds["init_time"].values)
+            init_pd = init_pd[init_pd <= pd.Timestamp(max_date_str + "T23:59:59")]
+
+            cand_vars = {"t2m": "temperature_2m", "rh2m": "relative_humidity_2m", "tcc": "total_cloud_cover_atmosphere"}
+            avail_vars = {short: v for short, v in cand_vars.items() if v in ds.data_vars}
+            t_units = ds[avail_vars["t2m"]].attrs.get("units", "") if "t2m" in avail_vars else "degree_Celsius"
+
+            years = sorted(set(init_pd.year))
+            cur_year = datetime.date.today().year
+            for yr in years:
+                yr_file = os.path.join(gfs_dir, f"gfs_{yr}.npz")
+                yr_mask = np.flatnonzero(init_pd.year == yr)
+                if len(yr_mask) == 0:
+                    continue
+                if os.path.exists(yr_file):
+                    try:
+                        existing = np.load(yr_file)
+                        if yr < cur_year or len(existing["init_ns"]) >= len(yr_mask) - 12:
+                            continue
+                    except Exception:
+                        pass
+
+                print(f"  [GFS Cache] Fetching Northern AZ GFS 0.25° year {yr} ({len(yr_mask)} runs)...")
+                yr_arrays = {short: np.full((len(yr_mask), len(cy), len(lead_sel)), np.nan, dtype=np.float16) for short in avail_vars}
+                batch_sz = 160
+                for b0 in tqdm(range(0, len(yr_mask), batch_sz), desc=f"GFS {yr}", leave=False):
+                    b_idx = yr_mask[b0 : b0 + batch_sz]
+                    sl_init = slice(int(b_idx[0]), int(b_idx[-1]) + 1)
+                    sl_lat = slice(int(lat_idx[0]), int(lat_idx[-1]) + 1)
+                    sl_lon = slice(int(lon_idx[0]), int(lon_idx[-1]) + 1)
+                    sl_lead = slice(int(lead_sel[0]), int(lead_sel[-1]) + 1)
+                    for short, vname in avail_vars.items():
+                        block = ds[vname].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon).to_numpy()
+                        pts = block[:, :, cy, cx].transpose(0, 2, 1).astype(np.float32)
+                        if short == "t2m":
+                            pts = _to_fahrenheit_auto(pts, t_units)
+                        elif short in ("rh2m", "tcc"):
+                            pts = np.where((pts < -0.5) | (pts > 105.0), np.nan, np.clip(pts, 0.0, 100.0))
+                        yr_arrays[short][b0 : b0 + len(b_idx)] = pts.astype(np.float16)
+
+                np.savez_compressed(yr_file, init_ns=init_pd[yr_mask].values.astype("datetime64[ns]").astype(np.int64), lead_hrs=sel_lead_hrs.astype(np.int16), **yr_arrays)
+
+    yr_files = sorted(f for f in os.listdir(gfs_dir) if f.startswith("gfs_") and f.endswith(".npz"))
     if not os.path.exists(map_path) or not yr_files:
-        return meta_status
+        return {"available": False, "runs_cached": 0, "vars": []}
 
     with open(map_path, "r") as f:
         stn_to_uid = json.load(f)
-
-    init_list, arrays_by_k = [], {}
-    lead_hrs = None
+    init_list, arrays_by_k, lead_hrs = [], {}, None
     for fn in yr_files:
         z = np.load(os.path.join(gfs_dir, fn))
         init_list.append(z["init_ns"])
@@ -605,110 +623,87 @@ def ensure_gfs_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22") -
 
 
 def ensure_ifs_ens_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22") -> dict:
-    """Incrementally caches 51-Member ECMWF IFS Ensemble 0.25° (2020-12-01..present) by year in multimodel_cache/."""
+    """Loads cached 51-Member ECMWF IFS ENS years immediately if already on disk."""
     ifs_dir = os.path.join(MM_CACHE_DIR, "ifs_ens_025_v1")
     os.makedirs(ifs_dir, exist_ok=True)
-    meta_status = {"available": False, "runs_cached": 0, "vars": []}
-
-    try:
-        ds = dynamical_catalog.open("ecmwf-ifs-ens-forecast-15-day-0-25-degree", chunks=None)
-    except Exception as exc:
-        print(f"  [!] Could not open ecmwf-ifs-ens catalog ({exc}); checking local cache only.")
-        ds = None
-
-    if ds is not None:
-        lat_idx, lon_idx, cy, cx, stn_to_uid = _resolve_az_spatial_slice(ds, all_meta)
-        with open(os.path.join(ifs_dir, "stn_map.json"), "w") as f:
-            json.dump(stn_to_uid, f)
-
-        lead_hrs_all = np.round(pd.to_timedelta(ds["lead_time"].values).total_seconds() / 3600.0).astype(int)
-        lead_sel = np.flatnonzero((lead_hrs_all >= 0) & (lead_hrs_all <= 72))
-        sel_lead_hrs = lead_hrs_all[lead_sel]
-
-        init_pd_full = pd.to_datetime(ds["init_time"].values)
-        valid_init_mask = np.flatnonzero(
-            (init_pd_full >= pd.Timestamp("2020-12-01"))
-            & (init_pd_full <= pd.Timestamp(max_date_str + "T23:59:59"))
-        )
-        has_h500 = "geopotential_height_500hpa" in ds.data_vars
-        t_units = ds["temperature_2m"].attrs.get("units", "degree_Celsius")
-
-        # Determine dimension order of temperature_2m (init_time, lead_time, ensemble_member, lat, lon)
-        t_dims = list(ds["temperature_2m"].dims)
-        mem_axis_3d = t_dims.index("ensemble_member")  # after slicing lat/lon -> (init, lead, member, cell) or (init, member, lead, cell)
-
-        years = sorted(set(init_pd_full[valid_init_mask].year))
-        cur_year = datetime.date.today().year
-        for yr in years:
-            yr_file = os.path.join(ifs_dir, f"ifs_ens_{yr}.npz")
-            yr_global_idx = valid_init_mask[init_pd_full[valid_init_mask].year == yr]
-            if len(yr_global_idx) == 0:
-                continue
-            if os.path.exists(yr_file):
-                try:
-                    existing = np.load(yr_file)
-                    if yr < cur_year or len(existing["init_ns"]) >= len(yr_global_idx) - 3:
-                        continue
-                except Exception:
-                    pass
-
-            print(f"  [ECMWF IFS ENS Cache] Fetching 51-member IFS 0.25° year {yr} ({len(yr_global_idx)} daily 00Z runs)...")
-            n_yr = len(yr_global_idx)
-            n_cells = len(cy)
-            n_leads = len(lead_sel)
-
-            # Store 3-hourly ensemble quantile & spread summaries + all 51 members reduced per step
-            # Saving [mean, ctrl, std, p10, p50, p90] at each 3h step keeps cache tiny (~8 MB/yr) & fast!
-            t_stats = np.full((n_yr, n_cells, n_leads, 6), np.nan, dtype=np.float16)
-            h500_stats = np.full((n_yr, n_cells, n_leads, 2), np.nan, dtype=np.float16)
-
-            batch_sz = 45
-            sl_lat = slice(int(lat_idx[0]), int(lat_idx[-1]) + 1)
-            sl_lon = slice(int(lon_idx[0]), int(lon_idx[-1]) + 1)
-            sl_lead = slice(int(lead_sel[0]), int(lead_sel[-1]) + 1)
-
-            for b0 in tqdm(range(0, n_yr, batch_sz), desc=f"IFS ENS {yr}", leave=False):
-                b_idx = yr_global_idx[b0 : b0 + batch_sz]
-                sl_init = slice(int(b_idx[0]), int(b_idx[-1]) + 1)
-
-                da_t = ds["temperature_2m"].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon)
-                # Ensure explicit dimension order: (init_time, lead_time, ensemble_member, latitude, longitude)
-                arr_t = da_t.transpose("init_time", "lead_time", "ensemble_member", "latitude", "longitude").to_numpy()
-                pts_t = _to_fahrenheit_auto(arr_t[:, :, :, cy, cx].astype(np.float32), t_units)  # (B, L, M, C)
-                pts_t = np.transpose(pts_t, (0, 3, 1, 2))  # (B, C, L, M)
-
-                t_mean = np.nanmean(pts_t, axis=-1)
-                t_ctrl = pts_t[:, :, :, 0]
-                t_std = np.nanstd(pts_t, axis=-1)
-                q10, q50, q90 = np.nanpercentile(pts_t, [10, 50, 90], axis=-1)
-                t_stats[b0 : b0 + len(b_idx)] = np.stack([t_mean, t_ctrl, t_std, q10, q50, q90], axis=-1).astype(np.float16)
-
-                if has_h500:
-                    da_h = ds["geopotential_height_500hpa"].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon)
-                    arr_h = da_h.transpose("init_time", "lead_time", "ensemble_member", "latitude", "longitude").to_numpy()
-                    pts_h = arr_h[:, :, :, cy, cx].astype(np.float32)
-                    pts_h = np.where((pts_h < 4500.0) | (pts_h > 6300.0), np.nan, pts_h)
-                    pts_h = np.transpose(pts_h, (0, 3, 1, 2))
-                    h500_stats[b0 : b0 + len(b_idx)] = np.stack([np.nanmean(pts_h, axis=-1), np.nanstd(pts_h, axis=-1)], axis=-1).astype(np.float16)
-
-            np.savez_compressed(
-                yr_file,
-                init_ns=init_pd_full[yr_global_idx].values.astype("datetime64[ns]").astype(np.int64),
-                lead_hrs=sel_lead_hrs.astype(np.int16),
-                t_stats=t_stats,
-                h500_stats=h500_stats,
-            )
-
     map_path = os.path.join(ifs_dir, "stn_map.json")
     yr_files = sorted(f for f in os.listdir(ifs_dir) if f.startswith("ifs_ens_") and f.endswith(".npz"))
+
+    need_remote = not (os.path.exists(map_path) and len(yr_files) >= 7)
+
+    if need_remote:
+        try:
+            ds = dynamical_catalog.open("ecmwf-ifs-ens-forecast-15-day-0-25-degree", chunks=None)
+        except Exception as exc:
+            print(f"  [!] Could not open ecmwf-ifs-ens ({exc}); using local cache.")
+            ds = None
+
+        if ds is not None:
+            lat_idx, lon_idx, cy, cx, stn_to_uid = _resolve_az_spatial_slice(ds, all_meta)
+            with open(map_path, "w") as f:
+                json.dump(stn_to_uid, f)
+
+            lead_hrs_all = np.round(pd.to_timedelta(ds["lead_time"].values).total_seconds() / 3600.0).astype(int)
+            lead_sel = np.flatnonzero((lead_hrs_all >= 0) & (lead_hrs_all <= 72))
+            sel_lead_hrs = lead_hrs_all[lead_sel]
+
+            init_pd_full = pd.to_datetime(ds["init_time"].values)
+            valid_init_mask = np.flatnonzero(
+                (init_pd_full >= pd.Timestamp("2020-12-01"))
+                & (init_pd_full <= pd.Timestamp(max_date_str + "T23:59:59"))
+            )
+            has_h500 = "geopotential_height_500hpa" in ds.data_vars
+            t_units = ds["temperature_2m"].attrs.get("units", "degree_Celsius")
+
+            years = sorted(set(init_pd_full[valid_init_mask].year))
+            cur_year = datetime.date.today().year
+            for yr in years:
+                yr_file = os.path.join(ifs_dir, f"ifs_ens_{yr}.npz")
+                yr_global_idx = valid_init_mask[init_pd_full[valid_init_mask].year == yr]
+                if len(yr_global_idx) == 0:
+                    continue
+                if os.path.exists(yr_file):
+                    try:
+                        existing = np.load(yr_file)
+                        if yr < cur_year or len(existing["init_ns"]) >= len(yr_global_idx) - 4:
+                            continue
+                    except Exception:
+                        pass
+
+                print(f"  [ECMWF IFS ENS Cache] Fetching 51-member IFS 0.25° year {yr} ({len(yr_global_idx)} runs)...")
+                t_stats = np.full((len(yr_global_idx), len(cy), len(lead_sel), 6), np.nan, dtype=np.float16)
+                h500_stats = np.full((len(yr_global_idx), len(cy), len(lead_sel), 2), np.nan, dtype=np.float16)
+
+                batch_sz = 45
+                sl_lat = slice(int(lat_idx[0]), int(lat_idx[-1]) + 1)
+                sl_lon = slice(int(lon_idx[0]), int(lon_idx[-1]) + 1)
+                sl_lead = slice(int(lead_sel[0]), int(lead_sel[-1]) + 1)
+
+                for b0 in tqdm(range(0, len(yr_global_idx), batch_sz), desc=f"IFS ENS {yr}", leave=False):
+                    b_idx = yr_global_idx[b0 : b0 + batch_sz]
+                    sl_init = slice(int(b_idx[0]), int(b_idx[-1]) + 1)
+                    da_t = ds["temperature_2m"].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon)
+                    arr_t = da_t.transpose("init_time", "lead_time", "ensemble_member", "latitude", "longitude").to_numpy()
+                    pts_t = np.transpose(_to_fahrenheit_auto(arr_t[:, :, :, cy, cx].astype(np.float32), t_units), (0, 3, 1, 2))
+                    q10, q50, q90 = np.nanpercentile(pts_t, [10, 50, 90], axis=-1)
+                    t_stats[b0 : b0 + len(b_idx)] = np.stack([np.nanmean(pts_t, axis=-1), pts_t[:, :, :, 0], np.nanstd(pts_t, axis=-1), q10, q50, q90], axis=-1).astype(np.float16)
+
+                    if has_h500:
+                        da_h = ds["geopotential_height_500hpa"].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon)
+                        arr_h = da_h.transpose("init_time", "lead_time", "ensemble_member", "latitude", "longitude").to_numpy()
+                        pts_h = arr_h[:, :, :, cy, cx].astype(np.float32)
+                        pts_h = np.transpose(np.where((pts_h < 4500.0) | (pts_h > 6300.0), np.nan, pts_h), (0, 3, 1, 2))
+                        h500_stats[b0 : b0 + len(b_idx)] = np.stack([np.nanmean(pts_h, axis=-1), np.nanstd(pts_h, axis=-1)], axis=-1).astype(np.float16)
+
+                np.savez_compressed(yr_file, init_ns=init_pd_full[yr_global_idx].values.astype("datetime64[ns]").astype(np.int64), lead_hrs=sel_lead_hrs.astype(np.int16), t_stats=t_stats, h500_stats=h500_stats)
+
+    yr_files = sorted(f for f in os.listdir(ifs_dir) if f.startswith("ifs_ens_") and f.endswith(".npz"))
     if not os.path.exists(map_path) or not yr_files:
-        return meta_status
+        return {"available": False, "runs_cached": 0, "vars": []}
 
     with open(map_path, "r") as f:
         stn_to_uid = json.load(f)
-
-    init_list, t_list, h_list = [], [], []
-    lead_hrs = None
+    init_list, t_list, h_list, lead_hrs = [], [], [], None
     for fn in yr_files:
         z = np.load(os.path.join(ifs_dir, fn))
         init_list.append(z["init_ns"])
@@ -720,7 +715,6 @@ def ensure_ifs_ens_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22
     all_init_ns = np.concatenate(init_list)
     init_dts = pd.to_datetime(all_init_ns).to_pydatetime()
     run_to_idx = {datetime.datetime(d.year, d.month, d.day, d.hour): i for i, d in enumerate(init_dts)}
-
     return {
         "available": True,
         "runs_cached": len(all_init_ns),
@@ -733,11 +727,104 @@ def ensure_ifs_ens_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22
     }
 
 
+def ensure_gefs_ens_archive_cache(all_meta: dict, max_date_str: str = "2026-11-22") -> dict:
+    """Incrementally caches 31-Member NOAA GEFS 0.25° (2020-12-01..present, tiny 2.1 MiB chunks) in ~2.5 min."""
+    gefs_dir = os.path.join(MM_CACHE_DIR, "gefs_ens_025_v1")
+    os.makedirs(gefs_dir, exist_ok=True)
+    map_path = os.path.join(gefs_dir, "stn_map.json")
+    yr_files = sorted(f for f in os.listdir(gefs_dir) if f.startswith("gefs_ens_") and f.endswith(".npz"))
+
+    need_remote = not (os.path.exists(map_path) and len(yr_files) >= 7)
+
+    if need_remote:
+        try:
+            ds = dynamical_catalog.open("noaa-gefs-forecast-35-day", chunks=None)
+        except Exception as exc:
+            print(f"  [!] Could not open noaa-gefs-forecast-35-day ({exc}); using local cache.")
+            ds = None
+
+        if ds is not None and "temperature_2m" in ds.data_vars:
+            lat_idx, lon_idx, cy, cx, stn_to_uid = _resolve_az_spatial_slice(ds, all_meta)
+            with open(map_path, "w") as f:
+                json.dump(stn_to_uid, f)
+
+            lead_hrs_all = np.round(pd.to_timedelta(ds["lead_time"].values).total_seconds() / 3600.0).astype(int)
+            lead_sel = np.flatnonzero((lead_hrs_all >= 0) & (lead_hrs_all <= 72))
+            sel_lead_hrs = lead_hrs_all[lead_sel]
+
+            init_pd_full = pd.to_datetime(ds["init_time"].values)
+            valid_init_mask = np.flatnonzero(
+                (init_pd_full >= pd.Timestamp("2020-12-01"))
+                & (init_pd_full <= pd.Timestamp(max_date_str + "T23:59:59"))
+            )
+            t_units = ds["temperature_2m"].attrs.get("units", "degree_Celsius")
+
+            years = sorted(set(init_pd_full[valid_init_mask].year))
+            cur_year = datetime.date.today().year
+            for yr in years:
+                yr_file = os.path.join(gefs_dir, f"gefs_ens_{yr}.npz")
+                yr_global_idx = valid_init_mask[init_pd_full[valid_init_mask].year == yr]
+                if len(yr_global_idx) == 0:
+                    continue
+                if os.path.exists(yr_file):
+                    try:
+                        existing = np.load(yr_file)
+                        if yr < cur_year or len(existing["init_ns"]) >= len(yr_global_idx) - 4:
+                            continue
+                    except Exception:
+                        pass
+
+                print(f"  [NOAA GEFS ENS Cache] Fetching 31-member GEFS 0.25° year {yr} ({len(yr_global_idx)} daily 00Z runs)...")
+                t_stats = np.full((len(yr_global_idx), len(cy), len(lead_sel), 6), np.nan, dtype=np.float16)
+
+                batch_sz = 90
+                sl_lat = slice(int(lat_idx[0]), int(lat_idx[-1]) + 1)
+                sl_lon = slice(int(lon_idx[0]), int(lon_idx[-1]) + 1)
+                sl_lead = slice(int(lead_sel[0]), int(lead_sel[-1]) + 1)
+
+                for b0 in tqdm(range(0, len(yr_global_idx), batch_sz), desc=f"GEFS ENS {yr}", leave=False):
+                    b_idx = yr_global_idx[b0 : b0 + batch_sz]
+                    sl_init = slice(int(b_idx[0]), int(b_idx[-1]) + 1)
+                    da_t = ds["temperature_2m"].isel(init_time=sl_init, lead_time=sl_lead, latitude=sl_lat, longitude=sl_lon)
+                    arr_t = da_t.transpose("init_time", "lead_time", "ensemble_member", "latitude", "longitude").to_numpy()
+                    pts_t = np.transpose(_to_fahrenheit_auto(arr_t[:, :, :, cy, cx].astype(np.float32), t_units), (0, 3, 1, 2))
+                    q10, q50, q90 = np.nanpercentile(pts_t, [10, 50, 90], axis=-1)
+                    t_stats[b0 : b0 + len(b_idx)] = np.stack([np.nanmean(pts_t, axis=-1), pts_t[:, :, :, 0], np.nanstd(pts_t, axis=-1), q10, q50, q90], axis=-1).astype(np.float16)
+
+                np.savez_compressed(yr_file, init_ns=init_pd_full[yr_global_idx].values.astype("datetime64[ns]").astype(np.int64), lead_hrs=sel_lead_hrs.astype(np.int16), t_stats=t_stats)
+
+    yr_files = sorted(f for f in os.listdir(gefs_dir) if f.startswith("gefs_ens_") and f.endswith(".npz"))
+    if not os.path.exists(map_path) or not yr_files:
+        return {"available": False, "runs_cached": 0, "vars": []}
+
+    with open(map_path, "r") as f:
+        stn_to_uid = json.load(f)
+    init_list, t_list, lead_hrs = [], [], None
+    for fn in yr_files:
+        z = np.load(os.path.join(gefs_dir, fn))
+        init_list.append(z["init_ns"])
+        t_list.append(z["t_stats"])
+        if lead_hrs is None:
+            lead_hrs = z["lead_hrs"].astype(int)
+
+    all_init_ns = np.concatenate(init_list)
+    init_dts = pd.to_datetime(all_init_ns).to_pydatetime()
+    run_to_idx = {datetime.datetime(d.year, d.month, d.day, d.hour): i for i, d in enumerate(init_dts)}
+    return {
+        "available": True,
+        "runs_cached": len(all_init_ns),
+        "vars": ["t_stats(mean,ctrl,std,p10,p50,p90)"],
+        "stn_to_uid": stn_to_uid,
+        "run_to_idx": run_to_idx,
+        "lead_to_pos": {int(h): idx for idx, h in enumerate(lead_hrs)},
+        "t_stats": np.concatenate(t_list, axis=0),
+    }
+
+
 # ==============================================================================
-# MULTI-MODEL FEATURE EXTRACTION & HARMONIC TERRAIN DEBIASING (T+1:45 vs T+4:15)
+# 82-MEMBER SUPER-ENSEMBLE & CAUSAL ERROR-MEMORY FEATURE ENGINEERING
 # ==============================================================================
 def _fit_eval_harmonic_bias(doy_all: np.ndarray, raw_diff_all: np.ndarray, valid_mask: np.ndarray, split_idx: int) -> np.ndarray:
-    """Fits seasonal terrain/sampling offset (model - HRRR) strictly on [:split_idx] so differences measure pure synoptic anomaly."""
     tr_ok = valid_mask.copy()
     tr_ok[split_idx:] = False
     if np.sum(tr_ok) < 60:
@@ -750,20 +837,16 @@ def _fit_eval_harmonic_bias(doy_all: np.ndarray, raw_diff_all: np.ndarray, valid
     return X @ w
 
 
-def attach_multimodel_schedule_features(
+def attach_multimodel_super82_features(
     df_p: pd.DataFrame,
     sid: str,
     period: dict,
     split_idx: int,
     gfs_cache: dict,
     ifs_cache: dict,
-    schedule_mode: str,
+    gefs_cache: dict,
 ) -> pd.DataFrame:
-    """
-    Attaches GFS 0.25° and 51-member ECMWF IFS ENS features strictly causally for:
-      - schedule_mode == 'T145': GFS from (init_dt - 6h); IFS 00Z from D-1 for 00Z/06Z, D for 12Z/18Z.
-      - schedule_mode == 'T415': Same-cycle GFS (init_dt); IFS 00Z from D-1 for 00Z, D for 06Z/12Z/18Z.
-    """
+    """Extracts synced T+4:15 GFS 0.25° + 51-mem ECMWF IFS ENS + 31-mem NOAA GEFS ENS (82-Member Super-Ensemble)."""
     n = len(df_p)
     fhrs = period["fhrs"]
     kind = period["kind"]
@@ -774,12 +857,11 @@ def attach_multimodel_schedule_features(
     hrrr_h500 = df_p["hrrr_hgt_500"].values.astype(np.float64)
     doy_all = df_p["verify_date"].dt.dayofyear.values.astype(np.float64)
 
-    # 1. Extract NOAA GFS 0.25° across exact valid UTC hours
+    # 1. NOAA GFS 0.25° (T+4:15 -> same-cycle GFS, fallback T-6h)
     gfs_ext = np.full(n, np.nan, dtype=np.float64)
     gfs_swing = np.zeros(n, dtype=np.float64)
     gfs_rh = np.full(n, np.nan, dtype=np.float64)
     gfs_tcc = np.full(n, np.nan, dtype=np.float64)
-    gfs_h500 = np.full(n, np.nan, dtype=np.float64)
 
     if gfs_cache.get("available") and sid in gfs_cache["stn_to_uid"]:
         uid = int(gfs_cache["stn_to_uid"][sid])
@@ -788,25 +870,17 @@ def attach_multimodel_schedule_features(
         arr_t = gfs_cache["arrays"].get("t2m")
         arr_rh = gfs_cache["arrays"].get("rh2m")
         arr_tcc = gfs_cache["arrays"].get("tcc")
-        arr_h5 = gfs_cache["arrays"].get("h500")
-
-        gfs_lag_hrs = 0 if schedule_mode == "T415" else 6
 
         for i, init_dt in enumerate(inits):
-            g_init = init_dt - datetime.timedelta(hours=gfs_lag_hrs)
-            r_idx = r_map.get(g_init)
-            # Fallback to prior GFS cycle if same-cycle missing
-            if r_idx is None and gfs_lag_hrs == 0:
-                g_init = init_dt - datetime.timedelta(hours=6)
-                r_idx = r_map.get(g_init)
-                lag_use = 6
-            else:
-                lag_use = gfs_lag_hrs
+            r_idx = r_map.get(init_dt)
+            lag_use = 0
             if r_idx is None:
+                r_idx = r_map.get(init_dt - datetime.timedelta(hours=6))
+                lag_use = 6
+            if r_idx is None or arr_t is None:
                 continue
-
             pos_list = [l_map[fh + lag_use] for fh in fhrs if (fh + lag_use) in l_map]
-            if not pos_list or arr_t is None:
+            if not pos_list:
                 continue
             ts = arr_t[r_idx, uid, pos_list].astype(np.float64)
             valid_ts = ts[np.isfinite(ts)]
@@ -822,110 +896,215 @@ def attach_multimodel_schedule_features(
                 v = arr_tcc[r_idx, uid, pos_list].astype(np.float64)
                 if np.any(np.isfinite(v)):
                     gfs_tcc[i] = float(np.nanmean(v))
-            if arr_h5 is not None:
-                v = arr_h5[r_idx, uid, pos_list].astype(np.float64)
-                if np.any(np.isfinite(v)):
-                    gfs_h500[i] = float(np.nanmean(v))
 
-    # 2. Extract 51-Member ECMWF IFS Ensemble across valid UTC window
-    ifs_mean_ext = np.full(n, np.nan, dtype=np.float64)
-    ifs_ctrl_ext = np.full(n, np.nan, dtype=np.float64)
-    ifs_std_t = np.full(n, np.nan, dtype=np.float64)
-    ifs_p10_ext = np.full(n, np.nan, dtype=np.float64)
-    ifs_p90_ext = np.full(n, np.nan, dtype=np.float64)
-    ifs_h500_m = np.full(n, np.nan, dtype=np.float64)
-    ifs_h500_sd = np.full(n, np.nan, dtype=np.float64)
+    # Helper for 00Z global ensembles under T+4:15 arrival (00Z uses D-1; 06Z/12Z/18Z use Day D!)
+    def extract_00z_ens(ens_cache: dict, has_h500: bool = False):
+        m_ext = np.full(n, np.nan, dtype=np.float64)
+        c_ext = np.full(n, np.nan, dtype=np.float64)
+        sd_t = np.full(n, np.nan, dtype=np.float64)
+        p10_e = np.full(n, np.nan, dtype=np.float64)
+        p90_e = np.full(n, np.nan, dtype=np.float64)
+        h5_m = np.full(n, np.nan, dtype=np.float64)
+        h5_sd = np.full(n, np.nan, dtype=np.float64)
+        if not ens_cache.get("available") or sid not in ens_cache["stn_to_uid"]:
+            return m_ext, c_ext, sd_t, p10_e, p90_e, h5_m, h5_sd
 
-    if ifs_cache.get("available") and sid in ifs_cache["stn_to_uid"]:
-        uid = int(ifs_cache["stn_to_uid"][sid])
-        r_map = ifs_cache["run_to_idx"]
-        l_map = ifs_cache["lead_to_pos"]
-        t_stats = ifs_cache["t_stats"]
-        h_stats = ifs_cache["h500_stats"]
+        uid = int(ens_cache["stn_to_uid"][sid])
+        r_map = ens_cache["run_to_idx"]
+        l_map = ens_cache["lead_to_pos"]
+        t_stats = ens_cache["t_stats"]
+        h_stats = ens_cache.get("h500_stats") if has_h500 else None
 
         for i, init_dt in enumerate(inits):
-            hr = init_dt.hour
-            # Operational arrival causality: 00Z IFS ENS arrives ~07:45-08:00 UTC
-            if schedule_mode == "T145":
-                day_back = 1 if hr in (0, 6) else 0
-            else:  # T415: 06Z cycle runs at 10:15 UTC -> 00Z Day D IFS ENS is ready!
-                day_back = 1 if hr == 0 else 0
-
-            ifs_init = datetime.datetime(init_dt.year, init_dt.month, init_dt.day, 0) - datetime.timedelta(days=day_back)
-            r_idx = r_map.get(ifs_init)
+            day_back = 1 if init_dt.hour == 0 else 0
+            e_init = datetime.datetime(init_dt.year, init_dt.month, init_dt.day, 0) - datetime.timedelta(days=day_back)
+            r_idx = r_map.get(e_init)
             if r_idx is None and day_back == 0:
-                ifs_init = ifs_init - datetime.timedelta(days=1)
-                r_idx = r_map.get(ifs_init)
+                e_init = e_init - datetime.timedelta(days=1)
+                r_idx = r_map.get(e_init)
             if r_idx is None:
                 continue
-
-            offset_hrs = int(round((init_dt - ifs_init).total_seconds() / 3600.0))
+            offset_hrs = int(round((init_dt - e_init).total_seconds() / 3600.0))
             v_start, v_end = offset_hrs + fhrs[0], offset_hrs + fhrs[-1]
-            # Include all 3-hourly IFS steps inside [v_start - 1, v_end + 1]
             pos_list = [pos for lh, pos in l_map.items() if (v_start - 1) <= lh <= (v_end + 1)]
             if not pos_list:
                 continue
-
-            # t_stats channels: [0:mean, 1:ctrl, 2:std, 3:p10, 4:p50, 5:p90]
-            sl = t_stats[r_idx, uid, pos_list, :].astype(np.float64)  # (K, 6)
+            sl = t_stats[r_idx, uid, pos_list, :].astype(np.float64)
             if np.any(np.isfinite(sl[:, 0])):
                 ext_idx = int(np.nanargmin(sl[:, 0])) if kind == "min" else int(np.nanargmax(sl[:, 0]))
-                ifs_mean_ext[i] = sl[ext_idx, 0]
-                ifs_ctrl_ext[i] = float(np.nanmin(sl[:, 1])) if kind == "min" else float(np.nanmax(sl[:, 1]))
-                ifs_std_t[i] = float(np.nanmean(sl[:, 2]))
-                ifs_p10_ext[i] = sl[ext_idx, 3]
-                ifs_p90_ext[i] = sl[ext_idx, 5]
+                m_ext[i] = sl[ext_idx, 0]
+                c_ext[i] = float(np.nanmin(sl[:, 1])) if kind == "min" else float(np.nanmax(sl[:, 1]))
+                sd_t[i] = float(np.nanmean(sl[:, 2]))
+                p10_e[i] = sl[ext_idx, 3]
+                p90_e[i] = sl[ext_idx, 5]
+            if h_stats is not None:
+                hsl = h_stats[r_idx, uid, pos_list, :].astype(np.float64)
+                if np.any(np.isfinite(hsl[:, 0])):
+                    h5_m[i] = float(np.nanmean(hsl[:, 0]))
+                    h5_sd[i] = float(np.nanmean(hsl[:, 1]))
+        return m_ext, c_ext, sd_t, p10_e, p90_e, h5_m, h5_sd
 
-            hsl = h_stats[r_idx, uid, pos_list, :].astype(np.float64)
-            if np.any(np.isfinite(hsl[:, 0])):
-                ifs_h500_m[i] = float(np.nanmean(hsl[:, 0]))
-                ifs_h500_sd[i] = float(np.nanmean(hsl[:, 1]))
+    ifs_m, ifs_c, ifs_sd, ifs_p10, ifs_p90, ifs_h5m, ifs_h5sd = extract_00z_ens(ifs_cache, has_h500=True)
+    gefs_m, gefs_c, gefs_sd, gefs_p10, gefs_p90, _, _ = extract_00z_ens(gefs_cache, has_h500=False)
 
-    # Harmonic seasonal terrain debiasing (strictly fitted on [:split_idx])
     has_gfs = np.isfinite(gfs_ext)
-    has_ifs = np.isfinite(ifs_mean_ext)
+    has_ifs = np.isfinite(ifs_m)
+    has_gefs = np.isfinite(gefs_m)
 
     gfs_bias = _fit_eval_harmonic_bias(doy_all, gfs_ext - hrrr_ext, has_gfs, split_idx)
     gfs_bc = np.where(has_gfs, gfs_ext - gfs_bias, hrrr_ext)
 
-    ifs_m_bias = _fit_eval_harmonic_bias(doy_all, ifs_mean_ext - hrrr_ext, has_ifs, split_idx)
-    ifs_c_bias = _fit_eval_harmonic_bias(doy_all, ifs_ctrl_ext - hrrr_ext, np.isfinite(ifs_ctrl_ext), split_idx)
-    ifs_mean_bc = np.where(has_ifs, ifs_mean_ext - ifs_m_bias, hrrr_ext)
-    ifs_ctrl_bc = np.where(np.isfinite(ifs_ctrl_ext), ifs_ctrl_ext - ifs_c_bias, hrrr_ext)
-    ifs_p10_bc = np.where(np.isfinite(ifs_p10_ext), ifs_p10_ext - ifs_m_bias, hrrr_ext - 2.5)
-    ifs_p90_bc = np.where(np.isfinite(ifs_p90_ext), ifs_p90_ext - ifs_m_bias, hrrr_ext + 2.5)
+    ifs_m_bias = _fit_eval_harmonic_bias(doy_all, ifs_m - hrrr_ext, has_ifs, split_idx)
+    ifs_c_bias = _fit_eval_harmonic_bias(doy_all, ifs_c - hrrr_ext, np.isfinite(ifs_c), split_idx)
+    ifs_mean_bc = np.where(has_ifs, ifs_m - ifs_m_bias, hrrr_ext)
+    ifs_ctrl_bc = np.where(np.isfinite(ifs_c), ifs_c - ifs_c_bias, hrrr_ext)
+    ifs_p10_bc = np.where(np.isfinite(ifs_p10), ifs_p10 - ifs_m_bias, hrrr_ext - 2.5)
+    ifs_p90_bc = np.where(np.isfinite(ifs_p90), ifs_p90 - ifs_m_bias, hrrr_ext + 2.5)
+
+    gefs_m_bias = _fit_eval_harmonic_bias(doy_all, gefs_m - hrrr_ext, has_gefs, split_idx)
+    gefs_c_bias = _fit_eval_harmonic_bias(doy_all, gefs_c - hrrr_ext, np.isfinite(gefs_c), split_idx)
+    gefs_mean_bc = np.where(has_gefs, gefs_m - gefs_m_bias, hrrr_ext)
+    gefs_ctrl_bc = np.where(np.isfinite(gefs_c), gefs_c - gefs_c_bias, hrrr_ext)
+    gefs_p10_bc = np.where(np.isfinite(gefs_p10), gefs_p10 - gefs_m_bias, hrrr_ext - 2.5)
+    gefs_p90_bc = np.where(np.isfinite(gefs_p90), gefs_p90 - gefs_m_bias, hrrr_ext + 2.5)
+
+    med_ifs_sd = float(np.nanmedian(ifs_sd[:split_idx])) if np.any(np.isfinite(ifs_sd[:split_idx])) else 2.0
+    ifs_sd_c = np.where(np.isfinite(ifs_sd), np.clip(ifs_sd, 0.1, 20.0), med_ifs_sd)
+    med_gefs_sd = float(np.nanmedian(gefs_sd[:split_idx])) if np.any(np.isfinite(gefs_sd[:split_idx])) else 2.2
+    gefs_sd_c = np.where(np.isfinite(gefs_sd), np.clip(gefs_sd, 0.1, 20.0), med_gefs_sd)
+
+    # 82-Member Trans-Atlantic Super-Ensemble Moments (51 IFS + 31 GEFS)
+    w_ifs, w_gefs = 51.0 / 82.0, 31.0 / 82.0
+    super82_mean = w_ifs * ifs_mean_bc + w_gefs * gefs_mean_bc
+    # Exact pooled variance across two sub-ensembles (within-ensemble variance + between-center variance!)
+    super82_var = (
+        w_ifs * (ifs_sd_c ** 2 + (ifs_mean_bc - super82_mean) ** 2)
+        + w_gefs * (gefs_sd_c ** 2 + (gefs_mean_bc - super82_mean) ** 2)
+    )
+    super82_sd = np.sqrt(np.maximum(0.04, super82_var))
+    super82_p10 = w_ifs * ifs_p10_bc + w_gefs * gefs_p10_bc
+    super82_p90 = w_ifs * ifs_p90_bc + w_gefs * gefs_p90_bc
 
     out = df_p.copy()
     out["gfs_bc_t"] = gfs_bc
     out["ifs_mean_bc_t"] = ifs_mean_bc
+    out["ifs_ctrl_bc_t"] = ifs_ctrl_bc
+    out["gefs_mean_bc_t"] = gefs_mean_bc
+    out["super82_mean_bc_t"] = super82_mean
+    out["gfs_rh_clean"] = np.where(np.isfinite(gfs_rh), gfs_rh, hrrr_rh)
+    out["gfs_tcc_clean"] = np.where(np.isfinite(gfs_tcc), gfs_tcc, hrrr_tcdc)
+    out["ifs_h500_m_clean"] = np.where(np.isfinite(ifs_h5m), ifs_h5m, hrrr_h500)
+
+    # Iter 2 columns
     out["gfs_bc_diff_hrrr"] = np.clip(gfs_bc - hrrr_ext, -25.0, 25.0)
     out["gfs_win_rh_diff"] = np.where(np.isfinite(gfs_rh), np.clip(gfs_rh - hrrr_rh, -80.0, 80.0), 0.0)
     out["gfs_tcdc_diff"] = np.where(np.isfinite(gfs_tcc), np.clip(gfs_tcc - hrrr_tcdc, -100.0, 100.0), 0.0)
-    out["gfs_h500_diff"] = np.where(np.isfinite(gfs_h500), np.clip(gfs_h500 - hrrr_h500, -250.0, 250.0), 0.0)
     out["gfs_t_swing"] = np.where(has_gfs, gfs_swing, df_p["hrrr_t_swing"].values)
 
     out["ifs_mean_bc_diff_hrrr"] = np.clip(ifs_mean_bc - hrrr_ext, -25.0, 25.0)
     out["ifs_ctrl_bc_diff_hrrr"] = np.clip(ifs_ctrl_bc - hrrr_ext, -25.0, 25.0)
-    med_std = float(np.nanmedian(ifs_std_t[:split_idx])) if np.any(np.isfinite(ifs_std_t[:split_idx])) else 2.0
-    out["ifs_ens_std_t"] = np.where(np.isfinite(ifs_std_t), np.clip(ifs_std_t, 0.1, 20.0), med_std)
-    iqr_t = np.clip(ifs_p90_bc - ifs_p10_bc, 0.2, 35.0)
-    out["ifs_ens_iqr_t"] = iqr_t
-    out["ifs_ens_skew_t"] = np.clip((ifs_p90_bc + ifs_p10_bc - 2.0 * ifs_mean_bc), -15.0, 15.0)
+    out["ifs_ens_std_t"] = ifs_sd_c
+    out["ifs_ens_iqr_t"] = np.clip(ifs_p90_bc - ifs_p10_bc, 0.2, 35.0)
+    out["ifs_ens_skew_t"] = np.clip(ifs_p90_bc + ifs_p10_bc - 2.0 * ifs_mean_bc, -15.0, 15.0)
     out["ifs_p10_bc_diff_hrrr"] = np.clip(ifs_p10_bc - hrrr_ext, -30.0, 30.0)
     out["ifs_p90_bc_diff_hrrr"] = np.clip(ifs_p90_bc - hrrr_ext, -30.0, 30.0)
-    out["ifs_h500_diff"] = np.where(np.isfinite(ifs_h500_m), np.clip(ifs_h500_m - hrrr_h500, -250.0, 250.0), 0.0)
-    out["ifs_h500_std"] = np.where(np.isfinite(ifs_h500_sd), np.clip(ifs_h500_sd, 0.0, 180.0), 15.0)
+    out["ifs_h500_diff"] = np.where(np.isfinite(ifs_h5m), np.clip(ifs_h5m - hrrr_h500, -250.0, 250.0), 0.0)
+    out["ifs_h500_std"] = np.where(np.isfinite(ifs_h5sd), np.clip(ifs_h5sd, 0.0, 180.0), 15.0)
 
-    cons_t = (hrrr_ext + gfs_bc + ifs_mean_bc) / 3.0
-    out["mm_consensus_diff_hrrr"] = np.clip(cons_t - hrrr_ext, -20.0, 20.0)
+    cons3 = (hrrr_ext + gfs_bc + ifs_mean_bc) / 3.0
+    out["mm_consensus_diff_hrrr"] = np.clip(cons3 - hrrr_ext, -20.0, 20.0)
     out["mm_3way_spread"] = np.std(np.vstack([hrrr_ext, gfs_bc, ifs_mean_bc]), axis=0)
     out["mm_has_gfs"] = has_gfs.astype(np.float64)
     out["mm_has_ifs"] = has_ifs.astype(np.float64)
+
+    # Iter 3 82-Member Super-Ensemble columns
+    out["gefs_mean_bc_diff_hrrr"] = np.clip(gefs_mean_bc - hrrr_ext, -25.0, 25.0)
+    out["gefs_ctrl_bc_diff_hrrr"] = np.clip(gefs_ctrl_bc - hrrr_ext, -25.0, 25.0)
+    out["gefs_ens_std_t"] = gefs_sd_c
+    out["gefs_p10_bc_diff_hrrr"] = np.clip(gefs_p10_bc - hrrr_ext, -30.0, 30.0)
+    out["gefs_p90_bc_diff_hrrr"] = np.clip(gefs_p90_bc - hrrr_ext, -30.0, 30.0)
+    out["ifs_minus_gefs_diff"] = np.clip(ifs_mean_bc - gefs_mean_bc, -20.0, 20.0)
+    out["super82_mean_diff_hrrr"] = np.clip(super82_mean - hrrr_ext, -25.0, 25.0)
+    out["super82_spread_t"] = super82_sd
+    out["super82_skew_t"] = np.clip(super82_p90 + super82_p10 - 2.0 * super82_mean, -15.0, 15.0)
+    out["super82_sig_to_spread"] = np.clip((super82_mean - hrrr_ext) / (super82_sd + 0.75), -10.0, 10.0)
+    out["mm_4way_spread"] = np.std(np.vstack([hrrr_ext, gfs_bc, ifs_mean_bc, gefs_mean_bc]), axis=0)
+    out["mm_has_gefs"] = has_gefs.astype(np.float64)
+    return out
+
+
+def attach_causal_error_memory_features(df_p: pd.DataFrame, split_idx: int) -> pd.DataFrame:
+    """
+    Computes strictly causal (verify_date <= target_date - 2 days) rolling error-memory & model-skill
+    features directly for tree consumption (zero lookahead on both train and test).
+    """
+    n = len(df_p)
+    dt_arr = df_p["verify_date"].values.astype("datetime64[D]").astype(np.int64)
+    y = df_p["target"].values.astype(np.float64)
+    hrrr_ext = df_p["hrrr_ext_t"].values.astype(np.float64)
+    glob_ext = df_p["super82_mean_bc_t"].values.astype(np.float64)
+    norm_t = df_p["norm_t"].values.astype(np.float64)
+
+    # Fit static baseline slope on train only so raw bias tracks true station residual
+    med_hrrr_off = float(np.median(y[:split_idx] - hrrr_ext[:split_idx]))
+    med_glob_off = float(np.median(y[:split_idx] - glob_ext[:split_idx]))
+    err_hrrr = np.clip(y - (hrrr_ext + med_hrrr_off), -14.0, 14.0)
+    err_glob = np.clip(y - (glob_ext + med_glob_off), -14.0, 14.0)
+    obs_anom = np.clip(y - norm_t, -30.0, 30.0)
+
+    reg_raw = np.nan_to_num(df_p[REGIME_KERNEL_COLS].values.astype(np.float64), nan=0.0)
+    r_mu = np.mean(reg_raw[:split_idx], axis=0)
+    r_sd = np.where(np.std(reg_raw[:split_idx], axis=0) < 1e-6, 1.0, np.std(reg_raw[:split_idx], axis=0))
+    z_reg = (reg_raw - r_mu) / r_sd
+
+    lag_h7 = np.zeros(n, dtype=np.float64)
+    lag_ha14 = np.zeros(n, dtype=np.float64)
+    lag_g10 = np.zeros(n, dtype=np.float64)
+    lag_skill10 = np.zeros(n, dtype=np.float64)
+    lag_obs2 = np.zeros(n, dtype=np.float64)
+
+    dec7 = math.log(2.0) / 7.0
+    dec10 = math.log(2.0) / 10.0
+    dec14 = math.log(2.0) / 14.0
+    inv_2s = 1.0 / (2.0 * 1.75 * 1.75 * z_reg.shape[1])
+
+    for i in range(n):
+        c = dt_arr[i] - 2
+        m = (dt_arr <= c) & (dt_arr >= c - 35)
+        if not np.any(m):
+            continue
+        idx_m = np.flatnonzero(m)
+        age = (c - dt_arr[idx_m]).astype(np.float64)
+        w7 = np.exp(-dec7 * age)
+        w10 = np.exp(-dec10 * age)
+        w14 = np.exp(-dec14 * age)
+        d2 = np.sum((z_reg[idx_m] - z_reg[i]) ** 2, axis=1)
+        wa = w14 * np.exp(-d2 * inv_2s)
+
+        eh = err_hrrr[idx_m]
+        eg = err_glob[idx_m]
+        lag_h7[i] = float(np.sum(w7 * eh) / (np.sum(w7) + 2.5))
+        lag_ha14[i] = float(np.sum(wa * eh) / (np.sum(wa) + 2.0))
+        lag_g10[i] = float(np.sum(w10 * eg) / (np.sum(w10) + 2.5))
+        # Positive means Global Super-Ensemble has been more accurate than HRRR over past 10d
+        skill_d = np.clip(np.abs(eh) - np.abs(eg), -8.0, 8.0)
+        lag_skill10[i] = float(np.sum(w10 * skill_d) / (np.sum(w10) + 2.5))
+        # Most recent verified observation anomaly (>= 2 days prior)
+        j_last = idx_m[-1]
+        if (dt_arr[i] - dt_arr[j_last]) <= 5:
+            lag_obs2[i] = float(obs_anom[j_last])
+
+    out = df_p.copy()
+    out["lag_hrrr_bias_7d"] = lag_h7
+    out["lag_hrrr_analog_bias_14d"] = lag_ha14
+    out["lag_global_bias_10d"] = lag_g10
+    out["lag_global_vs_hrrr_skill_10d"] = lag_skill10
+    out["lag_obs_anom_2d"] = lag_obs2
     return out
 
 
 # ==============================================================================
-# SPATIAL TOPOLOGY, HISTORICAL ANALOG TWINS, OOF SIMPLEX STACKING & EWMA
+# SPATIAL TOPOLOGY, ANALOG TWINS, LEAK-FREE REGIONAL OOF & LEARNERS
 # ==============================================================================
 def build_neighbor_topology(all_meta: dict, target_ids: list, max_radius_km: float = 95.0) -> tuple:
     sids = sorted(all_meta.keys())
@@ -952,10 +1131,12 @@ def build_neighbor_topology(all_meta: dict, target_ids: list, max_radius_km: flo
         if not higher and cands:
             higher = sorted(cands, key=lambda x: -x[1])[:1]
 
+        els_local = [c[1] for c in cands[:10]] + [el0]
         topo[sid] = {
             "nearest": nearest,
             "higher": higher,
             "reg_mean_elev": float(np.mean([c[1] for c in nearest] + [el0])) if nearest else el0,
+            "relief_span_ft": float(max(els_local) - min(els_local)),
         }
         if sid in target_ids:
             for _, _, oid in nearest + higher:
@@ -1076,7 +1257,7 @@ def attach_analog_twin_features(df_p: pd.DataFrame, split_idx: int, k_neighbors:
     return out
 
 
-def add_static_pooled_cols(df_p: pd.DataFrame, meta: dict, reg_mean_elev: float) -> pd.DataFrame:
+def add_static_pooled_cols(df_p: pd.DataFrame, meta: dict, topo_info: dict) -> pd.DataFrame:
     out = df_p.copy()
     el = float(meta.get("elev_ft", 5000))
     c_min = meta.get("clim_min_w", [40.0, 0.0, 0.0])[0]
@@ -1084,14 +1265,14 @@ def add_static_pooled_cols(df_p: pd.DataFrame, meta: dict, reg_mean_elev: float)
     out["stn_elev_kft"] = el / 1000.0
     out["stn_lat"] = float(meta.get("lat", 35.2))
     out["stn_lon"] = float(meta.get("lon", -111.6))
-    out["stn_elev_rel_reg"] = (el - reg_mean_elev) / 1000.0
+    out["stn_elev_rel_reg"] = (el - topo_info["reg_mean_elev"]) / 1000.0
+    out["stn_relief_span_kft"] = topo_info["relief_span_ft"] / 1000.0
     out["stn_clim_amp"] = float(c_max - c_min)
     out["stn_is_coop"] = 1.0 if meta.get("network") == "AZCLIMATE" else 0.0
     return out
 
 
 def clean_and_winsorize_xy(df: pd.DataFrame, cols: list, stats: dict = None) -> tuple:
-    """Imputes NaNs and clips extreme feature tails to training [P0.2, P99.8] so linear models never spike RMSE."""
     raw = df[cols].values.astype(np.float64)
     if stats is None:
         med = np.nanmedian(raw, axis=0)
@@ -1102,7 +1283,6 @@ def clean_and_winsorize_xy(df: pd.DataFrame, cols: list, stats: dict = None) -> 
             raw[inds] = np.take(med, inds[1])
         lo = np.percentile(raw, 0.2, axis=0)
         hi = np.percentile(raw, 99.8, axis=0)
-        # Allow 25% extrapolation headroom on physical extremes while blocking corrupt outliers
         span = np.maximum(1e-3, hi - lo)
         stats = {"med": med, "lo": lo - 0.25 * span, "hi": hi + 0.25 * span}
     else:
@@ -1115,20 +1295,80 @@ def clean_and_winsorize_xy(df: pd.DataFrame, cols: list, stats: dict = None) -> 
     return raw, stats
 
 
-def fit_l1_simplex_weights(pred_mat_oof: np.ndarray, y_oof: np.ndarray, l2_shrink: float = 0.08) -> np.ndarray:
-    """Finds MAE-optimal convex weights (w >= 0, sum(w) = 1) with gentle L2 prior toward core local learners."""
+def fit_regional_pooled_with_oof(slot_dict: dict, cols: list, eval_ids: list, global_cutoff: pd.Timestamp, workers: int) -> tuple:
+    """
+    FIX FOR ITERATION 2 OOF BIAS:
+    Generates genuinely out-of-fold regional pooled predictions on the 3 forward-chaining OOF date blocks
+    (trained strictly on verify_date < fold_cutoff) AND full-train predictions (verify_date < global_cutoff)
+    for blind holdout evaluation!
+    """
+    sample_dates = pd.concat([slot_dict[s]["verify_date"].iloc[: int(len(slot_dict[s]) * 0.75)] for s in eval_ids if s in slot_dict])
+    s_sorted = np.sort(sample_dates.unique())
+    fold_cutoffs = [
+        pd.Timestamp(s_sorted[int(len(s_sorted) * 0.35)]),
+        pd.Timestamp(s_sorted[int(len(s_sorted) * 0.55)]),
+        pd.Timestamp(s_sorted[int(len(s_sorted) * 0.78)]),
+        global_cutoff,
+    ]
+
+    def _fit_reg_before(cut_dt: pd.Timestamp):
+        frames = [df_x[df_x["verify_date"] < cut_dt] for df_x in slot_dict.values() if len(df_x[df_x["verify_date"] < cut_dt]) >= 80]
+        if not frames:
+            return None, None
+        big_tr = pd.concat(frames, ignore_index=True)
+        X_p, st_p = clean_and_winsorize_xy(big_tr, cols)
+        res_p = (big_tr["target"].values - big_tr["hrrr_ext_t"].values).astype(np.float64)
+        mdl = LGBMRegressor(
+            objective="mae", n_estimators=240, learning_rate=0.04,
+            num_leaves=31, max_depth=6, min_child_samples=60,
+            subsample=0.8, subsample_freq=1, colsample_bytree=0.75,
+            reg_lambda=3.0, n_jobs=workers, random_state=42, verbose=-1,
+        )
+        mdl.fit(X_p, res_p)
+        return mdl, st_p
+
+    # Full-train regional model (strictly < global_cutoff)
+    full_mdl, full_st = _fit_reg_before(global_cutoff)
+    reg_full_by_sid = {}
+    nb_errs = {}
+    for s, df_x in slot_dict.items():
+        if full_mdl is None:
+            rp = np.zeros(len(df_x), dtype=np.float64)
+        else:
+            X_s, _ = clean_and_winsorize_xy(df_x, cols, full_st)
+            rp = full_mdl.predict(X_s)
+        reg_full_by_sid[s] = rp
+        if s not in eval_ids:
+            dt_int = df_x["verify_date"].values.astype("datetime64[D]").astype(np.int64)
+            nb_errs[s] = (dt_int, df_x["target"].values.astype(np.float64) - (df_x["hrrr_ext_t"].values.astype(np.float64) + rp))
+
+    # Leak-free OOF regional series for eval stations across [fold_cutoffs[0] .. global_cutoff)
+    reg_oof_by_sid = {s: reg_full_by_sid[s].copy() for s in eval_ids if s in slot_dict}
+    for k in range(3):
+        c_start, c_end = fold_cutoffs[k], fold_cutoffs[k + 1]
+        f_mdl, f_st = _fit_reg_before(c_start)
+        if f_mdl is None:
+            continue
+        for s in reg_oof_by_sid:
+            df_x = slot_dict[s]
+            mask = (df_x["verify_date"] >= c_start) & (df_x["verify_date"] < c_end)
+            if np.any(mask):
+                X_sub, _ = clean_and_winsorize_xy(df_x.loc[mask], cols, f_st)
+                reg_oof_by_sid[s][mask.values] = f_mdl.predict(X_sub)
+
+    return reg_full_by_sid, reg_oof_by_sid, fold_cutoffs, nb_errs
+
+
+def fit_l1_simplex_weights(pred_mat_oof: np.ndarray, y_oof: np.ndarray, prior: np.ndarray, l2_shrink: float = 0.06, max_single: float = 0.55) -> np.ndarray:
     m = pred_mat_oof.shape[1]
-    prior = np.zeros(m, dtype=np.float64)
-    prior[: min(3, m)] = 1.0 / min(3, m)
 
     def loss_fn(w):
-        pred = pred_mat_oof @ w
-        return float(np.mean(np.abs(y_oof - pred)) + l2_shrink * np.sum((w - prior) ** 2))
+        return float(np.mean(np.abs(y_oof - pred_mat_oof @ w)) + l2_shrink * np.sum((w - prior) ** 2))
 
     res = minimize(
         loss_fn,
-        x0=np.full(m, 1.0 / m),
-        bounds=[(0.0, 0.65)] * m,
+        x0=prior.copy(),
+        bounds=[(0.0, max_single)] * m,
         constraints={"type": "eq", "fun": lambda w: np.sum(w) - 1.0},
         method="SLSQP",
         options={"maxiter": 120, "ftol": 1e-5},
@@ -1137,8 +1377,8 @@ def fit_l1_simplex_weights(pred_mat_oof: np.ndarray, y_oof: np.ndarray, l2_shrin
     return w_opt / max(1e-9, np.sum(w_opt))
 
 
-def _fit_fast_learners_block(X_tr: np.ndarray, res_tr: np.ndarray, X_eval: np.ndarray) -> tuple:
-    """Fits Robust Linear (50/50 Ridge + Huber), L1 LightGBM, and Symmetric L1 CatBoost."""
+def _fit_core_learners(X_tr: np.ndarray, res_tr: np.ndarray, X_eval: np.ndarray, include_tukey_quantiles: bool = False) -> tuple:
+    """Fits Robust Linear (Ridge + Huber), L1 LightGBM, L1 CatBoost, and optional Tukey Trimean Quantile GBDT."""
     ridge = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 22)))
     ridge.fit(X_tr, res_tr)
     p_ridge = ridge.predict(X_eval)
@@ -1150,73 +1390,167 @@ def _fit_fast_learners_block(X_tr: np.ndarray, res_tr: np.ndarray, X_eval: np.nd
         p_lin = p_ridge
 
     lgbm = LGBMRegressor(
-        objective="mae", n_estimators=220, learning_rate=0.035,
+        objective="mae", n_estimators=230, learning_rate=0.035,
         num_leaves=15, max_depth=5, min_child_samples=25,
-        subsample=0.8, subsample_freq=1, colsample_bytree=0.72,
+        subsample=0.8, subsample_freq=1, colsample_bytree=0.70,
         reg_alpha=0.5, reg_lambda=2.5, n_jobs=1, random_state=42, verbose=-1,
     )
     lgbm.fit(X_tr, res_tr)
     p_lgb = lgbm.predict(X_eval)
 
     cat = CatBoostRegressor(
-        loss_function="MAE", iterations=260, learning_rate=0.04,
+        loss_function="MAE", iterations=270, learning_rate=0.04,
         depth=5, l2_leaf_reg=4.0, random_seed=42, thread_count=1, verbose=0,
     )
     cat.fit(X_tr, res_tr)
     p_cat = cat.predict(X_eval)
 
+    p_tukey = None
+    if include_tukey_quantiles:
+        q25_m = LGBMRegressor(
+            objective="quantile", alpha=0.25, n_estimators=180, learning_rate=0.04,
+            num_leaves=15, max_depth=5, min_child_samples=28,
+            subsample=0.8, subsample_freq=1, colsample_bytree=0.70,
+            reg_lambda=3.0, n_jobs=1, random_state=101, verbose=-1,
+        )
+        q75_m = LGBMRegressor(
+            objective="quantile", alpha=0.75, n_estimators=180, learning_rate=0.04,
+            num_leaves=15, max_depth=5, min_child_samples=28,
+            subsample=0.8, subsample_freq=1, colsample_bytree=0.70,
+            reg_lambda=3.0, n_jobs=1, random_state=202, verbose=-1,
+        )
+        q25_m.fit(X_tr, res_tr)
+        q75_m.fit(X_tr, res_tr)
+        # Tukey Trimean: 0.20*Q25 + 0.60*Q50(L1) + 0.20*Q75 stabilizes skewed cold-pool & cloud-out tails
+        p_tukey = 0.20 * q25_m.predict(X_eval) + 0.60 * p_lgb + 0.20 * q75_m.predict(X_eval)
+
     imp = lgbm.booster_.feature_importance(importance_type="gain").astype(np.float64)
     imp_norm = imp / max(1e-9, np.sum(imp))
-    return p_lin, p_lgb, p_cat, imp_norm
+    return p_lin, p_lgb, p_cat, p_tukey, imp_norm
 
 
-def build_oof_stacked_predictions(X_all: np.ndarray, raw_all: np.ndarray, y_all: np.ndarray, reg_res_all: np.ndarray, anen_res_all: np.ndarray, split_idx: int) -> tuple:
+def _fit_global_peer_mos(Xg_tr: np.ndarray, y_tr: np.ndarray, glob_anchor_tr: np.ndarray, Xg_eval: np.ndarray, glob_anchor_eval: np.ndarray) -> np.ndarray:
+    """Fits a dedicated station-calibrated Global Peer MOS (55% Ridge + 45% L1-LGBM on IFS+GEFS+GFS residuals)."""
+    res_g = y_tr - glob_anchor_tr
+    rg = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(0, 4, 18)))
+    rg.fit(Xg_tr, res_g)
+    lg = LGBMRegressor(
+        objective="mae", n_estimators=150, learning_rate=0.04,
+        num_leaves=11, max_depth=4, min_child_samples=30,
+        subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
+        reg_lambda=4.0, n_jobs=1, random_state=77, verbose=-1,
+    )
+    lg.fit(Xg_tr, res_g)
+    return glob_anchor_eval + 0.55 * rg.predict(Xg_eval) + 0.45 * lg.predict(Xg_eval)
+
+
+def run_leakfree_stack_engine(
+    df_p: pd.DataFrame,
+    cols: list,
+    split_idx: int,
+    fold_cutoffs: list,
+    reg_full: np.ndarray,
+    reg_oof: np.ndarray,
+    include_tukey_and_global_peer: bool = False,
+    in_sample_reg_bug_ref: bool = False,
+) -> tuple:
     """
-    Computes chronological 3-block Out-of-Fold predictions inside [:split_idx] to learn station-specific
-    L1-Simplex weights across [RobustLinear, LightGBM, CatBoost, RegionalPooled, AnalogTwin], then fits on full [:split_idx].
+    Runs date-aligned chronological OOF stacking across local learners, leak-free regional pooled,
+    historical analog twin, and optional Tukey Quantile + Calibrated Global Peer MOS.
+    Also returns true OOF combined predictions & indices for per-station EWMA & Regime-Switch tuning!
     """
-    res_tr = y_all[:split_idx] - raw_all[:split_idx]
+    y_all = df_p["target"].values.astype(np.float64)
+    raw_all = df_p["hrrr_ext_t"].values.astype(np.float64)
+    anen_res_all = df_p["anen_med_res"].values.astype(np.float64)
+    v_dates = df_p["verify_date"]
+    res_tr_full = y_all[:split_idx] - raw_all[:split_idx]
 
-    # 3 forward-chaining validation blocks inside the second half of training [25%..75%]
-    b_edges = [
-        int(split_idx * 0.35),
-        int(split_idx * 0.55),
-        int(split_idx * 0.78),
-        split_idx,
-    ]
-    oof_rows, oof_y = [], []
-    for k in range(len(b_edges) - 1):
-        tr_end, va_end = b_edges[k], b_edges[k + 1]
-        if va_end - tr_end < 30 or tr_end < 120:
+    X_tr_full, st_x = clean_and_winsorize_xy(df_p.iloc[:split_idx], cols)
+    X_all, _ = clean_and_winsorize_xy(df_p, cols, st_x)
+
+    if include_tukey_and_global_peer:
+        Xg_tr_full, st_g = clean_and_winsorize_xy(df_p.iloc[:split_idx], GLOBAL_PEER_COLS)
+        Xg_all, _ = clean_and_winsorize_xy(df_p, GLOBAL_PEER_COLS, st_g)
+        g_anch = df_p["super82_mean_bc_t"].values.astype(np.float64)
+
+    oof_mats, oof_ys, oof_idx_blocks = [], [], []
+    reg_for_oof = reg_full if in_sample_reg_bug_ref else reg_oof
+
+    for k in range(3):
+        c_start, c_end = fold_cutoffs[k], fold_cutoffs[k + 1]
+        tr_mask = (v_dates < c_start).values & (np.arange(len(df_p)) < split_idx)
+        va_mask = (v_dates >= c_start).values & (v_dates < c_end).values & (np.arange(len(df_p)) < split_idx)
+        if np.sum(tr_mask) < 120 or np.sum(va_mask) < 25:
             continue
-        p_lin_v, p_lgb_v, p_cat_v, _ = _fit_fast_learners_block(X_all[:tr_end], res_tr[:tr_end], X_all[tr_end:va_end])
-        raw_v = raw_all[tr_end:va_end]
-        cand_v = np.column_stack([
+
+        p_lin_v, p_lgb_v, p_cat_v, p_tuk_v, _ = _fit_core_learners(
+            X_all[tr_mask], y_all[tr_mask] - raw_all[tr_mask], X_all[va_mask],
+            include_tukey_quantiles=include_tukey_and_global_peer,
+        )
+        raw_v = raw_all[va_mask]
+        cols_v = [
             raw_v + p_lin_v,
             raw_v + p_lgb_v,
             raw_v + p_cat_v,
-            raw_v + reg_res_all[tr_end:va_end],
-            raw_v + anen_res_all[tr_end:va_end],
-        ])
-        oof_rows.append(cand_v)
-        oof_y.append(y_all[tr_end:va_end])
+            raw_v + reg_for_oof[va_mask],
+            raw_v + anen_res_all[va_mask],
+        ]
+        if include_tukey_and_global_peer:
+            p_gpeer_v = _fit_global_peer_mos(Xg_all[tr_mask], y_all[tr_mask], g_anch[tr_mask], Xg_all[va_mask], g_anch[va_mask])
+            cols_v.extend([raw_v + p_tuk_v, p_gpeer_v])
 
-    p_lin_all, p_lgb_all, p_cat_all, imp_norm = _fit_fast_learners_block(X_all[:split_idx], res_tr, X_all)
-    cand_all = np.column_stack([
-        raw_all + p_lin_all,
-        raw_all + p_lgb_all,
-        raw_all + p_cat_all,
-        raw_all + reg_res_all,
+        oof_mats.append(np.column_stack(cols_v))
+        oof_ys.append(y_all[va_mask])
+        oof_idx_blocks.append(np.flatnonzero(va_mask))
+
+    p_lin_a, p_lgb_a, p_cat_a, p_tuk_a, imp_norm = _fit_core_learners(
+        X_tr_full, res_tr_full, X_all, include_tukey_quantiles=include_tukey_and_global_peer
+    )
+    cols_a = [
+        raw_all + p_lin_a,
+        raw_all + p_lgb_a,
+        raw_all + p_cat_a,
+        raw_all + reg_full,
         raw_all + anen_res_all,
-    ])
+    ]
+    gpeer_all = None
+    if include_tukey_and_global_peer:
+        gpeer_all = _fit_global_peer_mos(Xg_tr_full, y_all[:split_idx], g_anch[:split_idx], Xg_all, g_anch)
+        cols_a.extend([raw_all + p_tuk_a, gpeer_all])
 
-    if oof_rows:
-        w_opt = fit_l1_simplex_weights(np.vstack(oof_rows), np.concatenate(oof_y))
+    cand_all = np.column_stack(cols_a)
+    m_cnt = cand_all.shape[1]
+    if include_tukey_and_global_peer:
+        prior = np.array([0.16, 0.20, 0.22, 0.16, 0.03, 0.15, 0.08], dtype=np.float64)
     else:
-        w_opt = np.array([0.25, 0.35, 0.35, 0.05, 0.0], dtype=np.float64)
+        prior = np.array([0.22, 0.28, 0.28, 0.18, 0.04], dtype=np.float64)
 
-    pred_stacked = cand_all @ w_opt
-    return pred_stacked, cand_all, w_opt, imp_norm, np.vstack(oof_rows) if oof_rows else None, b_edges
+    if oof_mats:
+        M_oof = np.vstack(oof_mats)
+        Y_oof = np.concatenate(oof_ys)
+        I_oof = np.concatenate(oof_idx_blocks)
+        w_opt = fit_l1_simplex_weights(
+            M_oof, Y_oof, prior=prior,
+            l2_shrink=0.08 if in_sample_reg_bug_ref else 0.06,
+            max_single=0.65 if in_sample_reg_bug_ref else 0.50,
+        )
+        oof_pred_vec = M_oof @ w_opt
+        oof_gpeer_vec = M_oof[:, -1] if include_tukey_and_global_peer else None
+    else:
+        w_opt = prior
+        I_oof, oof_pred_vec, oof_gpeer_vec = np.array([], dtype=int), np.array([]), None
+
+    pred_full = cand_all @ w_opt
+    # Construct composite series using genuine OOF predictions on I_oof so downstream EWMA/Gate tuning has zero in-sample bias!
+    pred_oof_safe = pred_full.copy()
+    if len(I_oof) > 0:
+        pred_oof_safe[I_oof] = oof_pred_vec
+
+    gpeer_oof_safe = gpeer_all.copy() if gpeer_all is not None else None
+    if gpeer_oof_safe is not None and oof_gpeer_vec is not None and len(I_oof) > 0:
+        gpeer_oof_safe[I_oof] = oof_gpeer_vec
+
+    return pred_full, pred_oof_safe, I_oof, w_opt, imp_norm, gpeer_all, gpeer_oof_safe
 
 
 def compute_pattern_change_index(df_p: pd.DataFrame) -> np.ndarray:
@@ -1241,24 +1575,28 @@ def compute_pattern_change_index(df_p: pd.DataFrame) -> np.ndarray:
     return pci
 
 
-def fit_station_all_variants_worker(task: tuple) -> dict:
-    """Worker fitting M0, R5, Iter1-H4, I1 (HRRR OOF), I2 (MM T+1:45), I3 (MM T+4:15), and I4 (Spread-Gated Meta)."""
-    sid, slot_key, df_hrrr, df_mm145, df_mm415, split_idx, reg_hrrr_all, reg_mm145_all, reg_mm415_all = task
+def fit_station_iter3_worker(task: tuple) -> dict:
+    """Fits M0, R5, I3_ref, J1, J2, J3, J4, and J5 base models for one (station, slot_key)."""
+    (
+        sid, slot_key, df_full, split_idx, fold_cutoffs,
+        reg_i2_full, reg_i2_oof,
+        reg_s82_full, reg_s82_oof,
+        reg_j4_full, reg_j4_oof,
+    ) = task
 
-    tr_df = df_hrrr.iloc[:split_idx]
-    te_df = df_hrrr.iloc[split_idx:]
-    y_all = df_hrrr["target"].values.astype(np.float64)
-    raw_all = df_hrrr["hrrr_ext_t"].values.astype(np.float64)
+    tr_df = df_full.iloc[:split_idx]
+    te_df = df_full.iloc[split_idx:]
+    y_all = df_full["target"].values.astype(np.float64)
+    raw_all = df_full["hrrr_ext_t"].values.astype(np.float64)
     res_tr = y_all[:split_idx] - raw_all[:split_idx]
-    anen_res_all = df_hrrr["anen_med_res"].values.astype(np.float64)
 
     # M0: Original OLS
     sel0, wts0 = forward_screening_regression(tr_df, "target", CANDIDATE_PREDICTORS)
     pred_m0_te = np.column_stack([np.ones(len(te_df)), te_df[sel0].values]) @ wts0
 
-    # R5: Current Production Super MOS Base (exact reference)
+    # R5: Current Production Super MOS Base
     X_tr_v2, st_v2 = clean_and_winsorize_xy(tr_df, PHYSICS_V2_COLS)
-    X_all_v2, _ = clean_and_winsorize_xy(df_hrrr, PHYSICS_V2_COLS, st_v2)
+    X_all_v2, _ = clean_and_winsorize_xy(df_full, PHYSICS_V2_COLS, st_v2)
     ridge_v2 = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
     ridge_v2.fit(X_tr_v2, res_tr)
     gbdt_v2 = HistGradientBoostingRegressor(
@@ -1268,58 +1606,71 @@ def fit_station_all_variants_worker(task: tuple) -> dict:
     gbdt_v2.fit(X_tr_v2, res_tr)
     pred_r5_all = raw_all + 0.5 * ridge_v2.predict(X_all_v2) + 0.5 * gbdt_v2.predict(X_all_v2)
 
-    # I1: Clean Bounded HRRR v3 + Spatial + AnEn with Per-Station OOF L1-Simplex Stacking
-    X_tr_i1, st_i1 = clean_and_winsorize_xy(tr_df, HRRR_HYPER_COLS)
-    X_all_i1, _ = clean_and_winsorize_xy(df_hrrr, HRRR_HYPER_COLS, st_i1)
-    pred_i1_base, cand_i1_all, w_i1, _, _, _ = build_oof_stacked_predictions(
-        X_all_i1, raw_all, y_all, reg_hrrr_all, anen_res_all, split_idx
-    )
-    # Fixed Iter-1 style reference (78% local + 22% regional) for apples-to-apples H5 comparison
-    pred_h4_ref = 0.78 * (0.30 * cand_i1_all[:, 0] + 0.35 * cand_i1_all[:, 1] + 0.35 * cand_i1_all[:, 2]) + 0.22 * cand_i1_all[:, 3]
-
-    # I2: Multi-Model (HRRR + GFS + 51-Member IFS ENS) under T+1:45 Schedule
-    X_tr_145, st_145 = clean_and_winsorize_xy(df_mm145.iloc[:split_idx], FULL_MM_COLS)
-    X_all_145, _ = clean_and_winsorize_xy(df_mm145, FULL_MM_COLS, st_145)
-    pred_i2_base, _, _, _, _, _ = build_oof_stacked_predictions(
-        X_all_145, raw_all, y_all, reg_mm145_all, anen_res_all, split_idx
+    # I3_ref: Iteration 2 Winner reference (with in-sample reg_i2_full during OOF)
+    pred_i3_base, _, _, _, _, _, _ = run_leakfree_stack_engine(
+        df_full, ITER2_MM_COLS, split_idx, fold_cutoffs, reg_i2_full, reg_i2_oof,
+        include_tukey_and_global_peer=False, in_sample_reg_bug_ref=True,
     )
 
-    # I3: Multi-Model under T+4:15 Synced Schedule
-    X_tr_415, st_415 = clean_and_winsorize_xy(df_mm415.iloc[:split_idx], FULL_MM_COLS)
-    X_all_415, _ = clean_and_winsorize_xy(df_mm415, FULL_MM_COLS, st_415)
-    pred_i3_base, cand_415_all, w_415, imp_mm_norm, oof_415, b_edges = build_oof_stacked_predictions(
-        X_all_415, raw_all, y_all, reg_mm415_all, anen_res_all, split_idx
+    # J1: Leak-Free Chronological OOF Regional/Local Stack on GFS + IFS + HRRR
+    pred_j1_base, _, _, w_j1, _, _, _ = run_leakfree_stack_engine(
+        df_full, ITER2_MM_COLS, split_idx, fold_cutoffs, reg_i2_full, reg_i2_oof,
+        include_tukey_and_global_peer=False, in_sample_reg_bug_ref=False,
     )
 
-    # I4: Spread & Disagreement Gated Meta-Learner on T+4:15
-    # Learns a second-stage Huber meta-adjustment combining I1 (pure 3km HRRR stack), I3 (multi-model stack),
-    # and bias-corrected IFS/GFS consensus gated by ensemble spread & synoptic PCI!
-    pci_all = compute_pattern_change_index(df_hrrr)
-    ifs_bc = df_mm415["ifs_mean_bc_t"].values.astype(np.float64)
-    gfs_bc = df_mm415["gfs_bc_t"].values.astype(np.float64)
-    mm_spread = df_mm415["mm_3way_spread"].values.astype(np.float64)
-    ifs_std = df_mm415["ifs_ens_std_t"].values.astype(np.float64)
+    # J2: 82-Member Super-Ensemble (adds 31-Member NOAA GEFS + Cross-Center Bifurcation)
+    pred_j2_base, _, _, _, _, _, _ = run_leakfree_stack_engine(
+        df_full, SUPER82_COLS, split_idx, fold_cutoffs, reg_s82_full, reg_s82_oof,
+        include_tukey_and_global_peer=False, in_sample_reg_bug_ref=False,
+    )
 
-    # Calibrate direct GFS & IFS MOS baselines on [:split_idx]
-    meta_X_cols = np.column_stack([
-        pred_i3_base - pred_i1_base,
-        (ifs_bc - pred_i3_base) * np.tanh(pci_all / 2.5),
-        (gfs_bc - pred_i3_base) * np.tanh(mm_spread / 4.0),
-        (pred_i1_base - pred_i3_base) * df_hrrr["rci_clear_calm"].values.astype(np.float64) * np.exp(-ifs_std / 3.0),
-    ])
-    # Fit conservative regularized Ridge meta-gate on the last 45% of training where I3 base was out-of-sample-like
-    cal_s = int(split_idx * 0.45)
-    try:
-        meta_gate = RidgeCV(alphas=np.logspace(1, 5, 15))
-        meta_gate.fit(meta_X_cols[cal_s:split_idx], y_all[cal_s:split_idx] - pred_i3_base[cal_s:split_idx])
-        gate_adj = np.clip(meta_gate.predict(meta_X_cols), -3.5, 3.5)
-        pred_i4_base = pred_i3_base + 0.5 * gate_adj
-    except Exception:
-        pred_i4_base = 0.75 * pred_i3_base + 0.25 * pred_i1_base
+    # J3: Adds Tukey Trimean Quantile GBDT + Dedicated Calibrated Global Peer MOS into Leak-Free Stack
+    pred_j3_base, _, _, w_j3, _, _, _ = run_leakfree_stack_engine(
+        df_full, SUPER82_COLS, split_idx, fold_cutoffs, reg_s82_full, reg_s82_oof,
+        include_tukey_and_global_peer=True, in_sample_reg_bug_ref=False,
+    )
 
-    # Standardized regime vector for Analog-EWMA
+    # J4: Causal (t-2d) Error-Memory & Skill-Differential Trees + Tukey Quantile + Global Peer MOS
+    pred_j4_base, pred_j4_oof_safe, idx_oof, w_j4, imp_j4, gpeer_full, gpeer_oof_safe = run_leakfree_stack_engine(
+        df_full, FULL_J4_COLS, split_idx, fold_cutoffs, reg_j4_full, reg_j4_oof,
+        include_tukey_and_global_peer=True, in_sample_reg_bug_ref=False,
+    )
+
+    # J5: State-Space Regime-Switched Combiner (learns strictly on genuine OOF predictions idx_oof!)
+    pci_all = compute_pattern_change_index(df_full)
+    s82_sd = df_full["super82_spread_t"].values.astype(np.float64)
+    skill_mem = df_full["lag_global_vs_hrrr_skill_10d"].values.astype(np.float64)
+    rci = df_full["rci_clear_calm"].values.astype(np.float64)
+
+    if len(idx_oof) >= 80 and gpeer_full is not None and gpeer_oof_safe is not None:
+        diff_oof = gpeer_oof_safe - pred_j4_oof_safe
+        diff_full = gpeer_full - pred_j4_base
+
+        def build_gate_x(d_vec):
+            return np.column_stack([
+                d_vec * np.tanh(pci_all / 2.2),
+                d_vec * np.tanh(s82_sd / 3.5),
+                d_vec * np.tanh(np.maximum(0.0, skill_mem) / 1.5),
+                -d_vec * rci,
+            ])
+
+        G_oof = build_gate_x(diff_oof)[idx_oof]
+        G_full = build_gate_x(diff_full)
+        try:
+            gate_mdl = RidgeCV(alphas=np.logspace(2, 5, 12), fit_intercept=False)
+            gate_mdl.fit(G_oof, y_all[idx_oof] - pred_j4_oof_safe[idx_oof])
+            pred_j5_base = pred_j4_base + np.clip(gate_mdl.predict(G_full), -2.5, 2.5)
+            pred_j5_oof_safe = pred_j4_oof_safe.copy()
+            pred_j5_oof_safe[idx_oof] = pred_j4_oof_safe[idx_oof] + np.clip(gate_mdl.predict(G_oof), -2.5, 2.5)
+        except Exception:
+            pred_j5_base = pred_j4_base
+            pred_j5_oof_safe = pred_j4_oof_safe
+    else:
+        pred_j5_base = pred_j4_base
+        pred_j5_oof_safe = pred_j4_oof_safe
+
     reg_tr, st_reg = clean_and_winsorize_xy(tr_df, REGIME_KERNEL_COLS)
-    reg_all, _ = clean_and_winsorize_xy(df_hrrr, REGIME_KERNEL_COLS, st_reg)
+    reg_all, _ = clean_and_winsorize_xy(df_full, REGIME_KERNEL_COLS, st_reg)
     r_mu = np.mean(reg_tr, axis=0)
     r_sd = np.where(np.std(reg_tr, axis=0) < 1e-6, 1.0, np.std(reg_tr, axis=0))
     z_regime_all = (reg_all - r_mu) / r_sd
@@ -1328,20 +1679,25 @@ def fit_station_all_variants_worker(task: tuple) -> dict:
         "sid": sid,
         "slot_key": slot_key,
         "split_idx": split_idx,
-        "verify_dates": df_hrrr["verify_date"],
+        "idx_oof": idx_oof,
+        "verify_dates": df_full["verify_date"],
         "y_all": y_all,
         "raw_all": raw_all,
         "pci_all": pci_all,
         "z_regime_all": z_regime_all,
         "pred_m0_te": pred_m0_te,
         "pred_r5_all": pred_r5_all,
-        "pred_h4_ref": pred_h4_ref,
-        "pred_i1_base": pred_i1_base,
-        "pred_i2_base": pred_i2_base,
         "pred_i3_base": pred_i3_base,
-        "pred_i4_base": pred_i4_base,
-        "oof_weights_mm": w_415,
-        "lgbm_mm_gain_norm": imp_mm_norm,
+        "pred_j1_base": pred_j1_base,
+        "pred_j2_base": pred_j2_base,
+        "pred_j3_base": pred_j3_base,
+        "pred_j4_base": pred_j4_base,
+        "pred_j4_oof_safe": pred_j4_oof_safe,
+        "pred_j5_base": pred_j5_base,
+        "pred_j5_oof_safe": pred_j5_oof_safe,
+        "oof_weights_j1": w_j1,
+        "oof_weights_j4": w_j4,
+        "lgbm_j4_gain_norm": imp_j4,
     }
 
 
@@ -1361,8 +1717,17 @@ def compute_causal_ewma_std(dates: pd.Series, errors: np.ndarray, lag_days: int 
     return adj
 
 
-def compute_analog_regime_ewma(dates: pd.Series, errors: np.ndarray, z_regime: np.ndarray, lag_days: int = 2, halflife_days: float = 12.0, sigma: float = 1.75, damp: float = 0.62, prior_k: float = 2.0) -> tuple:
-    """Returns (analog_ewma_adj, effective_local_weight_sum) for confidence gating."""
+def compute_confidence_gated_analog_ewma(
+    dates: pd.Series,
+    errors: np.ndarray,
+    z_regime: np.ndarray,
+    meta: dict,
+    topo_info: dict,
+    neighbor_err_series: dict,
+    halflife_days: float = 12.0,
+    sigma: float = 1.75,
+    damp: float = 0.62,
+) -> np.ndarray:
     n = len(dates)
     adj = np.zeros(n, dtype=np.float64)
     w_eff = np.zeros(n, dtype=np.float64)
@@ -1371,55 +1736,25 @@ def compute_analog_regime_ewma(dates: pd.Series, errors: np.ndarray, z_regime: n
     inv_2sig2 = 1.0 / (2.0 * sigma * sigma * z_regime.shape[1])
 
     for i in range(n):
-        cutoff = dt_arr[i] - lag_days
+        cutoff = dt_arr[i] - 2
         mask = (dt_arr <= cutoff) & (dt_arr >= cutoff - 45)
         if np.any(mask):
             age = (cutoff - dt_arr[mask]).astype(np.float64)
-            w_time = np.exp(-decay * age)
-            diff = z_regime[mask] - z_regime[i]
-            d2 = np.sum(diff * diff, axis=1)
-            w = w_time * np.exp(-d2 * inv_2sig2)
+            w = np.exp(-decay * age) * np.exp(-np.sum((z_regime[mask] - z_regime[i]) ** 2, axis=1) * inv_2sig2)
             w_sum = float(np.sum(w))
             w_eff[i] = w_sum
             if w_sum > 1e-6:
-                ewma = float(np.sum(w * np.clip(errors[mask], -9.0, 9.0)) / (w_sum + prior_k))
+                ewma = float(np.sum(w * np.clip(errors[mask], -9.0, 9.0)) / (w_sum + 2.0))
                 adj[i] = damp * np.clip(ewma, -5.5, 5.5)
-    return adj, w_eff
-
-
-def compute_dual_confidence_gated_ewma(
-    dates: pd.Series,
-    errors: np.ndarray,
-    z_regime: np.ndarray,
-    meta: dict,
-    topo_info: dict,
-    neighbor_err_series: dict,
-    include_slow_drift: bool = False,
-) -> np.ndarray:
-    """
-    Combines Analog-Regime EWMA with Confidence-Gated Neighbor Fallback (activates ONLY when local w_eff is sparse,
-    protecting airports like KGCN/KPRC while helping lagging COOP sites) + optional 35-day slow seasonal drift.
-    """
-    fast_adj, w_eff = compute_analog_regime_ewma(dates, errors, z_regime, halflife_days=12.0, sigma=1.75, damp=0.62, prior_k=2.0)
-
-    if include_slow_drift:
-        slow_adj, _ = compute_analog_regime_ewma(dates, errors, z_regime, halflife_days=32.0, sigma=2.4, damp=0.22, prior_k=4.0)
-        own_adj = np.clip(0.82 * fast_adj + 0.30 * slow_adj, -5.8, 5.8)
-    else:
-        own_adj = fast_adj
 
     near_list = [(d, el, nid) for d, el, nid in topo_info["nearest"][:5] if nid in neighbor_err_series]
     if not near_list:
-        return own_adj
+        return adj
 
-    n = len(dates)
-    dt_arr = dates.values.astype("datetime64[D]").astype(np.int64)
     el0 = float(meta.get("elev_ft", 5000))
-    decay = math.log(2.0) / 10.0
-    out = own_adj.copy()
-
+    dec_nb = math.log(2.0) / 10.0
+    out = adj.copy()
     for i in range(n):
-        # Strictly confidence-gated: if station already has strong recent analog obs (w_eff >= 2.8), neighbor weight = 0!
         if w_eff[i] >= 2.8:
             continue
         alpha_nb = 0.40 * max(0.0, 1.0 - (w_eff[i] / 2.8))
@@ -1430,19 +1765,62 @@ def compute_dual_confidence_gated_ewma(
             mask = (n_dt <= cutoff) & (n_dt >= cutoff - 18)
             if not np.any(mask):
                 continue
-            age = (cutoff - n_dt[mask]).astype(np.float64)
-            wt = np.exp(-decay * age)
+            wt = np.exp(-dec_nb * (cutoff - n_dt[mask]).astype(np.float64))
             n_ew = float(np.sum(wt * np.clip(n_err[mask], -7.0, 7.0)) / (np.sum(wt) + 2.5))
             ws = math.exp(-dist_km / 45.0) * math.exp(-abs(el_n - el0) / 1600.0)
             num += ws * n_ew
             den += ws
         if den > 1e-4:
-            nb_val = 0.50 * np.clip(num / den, -4.5, 4.5)
-            out[i] = (1.0 - alpha_nb) * own_adj[i] + alpha_nb * nb_val
+            out[i] = (1.0 - alpha_nb) * adj[i] + alpha_nb * (0.50 * np.clip(num / den, -4.5, 4.5))
     return out
 
 
-def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind: str, imp_accum: list, wt_accum: list) -> dict:
+def compute_oof_tuned_multiscale_ewma(
+    dates: pd.Series,
+    y_all: np.ndarray,
+    pred_full: np.ndarray,
+    pred_oof_safe: np.ndarray,
+    idx_oof: np.ndarray,
+    z_regime: np.ndarray,
+    meta: dict,
+    topo_info: dict,
+    neighbor_err_series: dict,
+) -> np.ndarray:
+    """
+    Learns station-specific EWMA damping & timescale blend strictly on genuine OOF residuals (idx_oof),
+    preventing over-damping at persistent valleys or over-chasing noise when Causal Memory Trees already captured drift!
+    """
+    err_oof_safe = y_all - pred_oof_safe
+    err_eval = y_all - pred_full
+    # Before holdout, use OOF-safe errors; in holdout, use actual live model errors (100% causal!)
+    err_stream = err_eval.copy()
+    if len(idx_oof) > 0:
+        err_stream[idx_oof] = err_oof_safe[idx_oof]
+
+    b_fast = compute_confidence_gated_analog_ewma(dates, err_stream, z_regime, meta, topo_info, neighbor_err_series, halflife_days=7.0, sigma=1.45, damp=1.0)
+    b_med = compute_confidence_gated_analog_ewma(dates, err_stream, z_regime, meta, topo_info, neighbor_err_series, halflife_days=14.0, sigma=1.85, damp=1.0)
+    b_slow = compute_confidence_gated_analog_ewma(dates, err_stream, z_regime, meta, topo_info, neighbor_err_series, halflife_days=28.0, sigma=2.50, damp=1.0)
+    B = np.column_stack([b_fast, b_med, b_slow])
+
+    prior_w = np.array([0.15, 0.35, 0.05], dtype=np.float64)
+    if len(idx_oof) >= 80:
+        target_r = err_oof_safe[idx_oof]
+        B_sub = B[idx_oof]
+        res = minimize(
+            lambda w: float(np.mean(np.abs(target_r - B_sub @ w)) + 0.08 * np.sum((w - prior_w) ** 2)),
+            x0=prior_w,
+            bounds=[(0.0, 0.55)] * 3,
+            constraints={"type": "ineq", "fun": lambda w: 0.75 - np.sum(w)},
+            method="SLSQP",
+        )
+        w_use = np.clip(res.x, 0.0, 0.55)
+    else:
+        w_use = prior_w
+
+    return np.clip(B @ w_use, -5.5, 5.5)
+
+
+def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind: str, imp_accum: list, w_j1_accum: list, w_j4_accum: list) -> dict:
     stn_records = []
     for sid in eval_ids:
         slots = [v for v in station_slots.get(sid, {}).values() if v["kind"] == kind]
@@ -1489,18 +1867,19 @@ def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind:
     g_day2 = np.concatenate([r["day2"] for r in stn_records])
 
     r6_mae = float(np.mean(np.abs(np.concatenate([r["err_map"]["R6_super_mos_current"] for r in stn_records]))))
-    h5_mae = float(np.mean(np.abs(np.concatenate([r["err_map"]["H5_iter1_winner_ref"] for r in stn_records]))))
+    i3_mae = float(np.mean(np.abs(np.concatenate([r["err_map"]["I3_iter2_winner_ref"] for r in stn_records]))))
 
     leaderboard = []
     for m in METHOD_NAMES:
         ge = np.concatenate([r["err_map"][m] for r in stn_records])
         mae = float(np.mean(np.abs(ge)))
         wins_r6 = sum(1 for r in stn_records if np.mean(np.abs(r["err_map"][m])) < np.mean(np.abs(r["err_map"]["R6_super_mos_current"])))
+        wins_i3 = sum(1 for r in stn_records if np.mean(np.abs(r["err_map"][m])) < np.mean(np.abs(r["err_map"]["I3_iter2_winner_ref"])))
         leaderboard.append({
             "method": m,
             "mae": round(mae, 3),
             "delta_vs_R6": round(mae - r6_mae, 3),
-            "delta_vs_H5": round(mae - h5_mae, 3),
+            "delta_vs_I3": round(mae - i3_mae, 3),
             "persist_mae": round(float(np.mean(np.abs(ge[~g_change]))), 3),
             "change_mae": round(float(np.mean(np.abs(ge[g_change]))), 3),
             "day1_mae": round(float(np.mean(np.abs(ge[~g_day2]))), 3) if np.any(~g_day2) else None,
@@ -1510,6 +1889,7 @@ def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind:
             "rmse": round(float(np.sqrt(np.mean(ge ** 2))), 3),
             "p95_abs_err": round(float(np.percentile(np.abs(ge), 95)), 2),
             "win_rate_vs_R6_pct": round(100.0 * wins_r6 / len(stn_records), 1),
+            "win_rate_vs_I3_pct": round(100.0 * wins_i3 / len(stn_records), 1),
         })
     leaderboard.sort(key=lambda x: x["mae"])
 
@@ -1524,12 +1904,12 @@ def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind:
             "net": r["net"],
             "elev_ft": r["elev_ft"],
             "R6": round(m_r6, 3),
-            "H5_ref": round(float(np.mean(np.abs(r["err_map"]["H5_iter1_winner_ref"]))), 3),
-            "I1_hrrr": round(float(np.mean(np.abs(r["err_map"]["I1_hrrr_v3_oof_clean"]))), 3),
-            "I2_T145": round(float(np.mean(np.abs(r["err_map"]["I2_multimodel_T145"]))), 3),
-            "I3_T415": round(float(np.mean(np.abs(r["err_map"]["I3_multimodel_T415"]))), 3),
-            "I4_meta": round(float(np.mean(np.abs(r["err_map"]["I4_spread_gated_meta"]))), 3),
-            "I5_dual": round(float(np.mean(np.abs(r["err_map"]["I5_hyper_dual_ewma"]))), 3),
+            "I3_ref": round(float(np.mean(np.abs(r["err_map"]["I3_iter2_winner_ref"]))), 3),
+            "J1_oof": round(float(np.mean(np.abs(r["err_map"]["J1_leakfree_oof_mm"]))), 3),
+            "J2_s82": round(float(np.mean(np.abs(r["err_map"]["J2_super82_gefs_ifs"]))), 3),
+            "J3_tuk": round(float(np.mean(np.abs(r["err_map"]["J3_tukey_quantile_peers"]))), 3),
+            "J4_mem": round(float(np.mean(np.abs(r["err_map"]["J4_causal_memory_trees"]))), 3),
+            "J5_sw": round(float(np.mean(np.abs(r["err_map"]["J5_regime_switched_hyper"]))), 3),
             "best_delta_vs_R6": round(m_best - m_r6, 3),
         })
     stn_rows.sort(key=lambda x: x["best_delta_vs_R6"])
@@ -1537,26 +1917,26 @@ def build_kind_report(station_slots: dict, eval_ids: list, all_meta: dict, kind:
     top_features = []
     if imp_accum:
         mean_imp = np.mean(np.vstack(imp_accum), axis=0)
-        order = np.argsort(mean_imp)[::-1][:22]
-        top_features = [
-            {"feature": FULL_MM_COLS[idx], "gain_pct": round(float(100.0 * mean_imp[idx]), 2)}
-            for idx in order
-        ]
+        order = np.argsort(mean_imp)[::-1][:24]
+        top_features = [{"feature": FULL_J4_COLS[idx], "gain_pct": round(float(100.0 * mean_imp[idx]), 2)} for idx in order]
 
-    mean_oof_w = {}
-    if wt_accum:
-        mw = np.mean(np.vstack(wt_accum), axis=0)
-        for lbl, v in zip(["robust_linear", "lightgbm_l1", "catboost_l1", "regional_pooled", "analog_twin"], mw):
-            mean_oof_w[lbl] = round(float(v), 3)
+    w_j1_mean, w_j4_mean = {}, {}
+    if w_j1_accum:
+        for lbl, v in zip(["robust_linear", "lightgbm_l1", "catboost_l1", "regional_pooled_leakfree", "analog_twin"], np.mean(np.vstack(w_j1_accum), axis=0)):
+            w_j1_mean[lbl] = round(float(v), 3)
+    if w_j4_accum:
+        for lbl, v in zip(["robust_linear", "lightgbm_l1", "catboost_l1", "regional_pooled_leakfree", "analog_twin", "tukey_quantile_gbdt", "global_peer_mos"], np.mean(np.vstack(w_j4_accum), axis=0)):
+            w_j4_mean[lbl] = round(float(v), 3)
 
     return {
         "stations_evaluated": len(stn_records),
         "total_holdout_forecasts": int(len(g_raw)),
         "raw_hrrr_pooled_mae": round(float(np.mean(np.abs(g_raw))), 3),
         "best_method": best_method,
-        "mean_learned_oof_stack_weights": mean_oof_w,
+        "leakfree_oof_weights_J1": w_j1_mean,
+        "leakfree_oof_weights_J4": w_j4_mean,
         "leaderboard": leaderboard,
-        "top_22_multimodel_features_lgbm_gain": top_features,
+        "top_24_j4_features_lgbm_gain": top_features,
         "stations_detail": stn_rows,
     }
 
@@ -1585,18 +1965,23 @@ def main():
         eval_ids = sorted({str(v).strip().upper() for v in ctrl_map.values() if v and str(v).strip().upper() in all_meta})
 
     topo, context_ids = build_neighbor_topology(all_meta, eval_ids)
-    print(f"Hyper MOS Iteration 2: {len(eval_ids)} target stations ({len(context_ids)} context stations, 0 Synoptic/IEM API calls)")
+    print(f"Hyper MOS Iteration 3: {len(eval_ids)} target stations ({len(context_ids)} context stations, 0 Synoptic/IEM API calls)")
 
-    print("1/4 Building/Loading Multi-Model Cloud Caches (NOAA GFS 0.25° + 51-Member ECMWF IFS ENS 0.25°)...")
+    print("1/4 Loading Cached GFS + IFS ENS & Caching 31-Member NOAA GEFS 0.25° (82-Member Super-Ensemble)...")
     gfs_cache = ensure_gfs_archive_cache(all_meta)
     ifs_cache = ensure_ifs_ens_archive_cache(all_meta)
-    print(f"  GFS cached runs: {gfs_cache.get('runs_cached', 0)} | IFS ENS cached runs: {ifs_cache.get('runs_cached', 0)}")
+    gefs_cache = ensure_gefs_ens_archive_cache(all_meta)
+    print(
+        f"  GFS runs: {gfs_cache.get('runs_cached', 0)} | "
+        f"IFS 51-mem runs: {ifs_cache.get('runs_cached', 0)} | "
+        f"GEFS 31-mem runs: {gefs_cache.get('runs_cached', 0)}"
+    )
 
     extracted_store = {}
     extract_tasks = [(sid, all_meta[sid]) for sid in context_ids]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futs = {pool.submit(extract_station_data_worker, t): t[0] for t in extract_tasks}
-        for fut in tqdm(as_completed(futs), total=len(futs), desc="2/4 Loading Bounded HRRR v3 Station Caches", unit="stn"):
+        for fut in tqdm(as_completed(futs), total=len(futs), desc="2/4 Restoring Bounded HRRR v3 Caches", unit="stn"):
             res = fut.result()
             if res:
                 extracted_store[res["sid"]] = res
@@ -1604,21 +1989,18 @@ def main():
     eval_ids = [sid for sid in eval_ids if sid in extracted_store]
     station_slots = {sid: {} for sid in eval_ids}
     imp_by_kind = {"min": [], "max": []}
-    wt_by_kind = {"min": [], "max": []}
+    wj1_by_kind = {"min": [], "max": []}
+    wj4_by_kind = {"min": [], "max": []}
 
     all_slot_specs = [(cyc, period, f"{cyc}_{period['key']}") for cyc, periods in CYCLE_PERIODS.items() for period in periods]
-    pooled_hrrr_cols = HRRR_HYPER_COLS + STATIC_POOLED_COLS
-    pooled_mm_cols = FULL_MM_COLS + STATIC_POOLED_COLS
 
-    pbar_slots = tqdm(all_slot_specs, desc="3/4 Fitting HRRR vs T+1:45 & T+4:15 Multi-Model Stacks", unit="slot")
+    pbar_slots = tqdm(all_slot_specs, desc="3/4 Fitting Leak-Free 82-Member Super-Ensemble & Memory Stacks", unit="slot")
     for cyc, period, slot_key in pbar_slots:
         pbar_slots.set_postfix_str(slot_key)
         kind = period["kind"]
         is_day2 = period["key"].endswith("_2")
 
-        slot_hrrr, slot_mm145, slot_mm415, split_indices = {}, {}, {}, {}
-        holdout_start_dates = []
-
+        slot_dfs, split_indices, holdout_start_dates = {}, {}, []
         for sid, bundle in extracted_store.items():
             if slot_key not in bundle["periods"]:
                 continue
@@ -1630,60 +2012,39 @@ def main():
             else:
                 df_s["anen_med_res"] = 0.0
                 df_s["anen_iqr_res"] = 4.0
-            df_s = add_static_pooled_cols(df_s, bundle["meta"], topo[sid]["reg_mean_elev"])
-
-            slot_hrrr[sid] = df_s
-            slot_mm145[sid] = attach_multimodel_schedule_features(df_s, sid, period, sp_idx, gfs_cache, ifs_cache, "T145")
-            slot_mm415[sid] = attach_multimodel_schedule_features(df_s, sid, period, sp_idx, gfs_cache, ifs_cache, "T415")
+            df_s = add_static_pooled_cols(df_s, bundle["meta"], topo[sid])
+            df_s = attach_multimodel_super82_features(df_s, sid, period, sp_idx, gfs_cache, ifs_cache, gefs_cache)
+            df_s = attach_causal_error_memory_features(df_s, sp_idx)
+            slot_dfs[sid] = df_s
             split_indices[sid] = sp_idx
 
-        eval_in_slot = [sid for sid in eval_ids if sid in slot_hrrr]
+        eval_in_slot = [sid for sid in eval_ids if sid in slot_dfs]
         if not eval_in_slot:
             continue
 
         global_cutoff = min(holdout_start_dates)
-
-        def fit_regional_pooled(slot_dict: dict, cols: list) -> tuple:
-            frames = [df_x[df_x["verify_date"] < global_cutoff] for df_x in slot_dict.values() if len(df_x[df_x["verify_date"] < global_cutoff]) >= 100]
-            if not frames:
-                return {s: np.zeros(len(df_x), dtype=np.float64) for s, df_x in slot_dict.items()}, {}
-            big_tr = pd.concat(frames, ignore_index=True)
-            X_tr_p, st_p = clean_and_winsorize_xy(big_tr, cols)
-            res_p = (big_tr["target"].values - big_tr["hrrr_ext_t"].values).astype(np.float64)
-            mdl = LGBMRegressor(
-                objective="mae", n_estimators=240, learning_rate=0.04,
-                num_leaves=31, max_depth=6, min_child_samples=60,
-                subsample=0.8, subsample_freq=1, colsample_bytree=0.75,
-                reg_lambda=3.0, n_jobs=args.workers, random_state=42, verbose=-1,
-            )
-            mdl.fit(X_tr_p, res_p)
-            preds_out, nb_errs = {}, {}
-            for s, df_x in slot_dict.items():
-                X_s, _ = clean_and_winsorize_xy(df_x, cols, st_p)
-                rp = mdl.predict(X_s)
-                preds_out[s] = rp
-                if s not in eval_in_slot:
-                    dt_int = df_x["verify_date"].values.astype("datetime64[D]").astype(np.int64)
-                    nb_errs[s] = (dt_int, df_x["target"].values.astype(np.float64) - (df_x["hrrr_ext_t"].values.astype(np.float64) + rp))
-            return preds_out, nb_errs
-
-        reg_hrrr, nb_err_hrrr = fit_regional_pooled(slot_hrrr, pooled_hrrr_cols)
-        reg_145, _ = fit_regional_pooled(slot_mm145, pooled_mm_cols)
-        reg_415, nb_err_mm = fit_regional_pooled(slot_mm415, pooled_mm_cols)
+        reg_i2_full, reg_i2_oof, fold_cutoffs, _ = fit_regional_pooled_with_oof(slot_dfs, ITER2_MM_COLS + STATIC_POOLED_COLS, eval_in_slot, global_cutoff, args.workers)
+        reg_s82_full, reg_s82_oof, _, _ = fit_regional_pooled_with_oof(slot_dfs, SUPER82_COLS + STATIC_POOLED_COLS, eval_in_slot, global_cutoff, args.workers)
+        reg_j4_full, reg_j4_oof, _, nb_err_j4 = fit_regional_pooled_with_oof(slot_dfs, FULL_J4_COLS + STATIC_POOLED_COLS, eval_in_slot, global_cutoff, args.workers)
 
         fit_tasks = [
-            (sid, slot_key, slot_hrrr[sid], slot_mm145[sid], slot_mm415[sid], split_indices[sid], reg_hrrr[sid], reg_145[sid], reg_415[sid])
+            (
+                sid, slot_key, slot_dfs[sid], split_indices[sid], fold_cutoffs,
+                reg_i2_full[sid], reg_i2_oof[sid],
+                reg_s82_full[sid], reg_s82_oof[sid],
+                reg_j4_full[sid], reg_j4_oof[sid],
+            )
             for sid in eval_in_slot
         ]
         slot_results = {}
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            for res in pool.map(fit_station_all_variants_worker, fit_tasks):
+            for res in pool.map(fit_station_iter3_worker, fit_tasks):
                 slot_results[res["sid"]] = res
-                imp_by_kind[kind].append(res["lgbm_mm_gain_norm"])
-                wt_by_kind[kind].append(res["oof_weights_mm"])
+                imp_by_kind[kind].append(res["lgbm_j4_gain_norm"])
+                wj1_by_kind[kind].append(res["oof_weights_j1"])
+                wj4_by_kind[kind].append(res["oof_weights_j4"])
                 dt_int = res["verify_dates"].values.astype("datetime64[D]").astype(np.int64)
-                nb_err_hrrr[res["sid"]] = (dt_int, res["y_all"] - res["pred_i1_base"])
-                nb_err_mm[res["sid"]] = (dt_int, res["y_all"] - res["pred_i4_base"])
+                nb_err_j4[res["sid"]] = (dt_int, res["y_all"] - res["pred_j4_base"])
 
         for sid, res in slot_results.items():
             sp = res["split_idx"]
@@ -1694,22 +2055,22 @@ def main():
             topo_s = topo[sid]
 
             adj_r6 = compute_causal_ewma_std(v_dates, y_all - res["pred_r5_all"])
-            adj_h5_ref, _ = compute_analog_regime_ewma(v_dates, y_all - res["pred_h4_ref"], z_reg)
-            adj_i1 = compute_dual_confidence_gated_ewma(v_dates, y_all - res["pred_i1_base"], z_reg, meta_s, topo_s, nb_err_hrrr, include_slow_drift=False)
-            adj_i2 = compute_dual_confidence_gated_ewma(v_dates, y_all - res["pred_i2_base"], z_reg, meta_s, topo_s, nb_err_mm, include_slow_drift=False)
-            adj_i3 = compute_dual_confidence_gated_ewma(v_dates, y_all - res["pred_i3_base"], z_reg, meta_s, topo_s, nb_err_mm, include_slow_drift=False)
-            adj_i4 = compute_dual_confidence_gated_ewma(v_dates, y_all - res["pred_i4_base"], z_reg, meta_s, topo_s, nb_err_mm, include_slow_drift=False)
-            adj_i5 = compute_dual_confidence_gated_ewma(v_dates, y_all - res["pred_i4_base"], z_reg, meta_s, topo_s, nb_err_mm, include_slow_drift=True)
+            adj_i3 = compute_confidence_gated_analog_ewma(v_dates, y_all - res["pred_i3_base"], z_reg, meta_s, topo_s, nb_err_j4)
+            adj_j1 = compute_confidence_gated_analog_ewma(v_dates, y_all - res["pred_j1_base"], z_reg, meta_s, topo_s, nb_err_j4)
+            adj_j2 = compute_confidence_gated_analog_ewma(v_dates, y_all - res["pred_j2_base"], z_reg, meta_s, topo_s, nb_err_j4)
+            adj_j3 = compute_confidence_gated_analog_ewma(v_dates, y_all - res["pred_j3_base"], z_reg, meta_s, topo_s, nb_err_j4)
+            adj_j4 = compute_oof_tuned_multiscale_ewma(v_dates, y_all, res["pred_j4_base"], res["pred_j4_oof_safe"], res["idx_oof"], z_reg, meta_s, topo_s, nb_err_j4)
+            adj_j5 = compute_oof_tuned_multiscale_ewma(v_dates, y_all, res["pred_j5_base"], res["pred_j5_oof_safe"], res["idx_oof"], z_reg, meta_s, topo_s, nb_err_j4)
 
             preds_te = {
                 "M0_original_ols": res["pred_m0_te"],
                 "R6_super_mos_current": (res["pred_r5_all"] + adj_r6)[sp:],
-                "H5_iter1_winner_ref": (res["pred_h4_ref"] + adj_h5_ref)[sp:],
-                "I1_hrrr_v3_oof_clean": (res["pred_i1_base"] + adj_i1)[sp:],
-                "I2_multimodel_T145": (res["pred_i2_base"] + adj_i2)[sp:],
-                "I3_multimodel_T415": (res["pred_i3_base"] + adj_i3)[sp:],
-                "I4_spread_gated_meta": (res["pred_i4_base"] + adj_i4)[sp:],
-                "I5_hyper_dual_ewma": (res["pred_i4_base"] + adj_i5)[sp:],
+                "I3_iter2_winner_ref": (res["pred_i3_base"] + adj_i3)[sp:],
+                "J1_leakfree_oof_mm": (res["pred_j1_base"] + adj_j1)[sp:],
+                "J2_super82_gefs_ifs": (res["pred_j2_base"] + adj_j2)[sp:],
+                "J3_tukey_quantile_peers": (res["pred_j3_base"] + adj_j3)[sp:],
+                "J4_causal_memory_trees": (res["pred_j4_base"] + adj_j4)[sp:],
+                "J5_regime_switched_hyper": (res["pred_j5_base"] + adj_j5)[sp:],
             }
 
             station_slots[sid][slot_key] = {
@@ -1722,39 +2083,40 @@ def main():
                 "preds_te": preds_te,
             }
 
-    print("4/4 Building Multi-Model & Schedule Comparison Report...")
-    min_report = build_kind_report(station_slots, eval_ids, all_meta, "min", imp_by_kind["min"], wt_by_kind["min"])
-    max_report = build_kind_report(station_slots, eval_ids, all_meta, "max", imp_by_kind["max"], wt_by_kind["max"])
+    print("4/4 Building Iteration 3 82-Member Super-Ensemble Verification Report...")
+    min_report = build_kind_report(station_slots, eval_ids, all_meta, "min", imp_by_kind["min"], wj1_by_kind["min"], wj4_by_kind["min"])
+    max_report = build_kind_report(station_slots, eval_ids, all_meta, "max", imp_by_kind["max"], wj1_by_kind["max"], wj4_by_kind["max"])
 
     for label, rep in (("MIN T (MORNING LOWS)", min_report), ("MAX T (AFTERNOON HIGHS)", max_report)):
         if not rep:
             continue
-        print(f"\n=== HYPER MOS ITERATION 2: {label} ({rep['stations_evaluated']} stns | Raw: {rep['raw_hrrr_pooled_mae']:.3f}°) ===")
-        print(f"{'Method':24s} | {'MAE':6s} | {'ΔvsR6':6s} | {'ΔvsH5':6s} | {'Persist':7s} | {'Change':7s} | {'Day1':6s} | {'Day2':6s} | {'RMSE':6s} | {'WinR6%':6s}")
-        print("-" * 112)
+        print(f"\n=== HYPER MOS ITERATION 3: {label} ({rep['stations_evaluated']} stns | Raw: {rep['raw_hrrr_pooled_mae']:.3f}°) ===")
+        print(f"{'Method':25s} | {'MAE':6s} | {'ΔvsR6':6s} | {'ΔvsI3':6s} | {'Persist':7s} | {'Change':7s} | {'Day1':6s} | {'Day2':6s} | {'RMSE':6s} | {'WinI3%':6s}")
+        print("-" * 114)
         for row in rep["leaderboard"]:
             d1 = f"{row['day1_mae']:5.3f}°" if row["day1_mae"] is not None else "  --  "
             d2 = f"{row['day2_mae']:5.3f}°" if row["day2_mae"] is not None else "  --  "
             print(
-                f"{row['method']:24s} | {row['mae']:5.3f}° | {row['delta_vs_R6']:+5.3f}° | {row['delta_vs_H5']:+5.3f}° | "
+                f"{row['method']:25s} | {row['mae']:5.3f}° | {row['delta_vs_R6']:+5.3f}° | {row['delta_vs_I3']:+5.3f}° | "
                 f"{row['persist_mae']:6.3f}° | {row['change_mae']:6.3f}° | {d1} | {d2} | "
-                f"{row['rmse']:5.3f}° | {row['win_rate_vs_R6_pct']:5.1f}%"
+                f"{row['rmse']:5.3f}° | {row['win_rate_vs_I3_pct']:5.1f}%"
             )
 
     out = {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "iteration": "hyper_mos_iter_2_multimodel",
+        "iteration": "hyper_mos_iter_3_super82_memory",
         "runtime_seconds": round(time.time() - t_start, 1),
         "multimodel_cache_summary": {
-            "gfs_025": {"available": gfs_cache.get("available"), "runs_cached": gfs_cache.get("runs_cached"), "vars": gfs_cache.get("vars")},
-            "ifs_ens_025": {"available": ifs_cache.get("available"), "runs_cached": ifs_cache.get("runs_cached"), "vars": ifs_cache.get("vars")},
+            "gfs_025": {"available": gfs_cache.get("available"), "runs_cached": gfs_cache.get("runs_cached")},
+            "ifs_ens_025": {"available": ifs_cache.get("available"), "runs_cached": ifs_cache.get("runs_cached")},
+            "gefs_ens_025": {"available": gefs_cache.get("available"), "runs_cached": gefs_cache.get("runs_cached")},
         },
         "min_t": min_report,
         "max_t": max_report,
     }
     with open(RESULTS_FILE, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved Hyper MOS Iteration 2 report to {RESULTS_FILE} in {out['runtime_seconds']}s.")
+    print(f"\nSaved Hyper MOS Iteration 3 report to {RESULTS_FILE} in {out['runtime_seconds']}s.")
 
 
 if __name__ == "__main__":
