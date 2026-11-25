@@ -2,8 +2,9 @@
 train_mos.py — Multi-Station HRRRv4 MOS Trainer (Original OLS + Super MOS Ridge/GBDT/EWMA)
 - Trains on EVERY available HRRRv4 day (SAMPLE_STEP_DAYS = 1) across 00Z, 06Z, 12Z, 18Z
   while preserving the chronological 75% train / 25% holdout validation split.
+- Uses incremental HRRR-Zarr caching (only downloads newly added dates).
 - Saves Original MOS equations & metadata to mos_equations.json and Super MOS
-  (50/50 Ridge + L1 GBDT on v2 physics residuals) models to super_mos_models.joblib.
+  (50/50 Ridge + L1 GBDT on v2 physics residuals) to 4 per-cycle files in super_models/.
 """
 import argparse
 import asyncio
@@ -57,7 +58,7 @@ END_DATE = (datetime.date.today() - datetime.timedelta(days=4)).strftime("%Y-%m-
 SAMPLE_STEP_DAYS = 1
 MAX_CONCURRENT_RUNS = 200
 OUTPUT_EQ_FILE = "mos_equations.json"
-SUPER_MODELS_FILE = "super_mos_models.joblib"
+SUPER_MODELS_DIR = "super_models"
 STATIONS_FILE = "stations.json"
 CACHE_DIR = "zarr_pixel_cache"
 OBS_CACHE_DIR = "obs_cache"
@@ -527,48 +528,60 @@ async def fetch_tile_var(session, compressor, url, spec, pixels_in_tile):
 
 
 async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, resolved_specs):
+    """Incrementally reuses cached HRRR-Zarr dates and only downloads missing runs."""
     os.makedirs(CACHE_DIR, exist_ok=True)
     n_runs = len(unique_runs)
     var_keys = list(resolved_specs.keys())
+    run_to_idx = {dt: i for i, dt in enumerate(unique_runs)}
     data_store = {}
-    uncached_stations = {}
+    missing_by_run = {}
+    dirty_stations = set()
 
     for stn_id, info in station_pixels.items():
         cache_path = os.path.join(CACHE_DIR, f"{stn_id}_mat_step{SAMPLE_STEP_DAYS}.pkl")
-        loaded = False
+        mats = {k: np.full((n_runs, 36), np.nan, dtype=np.float32) for k in var_keys}
+        cached_dts = set()
+
         if os.path.exists(cache_path):
             try:
                 with open(cache_path, "rb") as f:
                     bundle = pickle.load(f)
-                if isinstance(bundle, dict) and bundle.get("run_dts") == unique_runs:
-                    data_store[stn_id] = bundle
-                    loaded = True
+                if isinstance(bundle, dict) and "run_dts" in bundle and "vars" in bundle:
+                    old_dts = bundle["run_dts"]
+                    old_vars = bundle["vars"]
+                    old_idx_list, new_idx_list = [], []
+                    for oi, dt in enumerate(old_dts):
+                        ni = run_to_idx.get(dt)
+                        if ni is not None:
+                            old_idx_list.append(oi)
+                            new_idx_list.append(ni)
+                            cached_dts.add(dt)
+                    if old_idx_list:
+                        for k in var_keys:
+                            if k in old_vars:
+                                mats[k][new_idx_list] = old_vars[k][old_idx_list]
             except Exception:
-                loaded = False
-        if not loaded:
-            data_store[stn_id] = {
-                "run_dts": unique_runs,
-                "vars": {k: np.full((n_runs, 36), np.nan, dtype=np.float32) for k in var_keys},
-            }
-            uncached_stations[stn_id] = info
+                cached_dts = set()
 
-    if not uncached_stations:
-        print(f"Loaded all {len(data_store)} stations from zarr_pixel_cache.")
+        data_store[stn_id] = {"run_dts": unique_runs, "vars": mats}
+        for r_idx, r_dt in enumerate(unique_runs):
+            if r_dt not in cached_dts:
+                missing_by_run.setdefault((r_idx, r_dt), {})[stn_id] = info
+                dirty_stations.add(stn_id)
+
+    if not missing_by_run:
+        print(f"Loaded all {len(data_store)} stations from zarr_pixel_cache (0 runs to download).")
         return data_store
 
-    active_tiles = sorted({info["tile_id"] for info in uncached_stations.values()})
-    tile_to_pixels = {t: {} for t in active_tiles}
-    for stn_id, info in uncached_stations.items():
-        tile_to_pixels[info["tile_id"]][stn_id] = (info["ly"], info["lx"])
-
+    print(f"Incremental Zarr update: downloading {len(missing_by_run)} missing run(s) for {len(dirty_stations)} station(s)...")
     queue = asyncio.Queue()
-    for r_idx, r_dt in enumerate(unique_runs):
-        queue.put_nowait((r_idx, r_dt))
+    for item in missing_by_run.items():
+        queue.put_nowait(item)
 
     connector = aiohttp.TCPConnector(limit=400, ttl_dns_cache=600)
     timeout = aiohttp.ClientTimeout(total=15, sock_connect=5, sock_read=8)
     compressor = numcodecs.Blosc()
-    pbar = tqdm(total=n_runs, desc="Multi-Station HRRR-Zarr Ingestion", unit="run", smoothing=0.05)
+    pbar = tqdm(total=len(missing_by_run), desc="Incremental HRRR-Zarr Ingestion", unit="run", smoothing=0.05)
 
     def store_ts(stn_id: str, vkey: str, r_idx: int, ts: np.ndarray):
         mat = data_store[stn_id]["vars"][vkey]
@@ -579,7 +592,7 @@ async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, 
     async def worker(session):
         while True:
             try:
-                r_idx, init_dt = queue.get_nowait()
+                (r_idx, init_dt), stn_map = queue.get_nowait()
             except asyncio.QueueEmpty:
                 break
             try:
@@ -587,6 +600,10 @@ async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, 
                 h_str = f"{init_dt.hour:02d}"
                 base_zarr = f"https://hrrrzarr.s3.amazonaws.com/sfc/{d_str}/{d_str}_{h_str}z_fcst.zarr"
                 tmp_spec = resolved_specs["tmp_2m"]
+
+                tile_to_pixels = {}
+                for stn_id, info in stn_map.items():
+                    tile_to_pixels.setdefault(info["tile_id"], {})[stn_id] = (info["ly"], info["lx"])
 
                 for tile_id, pix_map in tile_to_pixels.items():
                     tmp_res = await fetch_tile_var(session, compressor, f"{base_zarr}/{tmp_spec['path']}/{tile_id}", tmp_spec, pix_map)
@@ -616,12 +633,27 @@ async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, 
     finally:
         pbar.close()
 
-    for stn_id in uncached_stations:
+    for stn_id in dirty_stations:
         cache_path = os.path.join(CACHE_DIR, f"{stn_id}_mat_step{SAMPLE_STEP_DAYS}.pkl")
         with open(cache_path, "wb") as f:
             pickle.dump(data_store[stn_id], f, protocol=pickle.HIGHEST_PROTOCOL)
 
     return data_store
+
+
+def load_existing_super_models() -> dict:
+    bundle = {}
+    if os.path.isdir(SUPER_MODELS_DIR):
+        for cyc in CYCLE_PERIODS:
+            p = os.path.join(SUPER_MODELS_DIR, f"{cyc}.joblib")
+            if os.path.exists(p):
+                try:
+                    cyc_data = joblib.load(p)
+                    for sid, period_map in cyc_data.items():
+                        bundle.setdefault(sid, {})[cyc] = period_map
+                except Exception:
+                    continue
+    return bundle
 
 
 def main():
@@ -691,12 +723,7 @@ def main():
         with open(STATIONS_FILE, "w") as f:
             json.dump(all_stations, f, indent=2)
 
-    super_models_bundle = {}
-    if os.path.exists(SUPER_MODELS_FILE) and not args.retrain_all:
-        try:
-            super_models_bundle = joblib.load(SUPER_MODELS_FILE)
-        except Exception:
-            super_models_bundle = {}
+    super_models_bundle = {} if args.retrain_all else load_existing_super_models()
 
     if os.path.exists(OUTPUT_EQ_FILE) and not args.retrain_all and super_models_bundle:
         with open(OUTPUT_EQ_FILE, "r") as f:
@@ -708,7 +735,7 @@ def main():
                 del equations_bundle["stations"][old_id]
                 super_models_bundle.pop(old_id, None)
         if not target_stations:
-            print(f"All {len(all_stations)} stations are already trained in {OUTPUT_EQ_FILE} and {SUPER_MODELS_FILE}!")
+            print(f"All {len(all_stations)} stations are already trained in {OUTPUT_EQ_FILE} and {SUPER_MODELS_DIR}/!")
             return
         print(f"Incremental mode: training {len(target_stations)} newly added station(s)...")
     else:
@@ -911,8 +938,16 @@ def main():
 
     with open(OUTPUT_EQ_FILE, "w") as f:
         json.dump(equations_bundle, f, indent=2)
-    joblib.dump(super_models_bundle, SUPER_MODELS_FILE, compress=6)
-    print(f"\nSaved {len(equations_bundle['stations'])} trained stations to {OUTPUT_EQ_FILE} and {SUPER_MODELS_FILE}!")
+
+    os.makedirs(SUPER_MODELS_DIR, exist_ok=True)
+    for cyc in CYCLE_PERIODS:
+        cyc_dict = {sid: cmap[cyc] for sid, cmap in super_models_bundle.items() if cyc in cmap}
+        out_path = os.path.join(SUPER_MODELS_DIR, f"{cyc}.joblib")
+        joblib.dump(cyc_dict, out_path, compress=9)
+        size_mb = os.path.getsize(out_path) / (1024 * 1024)
+        print(f"  Saved {out_path} ({size_mb:.1f} MB)")
+
+    print(f"\nSaved {len(equations_bundle['stations'])} trained stations to {OUTPUT_EQ_FILE} and {SUPER_MODELS_DIR}/!")
 
 
 if __name__ == "__main__":
