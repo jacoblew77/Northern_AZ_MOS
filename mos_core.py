@@ -624,3 +624,73 @@ def extract_period_features(var_arrays: dict, period: dict, init_dt: datetime.da
         "cos_doy_2": math.cos(4.0 * math.pi * doy / 365.25),
         "norm_t": norm_t,
     }
+
+PHYSICS_V2_COLS = CANDIDATE_PREDICTORS + [
+    "hrrr_min_dp2m",
+    "hrrr_t_minus_mindp",
+    "rci_clear_calm",
+    "rci_dry",
+    "snow_clear_calm",
+    "inv_proxy_700_2m",
+    "wspd10_log",
+    "hrrr_t_swing",
+    "hrrr_dpt_drop",
+    "u10_x_rci",
+    "v10_x_rci",
+    "inv_x_rci",
+]
+
+
+def _valid_k_to_f(arr, fh: int) -> float:
+    if arr is None:
+        return np.nan
+    idx = fh - 1
+    if 0 <= idx < len(arr):
+        k = float(arr[idx])
+        if 180.0 <= k <= 340.0:
+            return (k - 273.15) * 9.0 / 5.0 + 32.0
+    return np.nan
+
+
+def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
+    """Adds boundary-layer physics features for Super MOS (Ridge + L1 GBDT)."""
+    dpt_arr = var_arrays.get("dpt_2m")
+    tmp_arr = var_arrays.get("tmp_2m")
+
+    dpts = [_valid_k_to_f(dpt_arr, fh) for fh in fhrs]
+    valid_dpts = [d for d in dpts if not np.isnan(d)]
+    min_td = float(min(valid_dpts)) if valid_dpts else feats["hrrr_win_dp2m"]
+    start_td = dpts[0] if not np.isnan(dpts[0]) else feats["hrrr_win_dp2m"]
+
+    start_t = _valid_k_to_f(tmp_arr, fhrs[0])
+    t_ext = feats["hrrr_ext_t"]
+    if np.isnan(start_t):
+        start_t = feats["hrrr_win_temp"]
+
+    tcdc = np.clip(feats["hrrr_tcdc"], 0.0, 100.0)
+    wspd = max(0.0, feats["hrrr_wspd10_kt"])
+    dpd = max(0.0, feats["hrrr_win_dpd"])
+    snow_in = max(0.0, feats["hrrr_snow_in"])
+
+    rci_clear_calm = (1.0 - tcdc / 100.0) * math.exp(-wspd / 5.0)
+    rci_dry = rci_clear_calm * dpd
+    snow_flag = 1.0 if snow_in >= 0.2 else 0.0
+    snow_clear_calm = snow_flag * rci_clear_calm
+
+    tmp_700_f = feats["hrrr_tmp_700"] * 9.0 / 5.0 + 32.0
+    inv_proxy = tmp_700_f - t_ext
+
+    feats["hrrr_min_dp2m"] = min_td
+    feats["hrrr_t_minus_mindp"] = t_ext - min_td
+    feats["rci_clear_calm"] = rci_clear_calm
+    feats["rci_dry"] = rci_dry
+    feats["snow_clear_calm"] = snow_clear_calm
+    feats["inv_proxy_700_2m"] = inv_proxy
+    feats["wspd10_log"] = math.log1p(wspd)
+    feats["hrrr_t_swing"] = t_ext - start_t
+    feats["hrrr_dpt_drop"] = start_td - min_td
+    feats["u10_x_rci"] = feats["hrrr_u10_kt"] * rci_clear_calm
+    feats["v10_x_rci"] = feats["hrrr_v10_kt"] * rci_clear_calm
+    feats["inv_x_rci"] = inv_proxy * rci_clear_calm
+    return feats
+
