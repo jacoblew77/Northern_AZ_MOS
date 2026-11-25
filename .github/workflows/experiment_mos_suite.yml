@@ -1,12 +1,12 @@
-name: Experiment - 7-Method Min-T MOS Benchmark
+name: Experiment - Min/Max MOS Benchmark
 
 on:
   workflow_dispatch:
     inputs:
       all_stations:
-        description: 'Run on ALL 180 cached stations (false = run on 12 key moisture & control stations)'
+        description: 'Run on ALL 180 cached stations'
         required: true
-        default: false
+        default: true
         type: boolean
 
 jobs:
@@ -40,11 +40,11 @@ jobs:
       - name: Install packages
         run: pip install -q aiohttp fsspec numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
 
-      - name: Run 7-Method Min-T MOS Benchmark
+      - name: Run Round 3 Full-Network Benchmark (Min T + Max T)
         run: |
-          ARGS=""
+          ARGS="--workers 4"
           if [ "${{ github.event.inputs.all_stations }}" = "true" ]; then
-            ARGS="--all-stations"
+            ARGS="$ARGS --all-stations"
           fi
           python -u experiment_mos_suite.py $ARGS
 
