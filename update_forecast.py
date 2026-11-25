@@ -3,6 +3,7 @@ update_forecast.py — Operational 6-Hourly HRRR MOS Runner (Original OLS + Supe
 - Fetches latest 48-hr synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 - Computes both Original MOS (OLS) and Super MOS (50/50 Ridge + L1 GBDT on v2 physics
   residuals + confidence-shrunk causal EWMA bias from docs/verification_history.json).
+- Loads per-cycle Super MOS models from super_models/{00Z,06Z,12Z,18Z}.joblib.
 - Writes:
   * docs/all_forecasts.json    — Full set of trained stations with `models` dict for tabs.
   * docs/latest_forecasts.json — Strictly the curated Original MOS list in control_stations.json
@@ -40,7 +41,7 @@ warnings.filterwarnings("ignore")
 logging.getLogger("urllib3.connectionpool").setLevel(logging.ERROR)
 
 EQ_FILE = "mos_equations.json"
-SUPER_MODELS_FILE = "super_mos_models.joblib"
+SUPER_MODELS_DIR = "super_models"
 CONTROL_FILE = "control_stations.json"
 ALL_OUT_JSON = "docs/all_forecasts.json"
 OUT_JSON = "docs/latest_forecasts.json"
@@ -518,9 +519,14 @@ def main():
         eq_bundle = json.load(f)
 
     super_models = {}
-    if os.path.exists(SUPER_MODELS_FILE):
-        super_models = joblib.load(SUPER_MODELS_FILE)
-        print(f"Loaded Super MOS models for {len(super_models)} stations from {SUPER_MODELS_FILE}.")
+    if os.path.isdir(SUPER_MODELS_DIR):
+        for cyc in ALL_CYCLES:
+            p = os.path.join(SUPER_MODELS_DIR, f"{cyc}.joblib")
+            if os.path.exists(p):
+                cyc_data = joblib.load(p)
+                for sid, period_map in cyc_data.items():
+                    super_models.setdefault(sid, {})[cyc] = period_map
+        print(f"Loaded Super MOS models for {len(super_models)} stations from {SUPER_MODELS_DIR}/.")
 
     stations = {
         sid: s for sid, s in eq_bundle["stations"].items()
