@@ -40,12 +40,13 @@ jobs:
           restore-keys: |
             obs-raw-diurnal-cache-
 
-      - name: Cache Hyper MOS multi-model & extracted HRRR matrices
+      - name: Cache Hyper MOS multi-model & extracted HRRR matrices (restores v2 + saves GEFS in v3)
         uses: actions/cache@v4
         with:
           path: multimodel_cache
-          key: hyper-mos-multimodel-cache-v2
+          key: hyper-mos-multimodel-cache-v3
           restore-keys: |
+            hyper-mos-multimodel-cache-v3
             hyper-mos-multimodel-cache-v2
             hyper-mos-multimodel-cache-
 
@@ -53,7 +54,7 @@ jobs:
         run: |
           pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost lightgbm numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
 
-      - name: Run Hyper MOS Iteration 2 Multi-Model Benchmark
+      - name: Run Hyper MOS Iteration 3 Super-Ensemble Benchmark
         env:
           OMP_NUM_THREADS: '1'
           MKL_NUM_THREADS: '1'
