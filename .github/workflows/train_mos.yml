@@ -91,6 +91,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add stations.json mos_equations.json super_mos_models.joblib
+          git add stations.json mos_equations.json super_models/
           git diff --quiet && git diff --staged --quiet || git commit -m "Update Northern AZ Original & Super MOS models"
           git push
