@@ -1,10 +1,9 @@
 """
-train_mos.py — Multi-Station HRRRv4 MOS Trainer (Synoptic Data API + Un-Estimated IEM COOP)
+train_mos.py — Multi-Station HRRRv4 MOS Trainer (Original OLS + Super MOS Ridge/GBDT/EWMA)
 - Trains on EVERY available HRRRv4 day (SAMPLE_STEP_DAYS = 1) across 00Z, 06Z, 12Z, 18Z
   while preserving the chronological 75% train / 25% holdout validation split.
-- Uses strictly observed NWS COOP daily reports (raw AZ_COOP + un-estimated AZCLIMATE
-  fallback for WFO/SHEF-reported COOP sites like Bellemont WFO AZ0678), and removes
-  non-physical aggregates (AZ0000, AZC002).
+- Saves Original MOS equations & metadata to mos_equations.json and Super MOS
+  (50/50 Ridge + L1 GBDT on v2 physics residuals) models to super_mos_models.joblib.
 """
 import argparse
 import asyncio
@@ -19,10 +18,15 @@ import warnings
 
 import aiohttp
 import fsspec
+import joblib
 import numcodecs
 import numpy as np
 import pandas as pd
 import requests
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import RidgeCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from tqdm.auto import tqdm
 import zarr
 
@@ -31,6 +35,8 @@ from mos_core import (
     CYCLE_PERIODS,
     IEM_AZCLIMATE_GEOJSON,
     NETWORK_PRIORITY,
+    PHYSICS_V2_COLS,
+    add_physics_features,
     create_sync_session,
     extract_period_features,
     fetch_az_coop_catalog,
@@ -48,9 +54,10 @@ logging.getLogger("urllib3.connectionpool").setLevel(logging.ERROR)
 
 START_DATE = "2020-12-03"
 END_DATE = (datetime.date.today() - datetime.timedelta(days=4)).strftime("%Y-%m-%d")
-SAMPLE_STEP_DAYS = 1  # Daily sampling across full HRRRv4 archive (~3x more data)
+SAMPLE_STEP_DAYS = 1
 MAX_CONCURRENT_RUNS = 200
 OUTPUT_EQ_FILE = "mos_equations.json"
+SUPER_MODELS_FILE = "super_mos_models.joblib"
 STATIONS_FILE = "stations.json"
 CACHE_DIR = "zarr_pixel_cache"
 OBS_CACHE_DIR = "obs_cache"
@@ -143,11 +150,6 @@ def format_station_name(raw_name: str, network: str) -> str:
 
 
 def sanitize_stations_dict(raw_stations: dict, session: requests.Session) -> dict:
-    """
-    Removes non-physical COOP aggregates (AZ0000, AZC002) and duplicate airport COOPs,
-    links physical AZ#### COOP sites to their AZ_COOP ID when available (or keeps iem_id
-    for un-estimated AZCLIMATE fallback such as Bellemont WFO AZ0678), and fixes elevations.
-    """
     coop_catalog = fetch_az_coop_catalog(session)
     cleaned = {}
     for sid, meta in raw_stations.items():
@@ -476,6 +478,30 @@ def forward_screening_regression(df: pd.DataFrame, target_col: str, candidate_co
     return selected, weights
 
 
+def compute_causal_ewma_holdout(
+    dates: pd.Series,
+    errors: np.ndarray,
+    lag_days: int = 2,
+    halflife_days: float = 7.0,
+    damp: float = 0.5,
+    prior_k: float = 2.0,
+) -> np.ndarray:
+    """Strictly causal confidence-shrunk EWMA of past errors (obs - pred) for Super MOS holdout MAE."""
+    n = len(dates)
+    adj = np.zeros(n, dtype=np.float64)
+    dt_arr = dates.values.astype("datetime64[D]").astype(np.int64)
+    decay = math.log(2.0) / halflife_days
+    for i in range(n):
+        cutoff = dt_arr[i] - lag_days
+        mask = (dt_arr <= cutoff) & (dt_arr >= cutoff - 21)
+        if np.any(mask):
+            age = (cutoff - dt_arr[mask]).astype(np.float64)
+            w = np.exp(-decay * age)
+            ewma = float(np.sum(w * errors[mask]) / (np.sum(w) + prior_k))
+            adj[i] = damp * np.clip(ewma, -5.0, 5.0)
+    return adj
+
+
 async def fetch_tile_var(session, compressor, url, spec, pixels_in_tile):
     dtype = spec["dtype"]
     ny, nx = spec["chunks"][-2], spec["chunks"][-1]
@@ -501,10 +527,6 @@ async def fetch_tile_var(session, compressor, url, spec, pixels_in_tile):
 
 
 async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, resolved_specs):
-    """
-    Stores per-station HRRR Zarr series as compact (N_runs, 36) float32 matrices
-    to minimize RAM and cache serialization time across the full daily archive.
-    """
     os.makedirs(CACHE_DIR, exist_ok=True)
     n_runs = len(unique_runs)
     var_keys = list(resolved_specs.keys())
@@ -521,7 +543,6 @@ async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, 
                 if isinstance(bundle, dict) and bundle.get("run_dts") == unique_runs:
                     data_store[stn_id] = bundle
                     loaded = True
-                    print(f"  -> Loaded cached Zarr matrix for {stn_id} ({n_runs} runs).")
             except Exception:
                 loaded = False
         if not loaded:
@@ -532,6 +553,7 @@ async def download_all_stations_zarr(unique_runs, station_pixels, unique_tiles, 
             uncached_stations[stn_id] = info
 
     if not uncached_stations:
+        print(f"Loaded all {len(data_store)} stations from zarr_pixel_cache.")
         return data_store
 
     active_tiles = sorted({info["tile_id"] for info in uncached_stations.values()})
@@ -662,31 +684,38 @@ def main():
             else:
                 pruned_ids.append((sid, meta.get("name", sid), valid_days))
         if pruned_ids:
-            print(f"Pruned {len(pruned_ids)} short-record/ended station(s) (< {args.min_valid_days} un-estimated valid days):")
+            print(f"Pruned {len(pruned_ids)} short-record/ended station(s):")
             for sid, name, cnt in pruned_ids:
                 print(f"  [-] Removed {sid} — {name} ({cnt} valid days)")
         all_stations = kept_stations
         with open(STATIONS_FILE, "w") as f:
             json.dump(all_stations, f, indent=2)
 
-    if os.path.exists(OUTPUT_EQ_FILE) and not args.retrain_all:
+    super_models_bundle = {}
+    if os.path.exists(SUPER_MODELS_FILE) and not args.retrain_all:
+        try:
+            super_models_bundle = joblib.load(SUPER_MODELS_FILE)
+        except Exception:
+            super_models_bundle = {}
+
+    if os.path.exists(OUTPUT_EQ_FILE) and not args.retrain_all and super_models_bundle:
         with open(OUTPUT_EQ_FILE, "r") as f:
             equations_bundle = json.load(f)
-        existing_ids = set(equations_bundle.get("stations", {}).keys())
+        existing_ids = set(equations_bundle.get("stations", {}).keys()) & set(super_models_bundle.keys())
         target_stations = {k: v for k, v in all_stations.items() if k not in existing_ids}
-        for old_id in list(existing_ids):
+        for old_id in list(equations_bundle.get("stations", {}).keys()):
             if old_id not in all_stations:
                 del equations_bundle["stations"][old_id]
+                super_models_bundle.pop(old_id, None)
         if not target_stations:
-            print(f"All {len(all_stations)} stations in {STATIONS_FILE} are already trained in {OUTPUT_EQ_FILE}!")
-            with open(OUTPUT_EQ_FILE, "w") as f:
-                json.dump(equations_bundle, f, indent=2)
+            print(f"All {len(all_stations)} stations are already trained in {OUTPUT_EQ_FILE} and {SUPER_MODELS_FILE}!")
             return
         print(f"Incremental mode: training {len(target_stations)} newly added station(s)...")
     else:
         equations_bundle = {"stations": {}}
+        super_models_bundle = {}
         target_stations = all_stations
-        print(f"Full daily training mode (step={SAMPLE_STEP_DAYS}d): training {len(target_stations)} stations...")
+        print(f"Full daily training mode (step={SAMPLE_STEP_DAYS}d): training Original + Super MOS for {len(target_stations)} stations...")
 
     obs_by_stn = {}
     valid_targets = {}
@@ -745,11 +774,9 @@ def main():
                 continue
 
         if obs_df is None or obs_df.empty or not isinstance(obs_df.index, pd.DatetimeIndex):
-            print(f"  [!] Skipping {sid}: no valid un-estimated COOP records returned.")
             continue
         obs_df = obs_df[obs_df.index <= pd.Timestamp(END_DATE)]
         if len(obs_df) < 200:
-            print(f"  [!] Skipping {sid}: only {len(obs_df)} valid un-estimated COOP days available.")
             continue
 
         w_min, w_max = fit_harmonic_climatology(obs_df)
@@ -780,16 +807,20 @@ def main():
     equations_bundle["training_window"] = f"{START_DATE} to {END_DATE}"
     equations_bundle["sample_step_days"] = SAMPLE_STEP_DAYS
 
-    for stn_id, meta in valid_targets.items():
+    pbar = tqdm(valid_targets.items(), total=len(valid_targets), desc="Training Original + Super MOS", unit="stn")
+    for stn_id, meta in pbar:
+        pbar.set_postfix_str(stn_id)
         obs_df = obs_by_stn[stn_id]
         stn_bundle = data_store[stn_id]
         run_dts = stn_bundle["run_dts"]
         var_mats = stn_bundle["vars"]
         equations_bundle["stations"][stn_id] = {"meta": meta, "cycles": {}}
+        super_models_bundle[stn_id] = {}
 
         for cyc, periods in CYCLE_PERIODS.items():
             cyc_hr = int(cyc.replace("Z", ""))
             equations_bundle["stations"][stn_id]["cycles"][cyc] = {}
+            super_models_bundle[stn_id][cyc] = {}
 
             for period in periods:
                 obs_col = "obs_min" if period["kind"] == "min" else "obs_max"
@@ -808,18 +839,60 @@ def main():
                     feats = extract_period_features(var_arrays, period, init_dt, meta)
                     if not feats:
                         continue
+                    feats = add_physics_features(feats, var_arrays, period["fhrs"])
                     feats["target"] = float(target_val)
                     feats["verify_date"] = v_date
                     rows.append(feats)
 
-                df_p = pd.DataFrame(rows).sort_values("verify_date")
+                df_p = pd.DataFrame(rows).sort_values("verify_date").reset_index(drop=True)
                 split_idx = int(len(df_p) * 0.75)
                 tr_df, te_df = df_p.iloc[:split_idx], df_p.iloc[split_idx:]
 
+                # 1. Original MOS (Forward-Screening OLS)
                 sel_vars, wts = forward_screening_regression(tr_df, "target", CANDIDATE_PREDICTORS)
                 te_pred = np.column_stack([np.ones(len(te_df)), te_df[sel_vars].values]) @ wts
                 mos_mae = float(np.mean(np.abs(te_pred - te_df["target"].values)))
                 raw_mae = float(np.mean(np.abs(te_df["hrrr_ext_t"].values - te_df["target"].values)))
+
+                # 2. Super MOS (50/50 Ridge + L1 GBDT on v2 physics residuals + Causal EWMA)
+                X_tr, X_te = tr_df[PHYSICS_V2_COLS].values, te_df[PHYSICS_V2_COLS].values
+                y_tr, y_te = tr_df["target"].values, te_df["target"].values
+                raw_tr, raw_te = tr_df["hrrr_ext_t"].values, te_df["hrrr_ext_t"].values
+                res_tr = y_tr - raw_tr
+
+                ridge = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
+                ridge.fit(X_tr, res_tr)
+                p_ridge_tr = raw_tr + ridge.predict(X_tr)
+                p_ridge_te = raw_te + ridge.predict(X_te)
+
+                gbdt = HistGradientBoostingRegressor(
+                    loss="absolute_error",
+                    learning_rate=0.04,
+                    max_iter=160,
+                    max_depth=4,
+                    max_leaf_nodes=15,
+                    min_samples_leaf=25,
+                    l2_regularization=2.0,
+                    random_state=42,
+                )
+                gbdt.fit(X_tr, res_tr)
+                p_gbdt_tr = raw_tr + gbdt.predict(X_tr)
+                p_gbdt_te = raw_te + gbdt.predict(X_te)
+
+                p_r5_tr = 0.5 * p_ridge_tr + 0.5 * p_gbdt_tr
+                p_r5_te = 0.5 * p_ridge_te + 0.5 * p_gbdt_te
+                all_errs = np.concatenate([y_tr - p_r5_tr, y_te - p_r5_te])
+                ewma_adj = compute_causal_ewma_holdout(df_p["verify_date"], all_errs)[split_idx:]
+                p_r6_te = p_r5_te + ewma_adj
+
+                super_r5_mae = float(np.mean(np.abs(p_r5_te - y_te)))
+                super_r6_mae = float(np.mean(np.abs(p_r6_te - y_te)))
+                ridge_alpha = float(ridge.named_steps["ridgecv"].alpha_)
+
+                super_models_bundle[stn_id][cyc][period["key"]] = {
+                    "ridge": ridge,
+                    "gbdt": gbdt,
+                }
 
                 equations_bundle["stations"][stn_id]["cycles"][cyc][period["key"]] = {
                     "kind": period["kind"],
@@ -830,14 +903,16 @@ def main():
                     "weights": [round(float(w), 6) for w in wts[1:]],
                     "holdout_raw_mae": round(raw_mae, 2),
                     "holdout_mos_mae": round(mos_mae, 2),
+                    "super_holdout_r5_mae": round(super_r5_mae, 2),
+                    "super_holdout_mae": round(super_r6_mae, 2),
+                    "super_ridge_alpha": round(ridge_alpha, 2),
                     "sample_size": len(df_p),
                 }
-                flag = " [RAW FALLBACK]" if mos_mae > raw_mae else ""
-                print(f"[{stn_id} | {cyc} | {period['key']}] Raw MAE: {raw_mae:.2f}°F -> MOS MAE: {mos_mae:.2f}°F (n={len(df_p)}){flag}")
 
     with open(OUTPUT_EQ_FILE, "w") as f:
         json.dump(equations_bundle, f, indent=2)
-    print(f"\nSaved {len(equations_bundle['stations'])} trained stations to {OUTPUT_EQ_FILE}!")
+    joblib.dump(super_models_bundle, SUPER_MODELS_FILE, compress=6)
+    print(f"\nSaved {len(equations_bundle['stations'])} trained stations to {OUTPUT_EQ_FILE} and {SUPER_MODELS_FILE}!")
 
 
 if __name__ == "__main__":
