@@ -1,8 +1,8 @@
 """
-experiment_mos_suite.py — Round 2 Min-T MOS Benchmark Suite (Zero API Calls)
-Tests expanded nocturnal boundary-layer physics, regularized 2-season Ridge,
-Ridge + L1-GBDT ensembling, and strictly causal EWMA bias correction on the
-exact same 75% Chronological Train / 25% Blind Holdout split.
+experiment_mos_suite.py — Round 3 Full-Network Benchmark (Min T + Max T, All 180 Stations)
+Evaluates the 5 Round 2 finalists against the current OLS baseline on the exact same
+75% Chronological Train / 25% Blind Holdout split using cached HRRR-Zarr matrices
+(zarr_pixel_cache/) and raw observations (obs_cache/) with zero API calls.
 """
 import argparse
 import datetime
@@ -11,6 +11,7 @@ import math
 import os
 import pickle
 import warnings
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 import pandas as pd
@@ -28,22 +29,7 @@ warnings.filterwarnings("ignore")
 EQ_FILE = "mos_equations.json"
 RESULTS_FILE = "mos_experiment_results.json"
 
-DEFAULT_TEST_STATIONS = [
-    "KFLG",    # Flagstaff Pulliam Airport
-    "AZ0678",  # Bellemont WFO
-    "KRQE",    # Window Rock Airport
-    "KGCN",    # Grand Canyon Nat'l Park Arpt
-    "KPRC",    # Prescott Regional Airport
-    "QPVA3",   # Pleasant Valley RAWS
-    "FRVA3",   # Fort Valley SNOTEL
-    "AZT05",   # I-40 @ Riordan Overpass RWIS
-    "AZ6323",  # Payson COOP
-    "AV601",   # Bellemont CWOP
-    "KPAN",    # Control: Payson Airport
-    "AZ82",    # Control: Mogollon ASOS
-]
-
-PHYSICS_V1_COLS = [
+PHYSICS_V2_COLS = CANDIDATE_PREDICTORS + [
     "hrrr_min_dp2m",
     "hrrr_t_minus_mindp",
     "rci_clear_calm",
@@ -51,24 +37,16 @@ PHYSICS_V1_COLS = [
     "snow_clear_calm",
     "inv_proxy_700_2m",
     "wspd10_log",
-]
-
-PHYSICS_V2_EXTRA = [
-    "hrrr_t_drop",
+    "hrrr_t_swing",
     "hrrr_dpt_drop",
     "u10_x_rci",
     "v10_x_rci",
     "inv_x_rci",
 ]
 
-V1_COLS = CANDIDATE_PREDICTORS + PHYSICS_V1_COLS
-V2_COLS = V1_COLS + PHYSICS_V2_EXTRA
-
 METHOD_NAMES = [
     "M0_baseline_ols",
-    "M2_physics_ridge",
     "R1_ridge_v2_physics",
-    "R2_ridge_seasonal",
     "R3_ridge_causal_ewma",
     "R4_gbdt_v2_l1",
     "R5_blend_ridge_gbdt",
@@ -111,7 +89,7 @@ def _valid_k_to_f(arr, fh: int) -> float:
 
 
 def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
-    """Adds Round 1 + Round 2 nocturnal boundary-layer & cold-air-pooling predictors."""
+    """Adds boundary-layer physics features applicable to both Min T and Max T."""
     dpt_arr = var_arrays.get("dpt_2m")
     tmp_arr = var_arrays.get("tmp_2m")
 
@@ -138,7 +116,6 @@ def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
     tmp_700_f = feats["hrrr_tmp_700"] * 9.0 / 5.0 + 32.0
     inv_proxy = tmp_700_f - t_ext
 
-    # Round 1 physics
     feats["hrrr_min_dp2m"] = min_td
     feats["hrrr_t_minus_mindp"] = t_ext - min_td
     feats["rci_clear_calm"] = rci_clear_calm
@@ -146,9 +123,7 @@ def add_physics_features(feats: dict, var_arrays: dict, fhrs: list) -> dict:
     feats["snow_clear_calm"] = snow_clear_calm
     feats["inv_proxy_700_2m"] = inv_proxy
     feats["wspd10_log"] = math.log1p(wspd)
-
-    # Round 2 physics: nocturnal cooling/drying trends & directional drainage interactions
-    feats["hrrr_t_drop"] = max(0.0, start_t - t_ext)
+    feats["hrrr_t_swing"] = t_ext - start_t
     feats["hrrr_dpt_drop"] = start_td - min_td
     feats["u10_x_rci"] = feats["hrrr_u10_kt"] * rci_clear_calm
     feats["v10_x_rci"] = feats["hrrr_v10_kt"] * rci_clear_calm
@@ -196,7 +171,6 @@ def evaluate_period(df_p: pd.DataFrame) -> dict:
     raw_te = te_df["hrrr_ext_t"].values
     res_tr = y_tr - raw_tr
 
-    is_cool_tr = tr_df["verify_date"].dt.month.isin([10, 11, 12, 1, 2, 3]).values
     is_cool_te = te_df["verify_date"].dt.month.isin([10, 11, 12, 1, 2, 3]).values
     all_dates = pd.concat([tr_df["verify_date"], te_df["verify_date"]], ignore_index=True)
 
@@ -206,34 +180,13 @@ def evaluate_period(df_p: pd.DataFrame) -> dict:
     sel0, wts0 = forward_screening_regression(tr_df, "target", CANDIDATE_PREDICTORS)
     preds["M0_baseline_ols"] = predict_ols_df(te_df, sel0, wts0)
 
-    # M2: Round 1 anchor — RidgeCV on residuals with v1 physics
-    X_tr_v1, X_te_v1 = tr_df[V1_COLS].values, te_df[V1_COLS].values
-    ridge_v1 = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
-    ridge_v1.fit(X_tr_v1, res_tr)
-    preds["M2_physics_ridge"] = raw_te + ridge_v1.predict(X_te_v1)
-
     # R1: RidgeCV on residuals with v2 physics
-    X_tr_v2, X_te_v2 = tr_df[V2_COLS].values, te_df[V2_COLS].values
+    X_tr_v2, X_te_v2 = tr_df[PHYSICS_V2_COLS].values, te_df[PHYSICS_V2_COLS].values
     ridge_v2 = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
     ridge_v2.fit(X_tr_v2, res_tr)
     pred_r1_tr = raw_tr + ridge_v2.predict(X_tr_v2)
     pred_r1_te = raw_te + ridge_v2.predict(X_te_v2)
     preds["R1_ridge_v2_physics"] = pred_r1_te
-
-    # R2: 2-Season (Cool/Warm) RidgeCV with v2 physics
-    pred_r2_te = np.empty(len(te_df), dtype=np.float64)
-    for season_flag in (True, False):
-        tr_mask = (is_cool_tr == season_flag)
-        te_mask = (is_cool_te == season_flag)
-        if not np.any(te_mask):
-            continue
-        if np.sum(tr_mask) >= 100:
-            rm = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 25)))
-            rm.fit(X_tr_v2[tr_mask], res_tr[tr_mask])
-            pred_r2_te[te_mask] = raw_te[te_mask] + rm.predict(X_te_v2[te_mask])
-        else:
-            pred_r2_te[te_mask] = pred_r1_te[te_mask]
-    preds["R2_ridge_seasonal"] = pred_r2_te
 
     # R3: R1 Ridge v2 + strictly causal EWMA bias correction
     errs_r1 = np.concatenate([y_tr - pred_r1_tr, y_te - pred_r1_te])
@@ -274,51 +227,30 @@ def evaluate_period(df_p: pd.DataFrame) -> dict:
     }
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--all-stations", action="store_true", help="Run on all cached stations.")
-    parser.add_argument("--stations", default="", help="Comma-separated station IDs to test.")
-    args = parser.parse_args()
+def benchmark_single_station(task: tuple):
+    sid, meta = task
+    obs_df = load_obs_pkl(sid)
+    zarr_bundle = load_zarr_matrix_pkl(sid)
+    if obs_df.empty or not zarr_bundle:
+        return None
 
-    with open(EQ_FILE, "r") as f:
-        eq_bundle = json.load(f)
+    run_dts = zarr_bundle["run_dts"]
+    var_mats = zarr_bundle["vars"]
 
-    all_eq_stations = eq_bundle.get("stations", {})
-    if args.all_stations:
-        target_ids = sorted(all_eq_stations.keys())
-    elif args.stations.strip():
-        target_ids = [s.strip().upper() for s in args.stations.split(",") if s.strip()]
-    else:
-        target_ids = [s for s in DEFAULT_TEST_STATIONS if s in all_eq_stations]
+    out = {"id": sid, "name": meta["name"], "network": meta["network"], "kinds": {}}
 
-    print(f"Running Round 2 Min-T MOS Benchmark across {len(target_ids)} station(s)...")
-    print("Split: 75% Chronological Train / 25% Blind Holdout\n")
-
-    global_obs, global_raw, global_cool = [], [], []
-    global_preds = {m: [] for m in METHOD_NAMES}
-    station_reports = []
-
-    pbar = tqdm(target_ids, desc="Benchmarking Stations", unit="stn")
-    for sid in pbar:
-        if sid not in all_eq_stations:
-            continue
-        pbar.set_postfix_str(sid)
-        obs_df = load_obs_pkl(sid)
-        zarr_bundle = load_zarr_matrix_pkl(sid)
-        if obs_df.empty or not zarr_bundle:
+    for kind in ("min", "max"):
+        obs_col = "obs_min" if kind == "min" else "obs_max"
+        if obs_col not in obs_df.columns:
             continue
 
-        meta = all_eq_stations[sid]["meta"]
-        run_dts = zarr_bundle["run_dts"]
-        var_mats = zarr_bundle["vars"]
-
-        stn_obs, stn_raw, stn_cool = [], [], []
-        stn_preds = {m: [] for m in METHOD_NAMES}
+        k_obs, k_raw, k_cool = [], [], []
+        k_preds = {m: [] for m in METHOD_NAMES}
 
         for cyc, periods in CYCLE_PERIODS.items():
             cyc_hr = int(cyc.replace("Z", ""))
             for period in periods:
-                if period["kind"] != "min":
+                if period["kind"] != kind:
                     continue
                 rows = []
                 for r_idx, init_dt in enumerate(run_dts):
@@ -327,7 +259,7 @@ def main():
                     v_date = pd.Timestamp(get_verify_date_mst(init_dt, period["fhrs"]))
                     if v_date not in obs_df.index:
                         continue
-                    target_val = obs_df.loc[v_date, "obs_min"]
+                    target_val = obs_df.loc[v_date, obs_col]
                     if pd.isna(target_val):
                         continue
 
@@ -344,100 +276,180 @@ def main():
                     continue
 
                 res = evaluate_period(pd.DataFrame(rows))
-                stn_obs.append(res["obs"])
-                stn_raw.append(res["raw"])
-                stn_cool.append(res["is_cool"])
+                k_obs.append(res["obs"])
+                k_raw.append(res["raw"])
+                k_cool.append(res["is_cool"])
                 for m in METHOD_NAMES:
-                    stn_preds[m].append(res["preds"][m])
+                    k_preds[m].append(res["preds"][m])
 
-        if not stn_obs:
+        if not k_obs:
             continue
 
-        y = np.concatenate(stn_obs)
-        raw = np.concatenate(stn_raw)
-        cool = np.concatenate(stn_cool)
+        y = np.concatenate(k_obs)
+        raw = np.concatenate(k_raw)
+        cool = np.concatenate(k_cool)
 
-        global_obs.append(y)
-        global_raw.append(raw)
-        global_cool.append(cool)
-
-        m_metrics = {}
+        m_summary = {}
+        err_arrays = {}
         for m in METHOD_NAMES:
-            p = np.concatenate(stn_preds[m])
-            global_preds[m].append(p)
+            p = np.concatenate(k_preds[m])
             err = p - y
-            m_metrics[m] = {
+            err_arrays[m] = err
+            m_summary[m] = {
                 "mae": round(float(np.mean(np.abs(err))), 3),
                 "rmse": round(float(np.sqrt(np.mean(err ** 2))), 3),
                 "cool_mae": round(float(np.mean(np.abs(err[cool]))), 3) if np.any(cool) else None,
                 "warm_mae": round(float(np.mean(np.abs(err[~cool]))), 3) if np.any(~cool) else None,
-                "worst_cold": round(float(np.min(err)), 1),
             }
 
-        base_mae = m_metrics["M0_baseline_ols"]["mae"]
-        best_m = min(METHOD_NAMES, key=lambda k: m_metrics[k]["mae"])
-        best_mae = m_metrics[best_m]["mae"]
-
-        station_reports.append({
-            "id": sid,
-            "name": meta["name"],
-            "network": meta["network"],
-            "n_holdout": len(y),
+        out["kinds"][kind] = {
+            "n": len(y),
             "raw_mae": round(float(np.mean(np.abs(raw - y))), 3),
-            "best_method": best_m,
-            "best_delta_vs_M0": round(best_mae - base_mae, 3),
-            "methods": m_metrics,
-        })
+            "methods": m_summary,
+            "raw_err": raw - y,
+            "cool_mask": cool,
+            "err_arrays": err_arrays,
+        }
 
-    g_y = np.concatenate(global_obs)
-    g_raw = np.concatenate(global_raw)
-    g_cool = np.concatenate(global_cool)
-    g_base_mae = float(np.mean(np.abs(np.concatenate(global_preds["M0_baseline_ols"]) - g_y)))
+    return out if out["kinds"] else None
+
+
+def build_kind_report(results: list, kind: str) -> dict:
+    valid = [r for r in results if kind in r["kinds"]]
+    if not valid:
+        return {}
+
+    g_raw_err = np.concatenate([r["kinds"][kind]["raw_err"] for r in valid])
+    g_cool = np.concatenate([r["kinds"][kind]["cool_mask"] for r in valid])
+    g_m0_err = np.concatenate([r["kinds"][kind]["err_arrays"]["M0_baseline_ols"] for r in valid])
+    g_m0_mae = float(np.mean(np.abs(g_m0_err)))
 
     leaderboard = []
     for m in METHOD_NAMES:
-        gp = np.concatenate(global_preds[m])
-        err = gp - g_y
-        mae = float(np.mean(np.abs(err)))
+        g_err = np.concatenate([r["kinds"][kind]["err_arrays"][m] for r in valid])
+        mae = float(np.mean(np.abs(g_err)))
+        wins = sum(
+            1 for r in valid
+            if r["kinds"][kind]["methods"][m]["mae"] < r["kinds"][kind]["methods"]["M0_baseline_ols"]["mae"]
+        )
         leaderboard.append({
             "method": m,
             "mae": round(mae, 3),
-            "delta_vs_M0": round(mae - g_base_mae, 3),
-            "rmse": round(float(np.sqrt(np.mean(err ** 2))), 3),
-            "cool_mae": round(float(np.mean(np.abs(err[g_cool]))), 3),
-            "warm_mae": round(float(np.mean(np.abs(err[~g_cool]))), 3),
-            "p95_abs_err": round(float(np.percentile(np.abs(err), 95)), 2),
+            "delta_vs_M0": round(mae - g_m0_mae, 3),
+            "rmse": round(float(np.sqrt(np.mean(g_err ** 2))), 3),
+            "cool_mae": round(float(np.mean(np.abs(g_err[g_cool]))), 3),
+            "warm_mae": round(float(np.mean(np.abs(g_err[~g_cool]))), 3),
+            "p95_abs_err": round(float(np.percentile(np.abs(g_err), 95)), 2),
+            "win_rate_pct": round(100.0 * wins / len(valid), 1),
         })
     leaderboard.sort(key=lambda x: x["mae"])
 
-    print("\n=== ROUND 2 LEADERBOARD (Pooled Across All Tested Stations) ===")
-    print(f"{'Method':24s} | {'MAE':7s} | {'ΔvsM0':7s} | {'RMSE':7s} | {'Cool MAE':8s} | {'Warm MAE':8s} | {'P95 Err':7s}")
-    print("-" * 82)
-    for row in leaderboard:
-        print(
-            f"{row['method']:24s} | {row['mae']:6.3f}° | {row['delta_vs_M0']:+6.3f}° | "
-            f"{row['rmse']:6.3f}° | {row['cool_mae']:7.3f}° | {row['warm_mae']:7.3f}° | {row['p95_abs_err']:6.2f}°"
-        )
+    # Network-level summary
+    by_net = {}
+    for net in sorted({r["network"] for r in valid}):
+        sub = [r for r in valid if r["network"] == net]
+        n_m0 = float(np.mean(np.abs(np.concatenate([r["kinds"][kind]["err_arrays"]["M0_baseline_ols"] for r in sub]))))
+        n_r5 = float(np.mean(np.abs(np.concatenate([r["kinds"][kind]["err_arrays"]["R5_blend_ridge_gbdt"] for r in sub]))))
+        n_r6 = float(np.mean(np.abs(np.concatenate([r["kinds"][kind]["err_arrays"]["R6_blend_causal_ewma"] for r in sub]))))
+        by_net[net] = {
+            "stations": len(sub),
+            "M0_mae": round(n_m0, 3),
+            "R5_mae": round(n_r5, 3),
+            "R6_mae": round(n_r6, 3),
+            "R6_delta": round(n_r6 - n_m0, 3),
+        }
 
-    print("\n=== PER-STATION SUMMARY ===")
-    for sr in station_reports:
-        m0 = sr["methods"]["M0_baseline_ols"]["mae"]
-        bm = sr["best_method"]
-        bmae = sr["methods"][bm]["mae"]
-        print(f"{sr['id']:8s} ({sr['name'][:24]:24s}): M0={m0:.3f}° -> Best={bm} ({bmae:.3f}°, {sr['best_delta_vs_M0']:+.3f}°)")
+    # Compact per-station rows sorted by R6 improvement
+    stn_rows = []
+    for r in valid:
+        km = r["kinds"][kind]["methods"]
+        m0 = km["M0_baseline_ols"]["mae"]
+        r5 = km["R5_blend_ridge_gbdt"]["mae"]
+        r6 = km["R6_blend_causal_ewma"]["mae"]
+        stn_rows.append({
+            "id": r["id"],
+            "name": r["name"],
+            "net": r["network"],
+            "raw": r["kinds"][kind]["raw_mae"],
+            "M0": m0,
+            "R1": km["R1_ridge_v2_physics"]["mae"],
+            "R4": km["R4_gbdt_v2_l1"]["mae"],
+            "R5": r5,
+            "R6": r6,
+            "R6_delta": round(r6 - m0, 3),
+        })
+    stn_rows.sort(key=lambda x: x["R6_delta"])
+
+    return {
+        "stations_evaluated": len(valid),
+        "raw_hrrr_pooled_mae": round(float(np.mean(np.abs(g_raw_err))), 3),
+        "leaderboard": leaderboard,
+        "by_network": by_net,
+        "top_10_improvers": stn_rows[:10],
+        "bottom_10_stations": stn_rows[-10:],
+        "all_stations_compact": stn_rows,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--all-stations", action="store_true", help="Run on all cached stations.")
+    parser.add_argument("--stations", default="", help="Comma-separated station IDs to test.")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel worker processes.")
+    args = parser.parse_args()
+
+    with open(EQ_FILE, "r") as f:
+        eq_bundle = json.load(f)
+
+    all_eq_stations = eq_bundle.get("stations", {})
+    if args.stations.strip():
+        target_ids = [s.strip().upper() for s in args.stations.split(",") if s.strip() in all_eq_stations]
+    else:
+        target_ids = sorted(all_eq_stations.keys())
+
+    tasks = [(sid, all_eq_stations[sid]["meta"]) for sid in target_ids]
+    print(f"Running Round 3 Full Benchmark (Min T + Max T) across {len(tasks)} stations ({args.workers} workers)...")
+
+    results = []
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        futures = {pool.submit(benchmark_single_station, t): t[0] for t in tasks}
+        pbar = tqdm(as_completed(futures), total=len(futures), desc="Benchmarking All Stations", unit="stn")
+        for fut in pbar:
+            sid = futures[fut]
+            pbar.set_postfix_str(sid)
+            try:
+                res = fut.result()
+                if res is not None:
+                    results.append(res)
+            except Exception as exc:
+                print(f"  [!] Error on {sid}: {exc}")
+
+    min_report = build_kind_report(results, "min")
+    max_report = build_kind_report(results, "max")
+
+    for label, rep in (("MIN T (MORNING LOWS)", min_report), ("MAX T (AFTERNOON HIGHS)", max_report)):
+        if not rep:
+            continue
+        print(f"\n=== ROUND 3 LEADERBOARD: {label} ({rep['stations_evaluated']} stations | Raw HRRR: {rep['raw_hrrr_pooled_mae']:.3f}°) ===")
+        print(f"{'Method':24s} | {'MAE':7s} | {'ΔvsM0':7s} | {'RMSE':7s} | {'Cool':7s} | {'Warm':7s} | {'P95':6s} | {'Win%':6s}")
+        print("-" * 90)
+        for row in rep["leaderboard"]:
+            print(
+                f"{row['method']:24s} | {row['mae']:6.3f}° | {row['delta_vs_M0']:+6.3f}° | "
+                f"{row['rmse']:6.3f}° | {row['cool_mae']:6.3f}° | {row['warm_mae']:6.3f}° | "
+                f"{row['p95_abs_err']:5.2f}° | {row['win_rate_pct']:5.1f}%"
+            )
 
     out = {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "round": 2,
+        "round": 3,
         "split": "75% train / 25% blind holdout",
-        "stations_tested": len(station_reports),
-        "raw_hrrr_pooled_mae": round(float(np.mean(np.abs(g_raw - g_y))), 3),
-        "leaderboard": leaderboard,
-        "stations": station_reports,
+        "min_t": min_report,
+        "max_t": max_report,
     }
     with open(RESULTS_FILE, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved Round 2 JSON report to {RESULTS_FILE}.")
+    print(f"\nSaved Round 3 full-network JSON report to {RESULTS_FILE}.")
 
 
 if __name__ == "__main__":
