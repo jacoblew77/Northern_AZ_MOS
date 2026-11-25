@@ -583,6 +583,9 @@ def main():
         if hist_bundle.get("schema_version") == 2:
             hist_records = hist_bundle.get("records", {})
 
+    # Backfill past 7 days BEFORE generating live forecasts so Causal EWMA has recent Super MOS base history
+    backfill_past_7_days(stations, super_models, obs_maps, hist_records, today_mst)
+
     base_meta = {
         "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "updated_mst": now_az.strftime("%Y-%m-%d %I:%M %p MST"),
@@ -721,7 +724,6 @@ def main():
             "past_7d_verification": {},
         }
 
-    backfill_past_7_days(stations, super_models, obs_maps, hist_records, today_mst)
     for stn_id in all_stations_out:
         all_stations_out[stn_id]["past_7d_verification"] = build_station_7d_verification(
             stn_id, obs_maps.get(stn_id, {}), hist_records, today_mst
