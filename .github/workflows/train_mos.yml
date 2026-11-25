@@ -11,7 +11,7 @@ on:
       prune_stations:
         description: 'Remove stations with fewer than min_valid_days un-estimated days'
         required: true
-        default: true
+        default: false
         type: boolean
       min_por_start:
         description: 'Earliest record start date cutoff (YYYY-MM-DD)'
@@ -24,14 +24,14 @@ on:
         default: '1400'
         type: string
       retrain_all:
-        description: 'Retrain ALL stations from scratch on daily HRRRv4 archive'
+        description: 'Retrain ALL stations from scratch (Original + Super MOS)'
         required: true
         default: true
         type: boolean
       refresh_obs:
         description: 'Force fresh Synoptic & raw AZ_COOP observation download (bypass obs_cache)'
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
             obs-raw-diurnal-cache-
 
       - name: Install training packages
-        run: pip install -q aiohttp fsspec numcodecs "numpy<2" pandas requests tqdm "zarr<3"
+        run: pip install -q aiohttp fsspec joblib numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
 
       - name: Run HRRR MOS regression training
         env:
@@ -87,10 +87,10 @@ jobs:
           fi
           python -u train_mos.py $ARGS
 
-      - name: Commit updated stations.json and mos_equations.json
+      - name: Commit updated stations, equations, and Super MOS models
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add stations.json mos_equations.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Retrain Northern AZ MOS on daily HRRRv4 & raw AZ_COOP observations"
+          git add stations.json mos_equations.json super_mos_models.joblib
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update Northern AZ Original & Super MOS models"
           git push
