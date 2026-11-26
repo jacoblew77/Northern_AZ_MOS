@@ -1,39 +1,55 @@
 """
-update_forecast.py — Operational 6-Hourly HRRR MOS Runner (Original OLS + Super MOS)
-- Fetches latest 48-hr synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
-- Computes both Original MOS (OLS) and Super MOS (50/50 Ridge + L1 GBDT on v2 physics
-  residuals + confidence-shrunk causal EWMA bias from docs/verification_history.json).
-- Loads per-cycle Super MOS models from super_models/{00Z,06Z,12Z,18Z}.joblib.
-- Writes:
-  * docs/all_forecasts.json    — Full set of trained stations with `models` dict for tabs.
-  * docs/latest_forecasts.json — Strictly the curated Original MOS list in control_stations.json
-                                 with exact formatting and station schema preserved.
+update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
+1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
+2. Fetches the matching Northern AZ bounding-box slice of live GFS 0.25°, 51-mem IFS ENS,
+   and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
+3. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
+   (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
+4. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
+   before 23:00 UTC (4:00 PM MST) or Today's Morning Min before 15:00 UTC (8:00 AM MST).
+5. Writes `docs/all_forecasts.json` (with all 3 model tabs) and `docs/latest_forecasts.json`
+   (using the schema selected via `_output_mos_schema` in `control_stations.json`).
 """
 import datetime
 import json
 import logging
 import math
 import os
+import pickle
+import tempfile
 import warnings
 import zoneinfo
 from concurrent.futures import ThreadPoolExecutor
 
+from catboost import CatBoostRegressor
+import dynamical_catalog
 import eccodes
-import joblib
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
-import requests
 
 from mos_core import (
+    ALL_CYCLES,
+    AZ_LAT_MAX,
+    AZ_LAT_MIN,
+    AZ_LON_MAX,
+    AZ_LON_MIN,
+    GLOBAL_PEER_COLS,
     PHYSICS_V2_COLS,
     add_physics_features,
+    add_static_pooled_features_single,
+    add_v3_trajectory_features,
+    attach_super82_single,
+    build_neighbor_topology,
+    compute_single_run_meso_features,
     create_sync_session,
     despike_cwop_series,
+    eval_analog_single,
     extract_period_features,
     fetch_coop_obs_batch,
     get_synoptic_token,
     get_verify_date_mst,
-    is_synthetic_coop_station,
+    normalize_station_elev,
     synoptic_get_sequential,
 )
 
@@ -41,13 +57,12 @@ warnings.filterwarnings("ignore")
 logging.getLogger("urllib3.connectionpool").setLevel(logging.ERROR)
 
 EQ_FILE = "mos_equations.json"
-SUPER_MODELS_DIR = "super_models"
 CONTROL_FILE = "control_stations.json"
+SUPER_DIR = "super_models"
+HYPER_DIR = "hyper_models"
 ALL_OUT_JSON = "docs/all_forecasts.json"
 OUT_JSON = "docs/latest_forecasts.json"
 HIST_JSON = "docs/verification_history.json"
-ALL_CYCLES = ("00Z", "06Z", "12Z", "18Z")
-LATEST_FORECASTS_MODEL = "original"  # Keep docs/latest_forecasts.json on Original MOS
 
 HRRR_IDX_PATTERNS = {
     "tmp_2m":   ":TMP:2 m above ground:",
@@ -73,67 +88,238 @@ HRRR_IDX_PATTERNS = {
 }
 
 
-def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = CONTROL_FILE) -> dict:
+def apply_winsor_vec(feats: dict, cols: list, stats: dict) -> np.ndarray:
+    arr = np.array([feats.get(c, np.nan) for c in cols], dtype=np.float64)
+    nan_m = ~np.isfinite(arr)
+    if np.any(nan_m):
+        arr[nan_m] = stats["med"][nan_m]
+    return np.clip(arr, stats["lo"], stats["hi"])
+
+
+def lgb_predict_from_str(model_str: str, x_row: np.ndarray) -> float:
+    bst = lgb.Booster(model_str=model_str)
+    return float(bst.predict(x_row.reshape(1, -1))[0])
+
+
+def cb_predict_from_bytes(cb_bytes: bytes, x_row: np.ndarray) -> float:
+    with tempfile.NamedTemporaryFile(suffix=".cbm", delete=False) as tf:
+        tf.write(cb_bytes)
+        tpath = tf.name
+    try:
+        cb = CatBoostRegressor()
+        cb.load_model(tpath, format="cbm")
+        return float(cb.predict(x_row.reshape(1, -1))[0])
+    finally:
+        if os.path.exists(tpath):
+            os.remove(tpath)
+
+
+def _to_f(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
+    u = str(units_attr).lower()
+    if "kelvin" in u or u == "k" or (np.any(np.isfinite(arr)) and float(np.nanmedian(arr)) > 150.0):
+        return (arr - 273.15) * 9.0 / 5.0 + 32.0
+    return arr * 9.0 / 5.0 + 32.0
+
+
+def fetch_live_global_ensembles(chosen_init: datetime.datetime, all_meta: dict) -> dict:
+    """Fetches single-run Northern AZ slices of GFS 0.25°, 51-mem IFS ENS, and 31-mem GEFS ENS (~6s)."""
+    live = {"gfs": None, "ifs": None, "gefs": None}
+
+    def _spatial_idx(ds):
+        lats = np.asarray(ds["latitude"].values, dtype=np.float64)
+        lons_raw = np.asarray(ds["longitude"].values, dtype=np.float64)
+        lons = np.where(lons_raw > 180.0, lons_raw - 360.0, lons_raw)
+        la_i = np.flatnonzero((lats >= AZ_LAT_MIN) & (lats <= AZ_LAT_MAX))
+        lo_i = np.flatnonzero((lons >= AZ_LON_MIN) & (lons <= AZ_LON_MAX))
+        s_lats, s_lons = lats[la_i], lons[lo_i]
+        stn_yx = {
+            sid: (int(np.argmin(np.abs(s_lats - float(m["lat"])))), int(np.argmin(np.abs(s_lons - float(m["lon"])))))
+            for sid, m in all_meta.items()
+        }
+        return slice(int(la_i[0]), int(la_i[-1]) + 1), slice(int(lo_i[0]), int(lo_i[-1]) + 1), stn_yx
+
+    # 1. GFS 0.25°
+    try:
+        ds_g = dynamical_catalog.open("noaa-gfs-forecast", chunks=None)
+        inits = pd.to_datetime(ds_g["init_time"].values)
+        cand = inits[inits <= pd.Timestamp(chosen_init)]
+        if len(cand) > 0 and (pd.Timestamp(chosen_init) - cand[-1]) <= pd.Timedelta(hours=12):
+            r_idx = int(len(cand) - 1)
+            offset_h = int(round((pd.Timestamp(chosen_init) - cand[-1]).total_seconds() / 3600.0))
+            l_hrs = np.round(pd.to_timedelta(ds_g["lead_time"].values).total_seconds() / 3600.0).astype(int)
+            l_sel = np.flatnonzero((l_hrs >= 0) & (l_hrs <= 54))
+            sl_la, sl_lo, stn_yx = _spatial_idx(ds_g)
+            sl_le = slice(int(l_sel[0]), int(l_sel[-1]) + 1)
+            t2m = _to_f(ds_g["temperature_2m"].isel(init_time=r_idx, lead_time=sl_le, latitude=sl_la, longitude=sl_lo).to_numpy().astype(np.float32), ds_g["temperature_2m"].attrs.get("units", ""))
+            rh = ds_g["relative_humidity_2m"].isel(init_time=r_idx, lead_time=sl_le, latitude=sl_la, longitude=sl_lo).to_numpy().astype(np.float32) if "relative_humidity_2m" in ds_g.data_vars else None
+            tcc = ds_g["total_cloud_cover_atmosphere"].isel(init_time=r_idx, lead_time=sl_le, latitude=sl_la, longitude=sl_lo).to_numpy().astype(np.float32) if "total_cloud_cover_atmosphere" in ds_g.data_vars else None
+            live["gfs"] = {"lead_hrs": l_hrs[l_sel] - offset_h, "stn_yx": stn_yx, "t2m": t2m, "rh": rh, "tcc": tcc}
+    except Exception as exc:
+        print(f"  [!] Live GFS slice skipped: {exc}")
+
+    # 2. ECMWF IFS 51-member ENS & NOAA GEFS 31-member ENS (00Z cycle aligned causally)
+    target_00z = pd.Timestamp(datetime.datetime(chosen_init.year, chosen_init.month, chosen_init.day, 0) - datetime.timedelta(days=(1 if chosen_init.hour == 0 else 0)))
+    for key, cat_id, has_h5 in (("ifs", "ecmwf-ifs-ens-forecast-15-day-0-25-degree", True), ("gefs", "noaa-gefs-forecast-35-day", False)):
+        try:
+            ds_e = dynamical_catalog.open(cat_id, chunks=None)
+            inits = pd.to_datetime(ds_e["init_time"].values)
+            cand = inits[inits <= target_00z]
+            if len(cand) > 0 and (pd.Timestamp(chosen_init) - cand[-1]) <= pd.Timedelta(hours=36):
+                r_idx = int(len(cand) - 1)
+                offset_h = int(round((pd.Timestamp(chosen_init) - cand[-1]).total_seconds() / 3600.0))
+                l_hrs = np.round(pd.to_timedelta(ds_e["lead_time"].values).total_seconds() / 3600.0).astype(int)
+                l_sel = np.flatnonzero((l_hrs >= 0) & (l_hrs <= 78))
+                sl_la, sl_lo, stn_yx = _spatial_idx(ds_e)
+                sl_le = slice(int(l_sel[0]), int(l_sel[-1]) + 1)
+                arr_t = ds_e["temperature_2m"].isel(init_time=r_idx, lead_time=sl_le, latitude=sl_la, longitude=sl_lo).transpose("lead_time", "ensemble_member", "latitude", "longitude").to_numpy().astype(np.float32)
+                arr_t = _to_f(arr_t, ds_e["temperature_2m"].attrs.get("units", ""))
+                h5_arr = None
+                if has_h5 and "geopotential_height_500hpa" in ds_e.data_vars:
+                    h5_arr = ds_e["geopotential_height_500hpa"].isel(init_time=r_idx, lead_time=sl_le, latitude=sl_la, longitude=sl_lo).transpose("lead_time", "ensemble_member", "latitude", "longitude").to_numpy().astype(np.float32)
+                live[key] = {"eff_fhrs": l_hrs[l_sel] - offset_h, "stn_yx": stn_yx, "t2m": arr_t, "h500": h5_arr}
+        except Exception as exc:
+            print(f"  [!] Live {key.upper()} ENS slice skipped: {exc}")
+
+    return live
+
+
+def extract_live_mm_window(sid: str, fhrs: list, kind: str, live_mm: dict) -> dict:
+    out = {}
+    g = live_mm.get("gfs")
+    if g and sid in g["stn_yx"]:
+        iy, ix = g["stn_yx"][sid]
+        pos = np.flatnonzero(np.isin(g["lead_hrs"], fhrs))
+        if len(pos) > 0:
+            ts = g["t2m"][pos, iy, ix]
+            if np.any(np.isfinite(ts)):
+                ext = float(np.nanmin(ts) if kind == "min" else np.nanmax(ts))
+                out["gfs_ext"] = ext
+                out["gfs_swing"] = float(np.clip(ext - float(ts[0]), -45.0, 45.0))
+            if g["rh"] is not None:
+                out["gfs_rh"] = float(np.nanmean(g["rh"][pos, iy, ix]))
+            if g["tcc"] is not None:
+                out["gfs_tcc"] = float(np.nanmean(g["tcc"][pos, iy, ix]))
+
+    f0, f1 = fhrs[0] - 1, fhrs[-1] + 1
+    for key in ("ifs", "gefs"):
+        e = live_mm.get(key)
+        if not e or sid not in e["stn_yx"]:
+            continue
+        iy, ix = e["stn_yx"][sid]
+        pos = np.flatnonzero((e["eff_fhrs"] >= f0) & (e["eff_fhrs"] <= f1))
+        if len(pos) == 0:
+            continue
+        sub = e["t2m"][pos, :, iy, ix]  # (K, M)
+        means = np.nanmean(sub, axis=1)
+        if not np.any(np.isfinite(means)):
+            continue
+        k_ext = int(np.nanargmin(means) if kind == "min" else np.nanargmax(means))
+        out[f"{key}_m"] = float(means[k_ext])
+        out[f"{key}_c"] = float(np.nanmin(sub[:, 0]) if kind == "min" else np.nanmax(sub[:, 0]))
+        out[f"{key}_sd"] = float(np.nanmean(np.nanstd(sub, axis=1)))
+        q10, q90 = np.nanpercentile(sub[k_ext], [10, 90])
+        out[f"{key}_p10"] = float(q10)
+        out[f"{key}_p90"] = float(q90)
+        if key == "ifs" and e["h500"] is not None:
+            hsub = e["h500"][pos, :, iy, ix]
+            out["ifs_h5m"] = float(np.nanmean(hsub))
+            out["ifs_h5sd"] = float(np.nanmean(np.nanstd(hsub, axis=1)))
+    return out
+
+
+def compute_live_j4_memory_features(feats: dict, stn_hist: dict, obs_map: dict, chosen_cyc: str, verify_dt: datetime.date, h_slot: dict) -> dict:
+    """Computes strictly causal (>=2d lag) error memory features for J4 Max T from verification_history + obs_map."""
+    cutoff_iso = (verify_dt - datetime.timedelta(days=2)).isoformat()
+    min_iso = (verify_dt - datetime.timedelta(days=35)).isoformat()
+    med_h_off = float(h_slot.get("med_hrrr_off", 0.0))
+    med_g_off = float(h_slot.get("med_glob_off", 0.0))
+
+    ages, eh_l, eg_l = [], [], []
+    latest_anom, latest_gap = 0.0, 99
+    for d_iso in sorted(obs_map.keys()):
+        if d_iso > cutoff_iso or d_iso < min_iso:
+            continue
+        obs_mx = obs_map[d_iso].get("max")
+        if obs_mx is None:
+            continue
+        dt_d = datetime.date.fromisoformat(d_iso)
+        gap = (verify_dt - dt_d).days
+        if gap <= 5 and gap < latest_gap:
+            latest_gap = gap
+            latest_anom = float(np.clip(float(obs_mx) - float(feats["norm_t"]), -30.0, 30.0))
+        rec = stn_hist.get(d_iso, {}).get(chosen_cyc, {}).get("max")
+        if rec and rec.get("raw_f") is not None:
+            age = float((datetime.date.fromisoformat(cutoff_iso) - dt_d).days)
+            eh = float(np.clip(float(obs_mx) - (float(rec["raw_f"]) + med_h_off), -14.0, 14.0))
+            g_raw = rec.get("glob_f", rec["raw_f"])
+            eg = float(np.clip(float(obs_mx) - (float(g_raw) + med_g_off), -14.0, 14.0))
+            ages.append(age)
+            eh_l.append(eh)
+            eg_l.append(eg)
+
+    if ages:
+        age_a = np.array(ages, dtype=np.float64)
+        eh_a, eg_a = np.array(eh_l, dtype=np.float64), np.array(eg_l, dtype=np.float64)
+        w7 = np.exp(-(math.log(2.0) / 7.0) * age_a)
+        w10 = np.exp(-(math.log(2.0) / 10.0) * age_a)
+        w14 = np.exp(-(math.log(2.0) / 14.0) * age_a)
+        feats["lag_hrrr_bias_7d"] = float(np.sum(w7 * eh_a) / (np.sum(w7) + 2.5))
+        feats["lag_hrrr_analog_bias_14d"] = float(np.sum(w14 * eh_a) / (np.sum(w14) + 2.0))
+        feats["lag_global_bias_10d"] = float(np.sum(w10 * eg_a) / (np.sum(w10) + 2.5))
+        feats["lag_global_vs_hrrr_skill_10d"] = float(np.sum(w10 * np.clip(np.abs(eh_a) - np.abs(eg_a), -8.0, 8.0)) / (np.sum(w10) + 2.5))
+    else:
+        feats["lag_hrrr_bias_7d"] = 0.0
+        feats["lag_hrrr_analog_bias_14d"] = 0.0
+        feats["lag_global_bias_10d"] = 0.0
+        feats["lag_global_vs_hrrr_skill_10d"] = 0.0
+
+    feats["lag_obs_anom_2d"] = latest_anom
+    return feats
+
+
+def compute_live_ewma_drift(stn_hist: dict, obs_map: dict, cyc: str, kind: str, verify_dt: datetime.date, base_key: str, halflife: float = 7.0, damp: float = 0.5) -> tuple:
+    cutoff_iso = (verify_dt - datetime.timedelta(days=2)).isoformat()
+    min_iso = (verify_dt - datetime.timedelta(days=23)).isoformat()
+    decay = math.log(2.0) / halflife
+    w_sum, wy_sum, cnt = 0.0, 0.0, 0
+    for d_iso, obs_vals in obs_map.items():
+        if d_iso > cutoff_iso or d_iso < min_iso:
+            continue
+        obs_v = obs_vals.get(kind)
+        fcst_slot = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind)
+        if obs_v is None or not fcst_slot or fcst_slot.get(base_key) is None:
+            continue
+        age = float((datetime.date.fromisoformat(cutoff_iso) - datetime.date.fromisoformat(d_iso)).days)
+        w = math.exp(-decay * age)
+        err = float(np.clip(float(obs_v) - float(fcst_slot[base_key]), -8.0, 8.0))
+        w_sum += w
+        wy_sum += w * err
+        cnt += 1
+    if cnt == 0:
+        return 0.0, 0
+    return float(np.clip(damp * (wy_sum / (w_sum + 2.0)), -5.0, 5.0)), cnt
+
+
+def fetch_synoptic_recent_obs_batch(session, stations: dict, syn_ids: list, start_dt: datetime.date, today_mst: datetime.date, now_utc: datetime.datetime, token: str) -> dict:
     """
-    Filters `all_stations_out` using `control_stations.json`, preserving exact station order
-    and keeping the exact Original MOS schema (strips the extra `models` dict).
+    Aggregates UTC diurnal windows and gates Today's incomplete diurnal windows:
+      - Today's Morning Min (`00Z-18Z`) is held null until `now_utc >= 15:00Z` (8:00 AM MST).
+      - Today's Afternoon Max (`12Z-06Z`) is held null until `now_utc >= 23:00Z` (4:00 PM MST),
+        preventing 7 AM temperatures from corrupting Today's Max T verification!
     """
-    if not os.path.exists(control_path):
-        print(f"[!] {control_path} not found — writing all {len(all_stations_out)} stations to {OUT_JSON}.")
-        return {sid: {k: v for k, v in stn.items() if k != "models"} for sid, stn in all_stations_out.items()}
-
-    with open(control_path, "r") as f:
-        control_map = json.load(f)
-
-    curated = {}
-    for city_label, raw_sid in control_map.items():
-        if not raw_sid:
-            continue
-        sid = str(raw_sid).strip().upper()
-        if sid not in all_stations_out:
-            print(f"  [!] Control station '{sid}' for '{city_label}' is not in {EQ_FILE} — skipping.")
-            continue
-        if sid in curated:
-            print(f"  [!] Duplicate station '{sid}' for '{city_label}' already assigned — skipping.")
-            continue
-        stn_copy = {k: v for k, v in all_stations_out[sid].items() if k != "models"}
-        stn_copy["control_city"] = city_label
-        curated[sid] = stn_copy
-
-    return curated
-
-
-def fetch_synoptic_recent_obs_batch(
-    session: requests.Session,
-    stations: dict,
-    syn_ids: list,
-    start_dt: datetime.date,
-    end_dt: datetime.date,
-    token: str,
-) -> dict:
     obs_maps = {sid: {} for sid in syn_ids}
     start_str = start_dt.strftime("%Y%m%d") + "0000"
-    end_str = (end_dt + datetime.timedelta(days=1)).strftime("%Y%m%d") + "0600"
+    end_str = (today_mst + datetime.timedelta(days=1)).strftime("%Y%m%d") + "0600"
+    today_iso = today_mst.isoformat()
+    allow_today_min = (now_utc.date() > today_mst) or (now_utc.date() == today_mst and now_utc.hour >= 15)
+    allow_today_max = (now_utc.date() > today_mst) or (now_utc.date() == today_mst and now_utc.hour >= 23)
 
-    batch_size = 150
-    for idx in range(0, len(syn_ids), batch_size):
-        chunk = syn_ids[idx:idx + batch_size]
+    for idx in range(0, len(syn_ids), 150):
+        chunk = syn_ids[idx : idx + 150]
         payload = synoptic_get_sequential(
-            session,
-            "stations/timeseries",
-            {
-                "stid": ",".join(chunk),
-                "vars": "air_temp",
-                "start": start_str,
-                "end": end_str,
-                "obtimezone": "UTC",
-                "units": "english",
-                "hfmetars": "1",
-                "qc_checks": "synopticlabs",
-                "restricted": "false",
-            },
-            token=token,
-            timeout=60,
+            session, "stations/timeseries",
+            {"stid": ",".join(chunk), "vars": "air_temp", "start": start_str, "end": end_str, "obtimezone": "UTC", "units": "english", "hfmetars": "1", "qc_checks": "synopticlabs", "restricted": "false"},
+            token=token, timeout=60,
         )
         for stn_obj in payload.get("STATION", []):
             if stn_obj.get("RESTRICTED"):
@@ -142,30 +328,23 @@ def fetch_synoptic_recent_obs_batch(
             obs = stn_obj.get("OBSERVATIONS", {})
             dts = obs.get("date_time", [])
             t_key = "air_temp_set_1" if "air_temp_set_1" in obs else next((k for k in obs if k.startswith("air_temp")), None)
-            if not sid or not dts or not t_key:
-                continue
-            temps = obs.get(t_key, [])
-            if len(dts) != len(temps):
+            if not sid or not dts or not t_key or len(dts) != len(obs.get(t_key, [])):
                 continue
 
-            df = pd.DataFrame({
-                "ts": pd.to_datetime(dts, utc=True, errors="coerce"),
-                "temp": pd.to_numeric(temps, errors="coerce"),
-            }).dropna(subset=["ts", "temp"])
+            df = pd.DataFrame({"ts": pd.to_datetime(dts, utc=True, errors="coerce"), "temp": pd.to_numeric(obs[t_key], errors="coerce")}).dropna()
             df = df[(df["temp"] >= -55.0) & (df["temp"] <= 135.0)].sort_values("ts").reset_index(drop=True)
             if df.empty:
                 continue
-
-            net = stations.get(sid, {}).get("meta", {}).get("network", "")
-            if net == "CWOP" and len(df) >= 3:
+            if stations.get(sid, {}).get("meta", {}).get("network") == "CWOP" and len(df) >= 3:
                 df["temp"] = despike_cwop_series(df["temp"], threshold_f=4.0)
 
             s_map = obs_maps.setdefault(sid, {})
-
             in_min = (df["ts"].dt.hour < 18) | ((df["ts"].dt.hour == 18) & (df["ts"].dt.minute == 0))
             min_sub = df[in_min].copy()
             min_sub["d_iso"] = min_sub["ts"].dt.strftime("%Y-%m-%d")
             for d_iso, grp in min_sub.groupby("d_iso"):
+                if d_iso > today_iso or (d_iso == today_iso and not allow_today_min):
+                    continue
                 if len(grp) >= 6:
                     s_map.setdefault(d_iso, {"min": None, "max": None})["min"] = round(float(grp["temp"].min()), 1)
 
@@ -174,6 +353,8 @@ def fetch_synoptic_recent_obs_batch(
             max_sub = df[in_max].copy()
             max_sub["d_iso"] = ts_shift[in_max].dt.strftime("%Y-%m-%d")
             for d_iso, grp in max_sub.groupby("d_iso"):
+                if d_iso > today_iso or (d_iso == today_iso and not allow_today_max):
+                    continue
                 if len(grp) >= 6:
                     s_map.setdefault(d_iso, {"min": None, "max": None})["max"] = round(float(grp["temp"].max()), 1)
 
@@ -181,29 +362,13 @@ def fetch_synoptic_recent_obs_batch(
                 mn_v, mx_v = vals.get("min"), vals.get("max")
                 if mn_v is not None and mx_v is not None and (mx_v < mn_v or (mx_v - mn_v) > 75.0):
                     vals["min"], vals["max"] = None, None
-
     return obs_maps
-
-
-def get_latest_obs_display(obs_map: dict, before_date: datetime.date) -> tuple:
-    valid_dates = sorted(
-        d_iso for d_iso, vals in obs_map.items()
-        if d_iso < before_date.isoformat() and vals.get("min") is not None and vals.get("max") is not None
-    )
-    if valid_dates:
-        best_iso = valid_dates[-1]
-        best_dt = datetime.date.fromisoformat(best_iso)
-        return float(obs_map[best_iso]["min"]), float(obs_map[best_iso]["max"]), best_dt.strftime("%a, %b %d")
-    return None, None, None
 
 
 def fetch_fhr_all_stations(init_dt: datetime.datetime, fhr: int, stations: dict) -> dict:
     session = create_sync_session()
-    d_str = init_dt.strftime("%Y%m%d")
-    c_str = f"{init_dt.hour:02d}"
-    f_str = f"{fhr:02d}"
+    d_str, c_str, f_str = init_dt.strftime("%Y%m%d"), f"{init_dt.hour:02d}", f"{fhr:02d}"
     base_url = f"https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{d_str}/conus/hrrr.t{c_str}z.wrfsfcf{f_str}.grib2"
-
     idx_resp = session.get(base_url + ".idx", timeout=15)
     if idx_resp.status_code != 200:
         return {}
@@ -225,7 +390,6 @@ def fetch_fhr_all_stations(init_dt: datetime.datetime, fhr: int, stations: dict)
             if pat in line:
                 matched.append((key, start_b, end_b))
                 break
-
     if not matched:
         return {}
 
@@ -243,7 +407,6 @@ def fetch_fhr_all_stations(init_dt: datetime.datetime, fhr: int, stations: dict)
 
     station_grid_indices = None
     stn_out = {stn_id: {} for stn_id in stations}
-
     for r_start, r_end, items in ranges:
         hdr = {"Range": f"bytes={r_start}-{r_end}" if r_end is not None else f"bytes={r_start}-"}
         r = session.get(base_url, headers=hdr, timeout=20)
@@ -262,329 +425,190 @@ def fetch_fhr_all_stations(init_dt: datetime.datetime, fhr: int, stations: dict)
                     lats = eccodes.codes_get_array(gid, "latitudes")
                     lons = eccodes.codes_get_array(gid, "longitudes")
                     lons_180 = np.where(lons > 180.0, lons - 360.0, lons)
-                    station_grid_indices = {}
-                    for stn_id, s_info in stations.items():
-                        t_lat, t_lon = s_info["meta"]["lat"], s_info["meta"]["lon"]
-                        dist2 = (lats - t_lat) ** 2 + ((lons_180 - t_lon) * math.cos(math.radians(t_lat))) ** 2
-                        station_grid_indices[stn_id] = int(np.argmin(dist2))
-
+                    station_grid_indices = {
+                        sid: int(np.argmin((lats - s["meta"]["lat"]) ** 2 + ((lons_180 - s["meta"]["lon"]) * math.cos(math.radians(s["meta"]["lat"]))) ** 2))
+                        for sid, s in stations.items()
+                    }
                 vals = eccodes.codes_get_values(gid)
-                for stn_id, g_idx in station_grid_indices.items():
-                    stn_out[stn_id][key] = float(vals[g_idx])
+                for sid, g_idx in station_grid_indices.items():
+                    stn_out[sid][key] = float(vals[g_idx])
             finally:
                 eccodes.codes_release(gid)
-
     return stn_out
-
-
-def eval_period_guidance(eq: dict, feats: dict) -> tuple:
-    raw_val = float(feats["hrrr_ext_t"])
-    mos_eq_val = float(eq["intercept"] + sum(w * feats[v] for v, w in zip(eq["predictors"], eq["weights"])))
-    use_raw_fallback = float(eq["holdout_mos_mae"]) > float(eq["holdout_raw_mae"])
-    active_val = raw_val if use_raw_fallback else mos_eq_val
-    return active_val, raw_val, mos_eq_val, use_raw_fallback
-
-
-def compute_live_causal_ewma(
-    stn_hist: dict,
-    obs_map: dict,
-    cyc: str,
-    kind: str,
-    target_v_date: datetime.date,
-    lag_days: int = 2,
-    halflife_days: float = 7.0,
-    damp: float = 0.5,
-    prior_k: float = 2.0,
-) -> tuple:
-    """Computes confidence-shrunk causal EWMA bias (obs - super_base_f) from past 2–23 days."""
-    decay = math.log(2.0) / halflife_days
-    cutoff = target_v_date - datetime.timedelta(days=lag_days)
-    earliest = cutoff - datetime.timedelta(days=21)
-    w_sum, we_sum, n_used = 0.0, 0.0, 0
-
-    for d_iso, cyc_dict in stn_hist.items():
-        try:
-            d_dt = datetime.date.fromisoformat(d_iso)
-        except ValueError:
-            continue
-        if not (earliest <= d_dt <= cutoff):
-            continue
-        fcst = cyc_dict.get(cyc, {}).get(kind)
-        obs_val = obs_map.get(d_iso, {}).get(kind)
-        if not fcst or obs_val is None:
-            continue
-        base_f = fcst.get("super_base_f", fcst.get("super_mos_f"))
-        if base_f is None:
-            continue
-        age = (cutoff - d_dt).days
-        w = math.exp(-decay * age)
-        w_sum += w
-        we_sum += w * (float(obs_val) - float(base_f))
-        n_used += 1
-
-    if n_used == 0:
-        return 0.0, 0
-    ewma = we_sum / (w_sum + prior_k)
-    return round(float(damp * np.clip(ewma, -5.0, 5.0)), 2), n_used
-
-
-def eval_super_mos_guidance(model_pair: dict, feats: dict, ewma_adj: float, ewma_n: int) -> tuple:
-    """Evaluates Super MOS (50/50 Ridge + L1 GBDT on v2 physics residuals + Causal EWMA)."""
-    raw_val = float(feats["hrrr_ext_t"])
-    x_vec = np.array([[feats[c] for c in PHYSICS_V2_COLS]], dtype=np.float64)
-
-    ridge_pipe = model_pair["ridge"]
-    gbdt_model = model_pair["gbdt"]
-
-    ridge_res = float(ridge_pipe.predict(x_vec)[0])
-    gbdt_res = float(gbdt_model.predict(x_vec)[0])
-    super_base = raw_val + 0.5 * ridge_res + 0.5 * gbdt_res
-    super_final = super_base + ewma_adj
-
-    scaler = ridge_pipe.named_steps["standardscaler"]
-    ridge_est = ridge_pipe.named_steps["ridgecv"]
-    z_vec = scaler.transform(x_vec)[0]
-    contribs = [
-        (c, float(feats[c]), float(w / s), float(z * w))
-        for c, z, w, s in zip(PHYSICS_V2_COLS, z_vec, ridge_est.coef_, scaler.scale_)
-    ]
-    contribs.sort(key=lambda t: abs(t[3]), reverse=True)
-
-    breakdown = [
-        {"term": "Raw HRRR Anchor", "value": round(raw_val, 1), "weight": 1.0, "contrib": round(raw_val, 2)},
-        {"term": "Ridge Linear Residual (50% wt)", "value": round(ridge_res, 2), "weight": 0.5, "contrib": round(0.5 * ridge_res, 2)},
-        {"term": "L1-GBDT Nonlinear Residual (50% wt)", "value": round(gbdt_res, 2), "weight": 0.5, "contrib": round(0.5 * gbdt_res, 2)},
-        {"term": f"Causal EWMA Drift ({ewma_n}d obs)", "value": round(ewma_adj, 2), "weight": 1.0, "contrib": round(ewma_adj, 2)},
-    ]
-    top_drivers = [
-        {"term": c, "value": round(v, 2), "weight": round(w, 4), "contrib": round(ct, 2)}
-        for c, v, w, ct in contribs[:6]
-    ]
-    return super_final, super_base, breakdown, top_drivers
 
 
 def format_fhr_window_desc(init_dt: datetime.datetime, fhrs: list, az_tz: zoneinfo.ZoneInfo) -> str:
     fh0, fh1 = fhrs[0], fhrs[-1]
-    v0_utc = (init_dt + datetime.timedelta(hours=fh0)).replace(tzinfo=datetime.timezone.utc)
-    v1_utc = (init_dt + datetime.timedelta(hours=fh1)).replace(tzinfo=datetime.timezone.utc)
-    v0_mst = v0_utc.astimezone(az_tz).strftime("%I:%M %p").lstrip("0")
-    v1_mst = v1_utc.astimezone(az_tz).strftime("%I:%M %p").lstrip("0")
-    return f"f{fh0:02d}–f{fh1:02d} ({v0_utc.strftime('%HZ')}–{v1_utc.strftime('%HZ')} / {v0_mst}–{v1_mst} MST, {len(fhrs)} hourly steps)"
+    v0_u = (init_dt + datetime.timedelta(hours=fh0)).replace(tzinfo=datetime.timezone.utc)
+    v1_u = (init_dt + datetime.timedelta(hours=fh1)).replace(tzinfo=datetime.timezone.utc)
+    return f"f{fh0:02d}–f{fh1:02d} ({v0_u.strftime('%HZ')}–{v1_u.strftime('%HZ')} / {v0_u.astimezone(az_tz).strftime('%I:%M %p').lstrip('0')}–{v1_u.astimezone(az_tz).strftime('%I:%M %p').lstrip('0')} MST, {len(fhrs)} hourly steps)"
 
 
-def find_init_for_verify_date(target_v_date: datetime.date, cyc: str, fhrs: list) -> datetime.datetime:
-    cyc_hr = int(cyc.replace("Z", ""))
-    for day_shift in (-2, -1, 0):
-        cand_d = target_v_date + datetime.timedelta(days=day_shift)
-        cand_init = datetime.datetime(cand_d.year, cand_d.month, cand_d.day, cyc_hr)
-        if get_verify_date_mst(cand_init, fhrs) == target_v_date:
-            return cand_init
-    raise ValueError(f"Could not map verify date {target_v_date} for cycle {cyc} fhrs={fhrs}")
-
-
-def backfill_past_7_days(stations: dict, super_models: dict, obs_maps: dict, hist_records: dict, today_mst: datetime.date):
-    """Backfills missing Original & Super MOS slots across [today_mst - 7d .. today_mst] (including Today)."""
-    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
-    sample_stn = next(iter(stations.values()))
-
-    needed_runs = {}
-    missing_jobs = []
-
-    for v_dt in past_dates:
-        v_iso = v_dt.isoformat()
-        for cyc in ALL_CYCLES:
-            for p_key in ("min_1", "max_1"):
-                eq = sample_stn["cycles"][cyc][p_key]
-                kind = eq["kind"]
-                any_missing = any(
-                    kind not in hist_records.get(sid, {}).get(v_iso, {}).get(cyc, {})
-                    or (sid in super_models and "super_mos_f" not in hist_records.get(sid, {}).get(v_iso, {}).get(cyc, {}).get(kind, {}))
-                    for sid in stations
-                )
-                if any_missing:
-                    init_dt = find_init_for_verify_date(v_dt, cyc, eq["fhrs"])
-                    missing_jobs.append((v_dt, cyc, p_key, init_dt))
-                    req_fhrs = set(eq["fhrs"] + [max(1, eq["fhrs"][0] - 6)])
-                    needed_runs.setdefault(init_dt, set()).update(req_fhrs)
-
-    if not needed_runs:
-        return
-
-    tasks = [(init_dt, fh) for init_dt, fhr_set in sorted(needed_runs.items()) for fh in sorted(fhr_set)]
-    print(f"Backfilling multi-cycle verification + Today ({len(missing_jobs)} slots across {len(tasks)} GRIB slices)...")
-
-    with ThreadPoolExecutor(max_workers=24) as pool:
-        fetched = list(pool.map(
-            lambda pair: (pair[0], pair[1], fetch_fhr_all_stations(pair[0], pair[1], stations)),
-            tasks,
-        ))
-
-    by_init_fhr = {}
-    for init_dt, fh, stn_dict in fetched:
-        by_init_fhr.setdefault(init_dt, {})[fh] = stn_dict
-
-    for v_dt, cyc, p_key, init_dt in missing_jobs:
-        v_iso = v_dt.isoformat()
-        for stn_id, s_info in stations.items():
-            meta = s_info["meta"]
-            eq = s_info["cycles"][cyc][p_key]
-            kind = eq["kind"]
-            stn_hist = hist_records.setdefault(stn_id, {})
-            cyc_slot = stn_hist.setdefault(v_iso, {}).setdefault(cyc, {})
-            has_orig = kind in cyc_slot
-            has_super = has_orig and ("super_mos_f" in cyc_slot[kind])
-            if has_orig and (has_super or stn_id not in super_models):
-                continue
-
-            var_arrays = {}
-            for vkey in HRRR_IDX_PATTERNS:
-                arr = np.full(36, np.nan, dtype=np.float32)
-                for fh, stn_dict in by_init_fhr.get(init_dt, {}).items():
-                    val = stn_dict.get(stn_id, {}).get(vkey)
-                    if val is not None:
-                        arr[fh - 1] = val
-                var_arrays[vkey] = arr
-
-            feats = extract_period_features(var_arrays, eq, init_dt, meta)
-            if not feats:
-                continue
-            feats = add_physics_features(feats, var_arrays, eq["fhrs"])
-
-            if not has_orig:
-                active_val, raw_val, _, used_fallback = eval_period_guidance(eq, feats)
-                cyc_slot[kind] = {
-                    "mos_f": round(active_val, 1),
-                    "raw_f": round(raw_val, 1),
-                    "used_raw_fallback": used_fallback,
-                    "init_utc": init_dt.strftime("%Y-%m-%d %H:%MZ"),
-                }
-
-            model_pair = super_models.get(stn_id, {}).get(cyc, {}).get(p_key)
-            if model_pair and not has_super:
-                ewma_adj, ewma_n = compute_live_causal_ewma(stn_hist, obs_maps.get(stn_id, {}), cyc, kind, v_dt)
-                super_final, super_base, _, _ = eval_super_mos_guidance(model_pair, feats, ewma_adj, ewma_n)
-                cyc_slot[kind]["super_mos_f"] = round(super_final, 1)
-                cyc_slot[kind]["super_base_f"] = round(super_base, 1)
+def get_latest_obs_display(obs_map: dict, before_date: datetime.date) -> tuple:
+    valid = sorted(d for d, v in obs_map.items() if d < before_date.isoformat() and v.get("min") is not None and v.get("max") is not None)
+    if valid:
+        b = valid[-1]
+        return float(obs_map[b]["min"]), float(obs_map[b]["max"]), datetime.date.fromisoformat(b).strftime("%a, %b %d")
+    return None, None, None
 
 
 def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict, today_mst: datetime.date) -> dict:
-    """Builds the 8-day series (past 7 days + Today) for each synoptic cycle."""
-    past_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
+    eval_dates = [today_mst - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
     stn_hist = hist_records.get(stn_id, {})
-
     by_cycle = {}
     for cyc in ALL_CYCLES:
         cyc_out = {
             "min": [], "max": [],
-            "min_mos_mae": None, "min_raw_mae": None, "min_super_mae": None,
-            "max_mos_mae": None, "max_raw_mae": None, "max_super_mae": None,
+            "min_mos_mae": None, "min_raw_mae": None, "min_super_mae": None, "min_hyper_mae": None,
+            "max_mos_mae": None, "max_raw_mae": None, "max_super_mae": None, "max_hyper_mae": None,
         }
         for kind in ("min", "max"):
-            mos_errs, raw_errs, super_errs = [], [], []
-            for dt in past_dates:
+            e_mos, e_raw, e_sup, e_hyp = [], [], [], []
+            for dt in eval_dates:
                 d_iso = dt.isoformat()
-                fcst = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind)
-                obs_val = obs_map.get(d_iso, {}).get(kind)
-                mos_f = fcst.get("mos_f") if fcst else None
-                raw_f = fcst.get("raw_f") if fcst else None
-                super_f = fcst.get("super_mos_f") if fcst else None
-                if mos_f is not None and obs_val is not None:
-                    mos_errs.append(abs(mos_f - obs_val))
-                if raw_f is not None and obs_val is not None:
-                    raw_errs.append(abs(raw_f - obs_val))
-                if super_f is not None and obs_val is not None:
-                    super_errs.append(abs(super_f - obs_val))
+                fcst = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind) or {}
+                obs_v = obs_map.get(d_iso, {}).get(kind)
+                mf, rf, sf, hf = fcst.get("mos_f"), fcst.get("raw_f"), fcst.get("super_mos_f"), fcst.get("hyper_mos_f")
+                if obs_v is not None:
+                    if mf is not None: e_mos.append(abs(mf - obs_v))
+                    if rf is not None: e_raw.append(abs(rf - obs_v))
+                    if sf is not None: e_sup.append(abs(sf - obs_v))
+                    if hf is not None: e_hyp.append(abs(hf - obs_v))
                 cyc_out[kind].append({
                     "date": d_iso,
                     "label": f"Today {dt.strftime('%m/%d')}" if dt == today_mst else dt.strftime("%a %m/%d"),
-                    "obs_f": obs_val,
-                    "mos_f": mos_f,
-                    "super_mos_f": super_f,
-                    "raw_f": raw_f,
+                    "obs_f": obs_v,
+                    "mos_f": mf,
+                    "super_mos_f": sf,
+                    "hyper_mos_f": hf,
+                    "raw_f": rf,
                 })
-            if mos_errs:
-                cyc_out[f"{kind}_mos_mae"] = round(float(np.mean(mos_errs)), 2)
-            if raw_errs:
-                cyc_out[f"{kind}_raw_mae"] = round(float(np.mean(raw_errs)), 2)
-            if super_errs:
-                cyc_out[f"{kind}_super_mae"] = round(float(np.mean(super_errs)), 2)
+            if e_mos: cyc_out[f"{kind}_mos_mae"] = round(float(np.mean(e_mos)), 2)
+            if e_raw: cyc_out[f"{kind}_raw_mae"] = round(float(np.mean(e_raw)), 2)
+            if e_sup: cyc_out[f"{kind}_super_mae"] = round(float(np.mean(e_sup)), 2)
+            if e_hyp: cyc_out[f"{kind}_hyper_mae"] = round(float(np.mean(e_hyp)), 2)
         by_cycle[cyc] = cyc_out
-
     return by_cycle
+
+
+def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = CONTROL_FILE) -> dict:
+    if not os.path.exists(control_path):
+        return all_stations_out
+    with open(control_path, "r") as f:
+        ctrl = json.load(f)
+
+    schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
+    if schema not in ("original", "super", "hyper"):
+        schema = "hyper"
+    print(f"Building {OUT_JSON} using control schema: '{schema}'")
+
+    curated = {}
+    for city_label, raw_sid in ctrl.items():
+        if city_label.startswith("_") or not raw_sid:
+            continue
+        sid = str(raw_sid).strip().upper()
+        if sid not in all_stations_out or sid in curated:
+            continue
+        stn_src = all_stations_out[sid]
+        chosen_periods = stn_src.get("models", {}).get(schema, {}).get("periods") or stn_src["periods"]
+        # Strip extra model-specific keys inside latest_forecasts.json periods so schema matches exact legacy format
+        clean_periods = [
+            {
+                "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
+                "window_desc": p["window_desc"], "verify_date": p["verify_date"],
+                "raw_hrrr_f": p["raw_hrrr_f"], "mos_f": p["mos_f"], "mos_eq_f": p["mos_eq_f"],
+                "used_raw_fallback": p["used_raw_fallback"], "delta_f": p["delta_f"],
+                "holdout_mos_mae": p["holdout_mos_mae"], "holdout_raw_mae": p["holdout_raw_mae"],
+                "breakdown": p["breakdown"],
+            }
+            for p in chosen_periods
+        ]
+        curated[sid] = {
+            "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
+            "lat": stn_src["lat"], "lon": stn_src["lon"], "elev_ft": stn_src["elev_ft"],
+            "obs_date_label": stn_src["obs_date_label"],
+            "prev_obs_min": stn_src["prev_obs_min"], "prev_obs_max": stn_src["prev_obs_max"],
+            "periods": clean_periods,
+            "hourly_curve": stn_src["hourly_curve"],
+            "past_7d_verification": stn_src["past_7d_verification"],
+            "control_city": city_label,
+        }
+    return curated
 
 
 def main():
     token = get_synoptic_token()
     with open(EQ_FILE, "r") as f:
         eq_bundle = json.load(f)
+    stations = eq_bundle["stations"]
+    for sid, s in stations.items():
+        s["meta"]["elev_ft"] = normalize_station_elev(sid, s["meta"].get("elev_ft", 5000))
+    all_meta = {sid: s["meta"] for sid, s in stations.items()}
+    topo = build_neighbor_topology(all_meta)
 
-    super_models = {}
-    if os.path.isdir(SUPER_MODELS_DIR):
-        for cyc in ALL_CYCLES:
-            p = os.path.join(SUPER_MODELS_DIR, f"{cyc}.joblib")
-            if os.path.exists(p):
-                cyc_data = joblib.load(p)
-                for sid, period_map in cyc_data.items():
-                    super_models.setdefault(sid, {})[cyc] = period_map
-        print(f"Loaded Super MOS models for {len(super_models)} stations from {SUPER_MODELS_DIR}/.")
-
-    stations = {
-        sid: s for sid, s in eq_bundle["stations"].items()
-        if not is_synthetic_coop_station(sid, s.get("meta", {}).get("name", ""))
-    }
     now_utc = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     az_tz = zoneinfo.ZoneInfo("America/Phoenix")
     now_az = datetime.datetime.now(az_tz)
     today_mst = now_az.date()
 
-    latest_syn = now_utc.replace(minute=0, second=0, microsecond=0)
-    latest_syn -= datetime.timedelta(hours=(latest_syn.hour % 6))
-
-    chosen_init = None
-    chosen_cyc = None
-
+    latest_syn = now_utc.replace(minute=0, second=0, microsecond=0) - datetime.timedelta(hours=(now_utc.hour % 6))
+    chosen_init, chosen_cyc = None, None
     for back_hrs in range(0, 24, 6):
-        cand_init = latest_syn - datetime.timedelta(hours=back_hrs)
-        cyc_name = f"{cand_init.hour:02d}Z"
-        probe = fetch_fhr_all_stations(cand_init, 36, stations)
+        cand = latest_syn - datetime.timedelta(hours=back_hrs)
+        probe = fetch_fhr_all_stations(cand, 36, stations)
         if probe and "tmp_2m" in next(iter(probe.values())):
-            chosen_init = cand_init
-            chosen_cyc = cyc_name
+            chosen_init, chosen_cyc = cand, f"{cand.hour:02d}Z"
             break
-
     if chosen_init is None:
         raise RuntimeError("Could not find a complete synoptic HRRR run on AWS S3.")
-
-    print(f"Active 48-hr Synoptic HRRR Cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})")
+    print(f"Active HRRR Cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})")
 
     fhrs_to_fetch = list(range(1, 37))
     with ThreadPoolExecutor(max_workers=16) as pool:
         fhr_results = dict(zip(fhrs_to_fetch, pool.map(lambda fh: fetch_fhr_all_stations(chosen_init, fh, stations), fhrs_to_fetch)))
 
+    print("Fetching live Northern AZ global ensemble slices (GFS + 51-mem IFS + 31-mem GEFS)...")
+    live_mm = fetch_live_global_ensembles(chosen_init, all_meta)
+
     session = create_sync_session()
     syn_ids = [sid for sid, s in stations.items() if s["meta"].get("network") != "AZCLIMATE"]
     coop_ids = [sid for sid, s in stations.items() if s["meta"].get("network") == "AZCLIMATE"]
-
-    obs_start = today_mst - datetime.timedelta(days=10)
     obs_maps = {}
     if syn_ids:
-        print(f"Fetching 10-day UTC diurnal High/Low verification from Synoptic for {len(syn_ids)} stations...")
-        obs_maps.update(fetch_synoptic_recent_obs_batch(session, stations, syn_ids, obs_start, today_mst, token))
-
+        obs_maps.update(fetch_synoptic_recent_obs_batch(session, stations, syn_ids, today_mst - datetime.timedelta(days=25), today_mst, now_utc, token))
     if coop_ids:
-        coop_start = today_mst - datetime.timedelta(days=12)
-        print(f"Fetching batched un-estimated COOP High/Low verification for {len(coop_ids)} stations...")
-        obs_maps.update(fetch_coop_obs_batch(session, stations, coop_ids, coop_start, today_mst))
+        obs_maps.update(fetch_coop_obs_batch(session, stations, coop_ids, today_mst - datetime.timedelta(days=25), today_mst))
 
     hist_records = {}
     if os.path.exists(HIST_JSON):
-        with open(HIST_JSON, "r") as f:
-            hist_bundle = json.load(f)
-        if hist_bundle.get("schema_version") == 2:
-            hist_records = hist_bundle.get("records", {})
+        hb = json.load(open(HIST_JSON, "r"))
+        if hb.get("schema_version") == 2:
+            hist_records = {k: v for k, v in hb.get("records", {}).items() if k in stations}
 
-    # Backfill past 7 days BEFORE generating live forecasts so Causal EWMA has recent Super MOS base history
-    backfill_past_7_days(stations, super_models, obs_maps, hist_records, today_mst)
+    reg_hyper = {}
+    reg_pkl = os.path.join(HYPER_DIR, "_regional_pooled.pkl")
+    if os.path.exists(reg_pkl):
+        reg_hyper = pickle.load(open(reg_pkl, "rb")).get("regional", {})
+
+    # Pre-assemble var_arrays and base features across all 180 stations for mesoscale spatial context
+    var_arrays_by_stn = {}
+    sample_cycle_eqs = next(iter(stations.values()))["cycles"][chosen_cyc]
+    base_feats_by_period = {p_key: {} for p_key in sample_cycle_eqs}
+
+    for sid, s_info in stations.items():
+        va = {}
+        for vkey in HRRR_IDX_PATTERNS:
+            arr = np.full(36, np.nan, dtype=np.float32)
+            for fh in fhrs_to_fetch:
+                val = fhr_results.get(fh, {}).get(sid, {}).get(vkey)
+                if val is not None:
+                    arr[fh - 1] = val
+            va[vkey] = arr
+        var_arrays_by_stn[sid] = va
+        for p_key, eq in s_info["cycles"][chosen_cyc].items():
+            bf = extract_period_features(va, eq, chosen_init, s_info["meta"])
+            if bf:
+                base_feats_by_period[p_key][sid] = bf
 
     base_meta = {
         "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -592,157 +616,220 @@ def main():
         "hrrr_init_utc": chosen_init.strftime("%Y-%m-%d %H:%MZ"),
         "synoptic_cycle": chosen_cyc,
     }
-
     all_stations_out = {}
 
-    for stn_id, s_info in stations.items():
+    for sid, s_info in stations.items():
         meta = s_info["meta"]
-        obs_map = obs_maps.get(stn_id, {})
+        safe_sid = "".join(c for c in sid if c.isalnum() or c in ("_", "-"))
+        obs_map = obs_maps.get(sid, {})
         last_min, last_max, obs_date_lbl = get_latest_obs_display(obs_map, today_mst)
+        va = var_arrays_by_stn[sid]
+        stn_hist = hist_records.setdefault(sid, {})
 
-        var_arrays = {}
-        for vkey in HRRR_IDX_PATTERNS:
-            arr = np.full(36, np.nan, dtype=np.float32)
-            for fh in fhrs_to_fetch:
-                val = fhr_results.get(fh, {}).get(stn_id, {}).get(vkey)
-                if val is not None:
-                    arr[fh - 1] = val
-            var_arrays[vkey] = arr
+        super_pack = pickle.load(open(os.path.join(SUPER_DIR, f"{safe_sid}.pkl"), "rb")) if os.path.exists(os.path.join(SUPER_DIR, f"{safe_sid}.pkl")) else {}
+        hyper_pack = pickle.load(open(os.path.join(HYPER_DIR, f"{safe_sid}.pkl"), "rb")) if os.path.exists(os.path.join(HYPER_DIR, f"{safe_sid}.pkl")) else {}
 
         hourly_curve = []
         for fh in fhrs_to_fetch:
-            k_val = var_arrays["tmp_2m"][fh - 1]
-            if not np.isnan(k_val):
-                t_f = round((float(k_val) - 273.15) * 9.0 / 5.0 + 32.0, 1)
+            kv = va["tmp_2m"][fh - 1]
+            if not np.isnan(kv):
                 valid_az = (chosen_init + datetime.timedelta(hours=fh)).replace(tzinfo=datetime.timezone.utc).astimezone(az_tz)
-                hourly_curve.append({
-                    "fhr": fh,
-                    "time_mst": valid_az.strftime("%a %I %p"),
-                    "raw_temp_f": t_f,
-                })
+                hourly_curve.append({"fhr": fh, "time_mst": valid_az.strftime("%a %I %p"), "raw_temp_f": round((float(kv) - 273.15) * 9.0 / 5.0 + 32.0, 1)})
 
-        periods_out = []
-        super_periods_out = []
-        cycle_eqs = s_info["cycles"][chosen_cyc]
-        stn_hist = hist_records.setdefault(stn_id, {})
-
-        for p_key, eq in cycle_eqs.items():
-            feats = extract_period_features(var_arrays, eq, chosen_init, meta)
-            if not feats:
+        orig_periods, super_periods, hyper_periods = [], [], []
+        for p_key, eq in s_info["cycles"][chosen_cyc].items():
+            slot_key = f"{chosen_cyc}_{p_key}"
+            bf_raw = base_feats_by_period[p_key].get(sid)
+            if not bf_raw:
                 continue
-            feats = add_physics_features(feats, var_arrays, eq["fhrs"])
-
-            active_val, raw_val, mos_eq_val, used_fallback = eval_period_guidance(eq, feats)
+            feats = dict(bf_raw)
+            kind = eq["kind"]
             verify_dt = get_verify_date_mst(chosen_init, eq["fhrs"])
             v_iso = verify_dt.isoformat()
-            kind = eq["kind"]
+            doy = pd.Timestamp(verify_dt).dayofyear
             win_desc = format_fhr_window_desc(chosen_init, eq["fhrs"], az_tz)
+            raw_val = float(feats["hrrr_ext_t"])
+
+            # --- 1. Original MOS ---
+            ols_eq_val = float(eq["intercept"] + sum(w * feats[v] for v, w in zip(eq["predictors"], eq["weights"])))
+            ols_fb = float(eq["holdout_mos_mae"]) > float(eq["holdout_raw_mae"])
+            ols_active = raw_val if ols_fb else ols_eq_val
+            ols_bd = [{"term": "Intercept", "value": 1.0, "weight": round(eq["intercept"], 4), "contrib": round(eq["intercept"], 2)}] + [
+                {"term": v, "value": round(feats[v], 2), "weight": round(w, 4), "contrib": round(feats[v] * w, 2)}
+                for v, w in zip(eq["predictors"], eq["weights"])
+            ]
+            p_orig = {
+                "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
+                "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
+                "mos_f": round(ols_active, 1), "mos_eq_f": round(ols_eq_val, 1), "used_raw_fallback": ols_fb,
+                "delta_f": round(ols_active - raw_val, 1),
+                "holdout_mos_mae": eq["holdout_mos_mae"], "holdout_raw_mae": eq["holdout_raw_mae"],
+                "breakdown": ols_bd,
+            }
+            orig_periods.append(p_orig)
+
+            # Enrich features for Super & Hyper MOS
+            feats = add_physics_features(feats, va, eq["fhrs"])
+            feats = add_v3_trajectory_features(feats, va, eq)
+            feats = compute_single_run_meso_features(feats, meta, topo[sid], base_feats_by_period[p_key])
+
+            # --- 2. Super MOS ---
+            sp_slot = super_pack.get(slot_key)
+            super_active, super_base = ols_active, ols_eq_val
+            if sp_slot:
+                x_v2 = apply_winsor_vec(feats, PHYSICS_V2_COLS, sp_slot["stats"])
+                r_res = float(x_v2 @ sp_slot["w_ridge"] + sp_slot["b_ridge"])
+                g_res = float(sp_slot["gbdt"].predict(x_v2.reshape(1, -1))[0])
+                super_base = raw_val + 0.5 * r_res + 0.5 * g_res
+                ew_adj, ew_cnt = compute_live_ewma_drift(stn_hist, obs_map, chosen_cyc, kind, verify_dt, "super_base_f", halflife=7.0, damp=0.5)
+                sp_fb = float(sp_slot["holdout_mos_mae"]) > float(sp_slot["holdout_raw_mae"])
+                super_active = raw_val if sp_fb else (super_base + ew_adj)
+                contribs = (x_v2 - sp_slot["x_mean"]) * sp_slot["w_ridge"] * 0.5
+                top_idx = np.argsort(np.abs(contribs))[::-1][:6]
+                super_periods.append({
+                    "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
+                    "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
+                    "mos_f": round(super_active, 1), "mos_eq_f": round(super_base, 1), "used_raw_fallback": sp_fb,
+                    "delta_f": round(super_active - raw_val, 1),
+                    "holdout_mos_mae": sp_slot["holdout_mos_mae"], "holdout_raw_mae": sp_slot["holdout_raw_mae"],
+                    "ridge_alpha": sp_slot["ridge_alpha"], "ewma_obs_days": ew_cnt,
+                    "breakdown": [
+                        {"term": "Raw HRRR Anchor", "value": round(raw_val, 1), "weight": 1.0, "contrib": round(raw_val, 2)},
+                        {"term": "Ridge Linear Residual (50% wt)", "value": round(r_res, 2), "weight": 0.5, "contrib": round(0.5 * r_res, 2)},
+                        {"term": "L1-GBDT Nonlinear Residual (50% wt)", "value": round(g_res, 2), "weight": 0.5, "contrib": round(0.5 * g_res, 2)},
+                        {"term": f"Causal EWMA Drift ({ew_cnt}d obs)", "value": round(ew_adj, 2), "weight": 1.0, "contrib": round(ew_adj, 2)},
+                    ],
+                    "top_drivers": [
+                        {"term": PHYSICS_V2_COLS[i], "value": round(float(x_v2[i]), 2), "weight": round(float(sp_slot["w_ridge"][i]), 4), "contrib": round(float(contribs[i]), 2)}
+                        for i in top_idx
+                    ],
+                })
+            else:
+                super_periods.append(p_orig)
+
+            # --- 3. Hyper MOS (J2 Min T / J4 Max T) ---
+            hp_slot = hyper_pack.get(slot_key)
+            hyper_active, hyper_base, s82_val = super_active, super_base, raw_val
+            if hp_slot:
+                anen_med, anen_iqr = eval_analog_single(feats, doy, hp_slot["analog_pack"])
+                feats["anen_med_res"] = anen_med
+                feats["anen_iqr_res"] = anen_iqr
+                feats = add_static_pooled_features_single(feats, meta, topo[sid])
+                mm_win = extract_live_mm_window(sid, eq["fhrs"], kind, live_mm)
+                feats = attach_super82_single(feats, doy, mm_win, hp_slot["bias_harmonics"])
+                s82_val = float(feats["super82_mean_bc_t"])
+                if kind == "max":
+                    feats = compute_live_j4_memory_features(feats, stn_hist, obs_map, chosen_cyc, verify_dt, hp_slot)
+
+                x_h = apply_winsor_vec(feats, hp_slot["cols"], hp_slot["stats"])
+                p_lin = raw_val + float(x_h @ hp_slot["w_lin"] + hp_slot["b_lin"])
+                p_lgb = raw_val + lgb_predict_from_str(hp_slot["lgb_str"], x_h)
+                p_cat = raw_val + cb_predict_from_bytes(hp_slot["cb_bytes"], x_h)
+
+                reg_slot = reg_hyper.get(slot_key)
+                if reg_slot and reg_slot.get("lgb_str"):
+                    x_reg = apply_winsor_vec(feats, reg_slot["cols"], reg_slot["stats"])
+                    p_reg = raw_val + lgb_predict_from_str(reg_slot["lgb_str"], x_reg)
+                else:
+                    p_reg = p_lgb
+                p_anen = raw_val + anen_med
+
+                w_st = hp_slot["w_stack"]
+                if kind == "max" and hp_slot.get("gp_pack"):
+                    q25 = lgb_predict_from_str(hp_slot["q25_str"], x_h)
+                    q75 = lgb_predict_from_str(hp_slot["q75_str"], x_h)
+                    p_tuk = raw_val + 0.20 * q25 + 0.60 * (p_lgb - raw_val) + 0.20 * q75
+                    gp = hp_slot["gp_pack"]
+                    x_gp = apply_winsor_vec(feats, GLOBAL_PEER_COLS, gp["stats"])
+                    p_gp = s82_val + 0.55 * float(x_gp @ gp["w_ridge"] + gp["b_ridge"]) + 0.45 * lgb_predict_from_str(gp["lgb_str"], x_gp)
+                    cands = np.array([p_lin, p_lgb, p_cat, p_reg, p_anen, p_tuk, p_gp], dtype=np.float64)
+                    comp_names = [
+                        "Robust Ridge+Huber MOS", "LightGBM L1 Trees", "CatBoost Symmetric L1",
+                        "Regional Pooled Peer MOS", "Historical Analog Twin",
+                        "Tukey Quantile GBDT (Q25/Q50/Q75)", "82-Member Global Peer MOS",
+                    ]
+                else:
+                    cands = np.array([p_lin, p_lgb, p_cat, p_reg, p_anen], dtype=np.float64)
+                    comp_names = [
+                        "Robust Ridge+Huber MOS", "LightGBM L1 Trees", "CatBoost Symmetric L1",
+                        "Regional Pooled Peer MOS", "Historical Analog Twin",
+                    ]
+
+                hyper_base = float(cands @ w_st)
+                h_ew_adj, h_ew_cnt = compute_live_ewma_drift(stn_hist, obs_map, chosen_cyc, kind, verify_dt, "hyper_base_f", halflife=12.0, damp=0.45)
+                hp_fb = float(hp_slot["holdout_mos_mae"]) > float(hp_slot["holdout_raw_mae"])
+                hyper_active = raw_val if hp_fb else (hyper_base + h_ew_adj)
+
+                h_bd = [{"term": "Raw HRRR Anchor", "value": round(raw_val, 1), "weight": 1.0, "contrib": round(raw_val, 2)}]
+                for cname, cval, cwt in zip(comp_names, cands, w_st):
+                    res_c = float(cval - raw_val)
+                    h_bd.append({"term": cname, "value": round(res_c, 2), "weight": round(float(cwt), 3), "contrib": round(res_c * float(cwt), 2)})
+                h_bd.append({"term": f"Causal Analog EWMA ({h_ew_cnt}d obs)", "value": round(h_ew_adj, 2), "weight": 1.0, "contrib": round(h_ew_adj, 2)})
+
+                lin_c = (x_h - hp_slot["x_mean"]) * hp_slot["w_lin"]
+                top_h = np.argsort(np.abs(lin_c))[::-1][:6]
+                hyper_periods.append({
+                    "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
+                    "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
+                    "mos_f": round(hyper_active, 1), "mos_eq_f": round(hyper_base, 1), "used_raw_fallback": hp_fb,
+                    "delta_f": round(hyper_active - raw_val, 1),
+                    "holdout_mos_mae": hp_slot["holdout_mos_mae"], "holdout_raw_mae": hp_slot["holdout_raw_mae"],
+                    "hyper_arch": hp_slot["arch"], "super82_mean_f": round(s82_val, 1),
+                    "super82_spread_f": round(float(feats["super82_spread_t"]), 2), "ewma_obs_days": h_ew_cnt,
+                    "breakdown": h_bd,
+                    "top_drivers": [
+                        {"term": hp_slot["cols"][i], "value": round(float(x_h[i]), 2), "weight": round(float(hp_slot["w_lin"][i]), 4), "contrib": round(float(lin_c[i]), 2)}
+                        for i in top_h
+                    ],
+                })
+            else:
+                hyper_periods.append(super_periods[-1])
 
             cyc_slot = stn_hist.setdefault(v_iso, {}).setdefault(chosen_cyc, {})
             if p_key in ("min_1", "max_1") or kind not in cyc_slot:
                 cyc_slot[kind] = {
-                    "mos_f": round(active_val, 1),
+                    "mos_f": round(ols_active, 1),
+                    "super_mos_f": round(super_active, 1),
+                    "super_base_f": round(super_base, 2),
+                    "hyper_mos_f": round(hyper_active, 1),
+                    "hyper_base_f": round(hyper_base, 2),
+                    "glob_f": round(s82_val, 2),
                     "raw_f": round(raw_val, 1),
-                    "used_raw_fallback": used_fallback,
+                    "used_raw_fallback": ols_fb,
                     "init_utc": chosen_init.strftime("%Y-%m-%d %H:%MZ"),
                 }
 
-            breakdown = [{"term": "Intercept", "value": 1.0, "weight": round(eq["intercept"], 4), "contrib": round(eq["intercept"], 2)}]
-            for v, w in zip(eq["predictors"], eq["weights"]):
-                breakdown.append({
-                    "term": v,
-                    "value": round(feats[v], 2),
-                    "weight": round(w, 4),
-                    "contrib": round(feats[v] * w, 2),
-                })
-
-            periods_out.append({
-                "key": p_key,
-                "kind": kind,
-                "label": eq["label"],
-                "fhrs": eq["fhrs"],
-                "window_desc": win_desc,
-                "verify_date": verify_dt.strftime("%a, %b %d"),
-                "raw_hrrr_f": round(raw_val, 1),
-                "mos_f": round(active_val, 1),
-                "mos_eq_f": round(mos_eq_val, 1),
-                "used_raw_fallback": used_fallback,
-                "delta_f": round(active_val - raw_val, 1),
-                "holdout_mos_mae": eq["holdout_mos_mae"],
-                "holdout_raw_mae": eq["holdout_raw_mae"],
-                "breakdown": breakdown,
-            })
-
-            model_pair = super_models.get(stn_id, {}).get(chosen_cyc, {}).get(p_key)
-            if model_pair:
-                ewma_adj, ewma_n = compute_live_causal_ewma(stn_hist, obs_map, chosen_cyc, kind, verify_dt)
-                super_final, super_base, super_breakdown, top_drivers = eval_super_mos_guidance(model_pair, feats, ewma_adj, ewma_n)
-                if p_key in ("min_1", "max_1") or "super_mos_f" not in cyc_slot.get(kind, {}):
-                    cyc_slot[kind]["super_mos_f"] = round(super_final, 1)
-                    cyc_slot[kind]["super_base_f"] = round(super_base, 1)
-
-                super_periods_out.append({
-                    "key": p_key,
-                    "kind": kind,
-                    "label": eq["label"],
-                    "fhrs": eq["fhrs"],
-                    "window_desc": win_desc,
-                    "verify_date": verify_dt.strftime("%a, %b %d"),
-                    "raw_hrrr_f": round(raw_val, 1),
-                    "mos_f": round(super_final, 1),
-                    "mos_eq_f": round(super_base, 1),
-                    "used_raw_fallback": False,
-                    "delta_f": round(super_final - raw_val, 1),
-                    "holdout_mos_mae": eq.get("super_holdout_mae", eq["holdout_mos_mae"]),
-                    "holdout_raw_mae": eq["holdout_raw_mae"],
-                    "ridge_alpha": eq.get("super_ridge_alpha"),
-                    "ewma_obs_days": ewma_n,
-                    "breakdown": super_breakdown,
-                    "top_drivers": top_drivers,
-                })
-
-        prune_cutoff = (today_mst - datetime.timedelta(days=21)).isoformat()
+        prune_cutoff = (today_mst - datetime.timedelta(days=28)).isoformat()
         for old_iso in [d for d in stn_hist if d < prune_cutoff]:
             del stn_hist[old_iso]
 
-        all_stations_out[stn_id] = {
-            "id": stn_id,
-            "name": meta["name"],
-            "network": meta["network"],
-            "lat": meta["lat"],
-            "lon": meta["lon"],
-            "elev_ft": meta.get("elev_ft", 5000),
+        all_stations_out[sid] = {
+            "id": sid, "name": meta["name"], "network": meta["network"],
+            "lat": meta["lat"], "lon": meta["lon"], "elev_ft": meta["elev_ft"],
             "obs_date_label": obs_date_lbl,
             "prev_obs_min": round(last_min, 1) if last_min is not None else None,
             "prev_obs_max": round(last_max, 1) if last_max is not None else None,
-            "periods": periods_out,
+            "periods": orig_periods,
             "models": {
-                "original": {"periods": periods_out},
-                "super": {"periods": super_periods_out},
+                "original": {"periods": orig_periods},
+                "super": {"periods": super_periods},
+                "hyper": {"periods": hyper_periods},
             },
             "hourly_curve": hourly_curve,
-            "past_7d_verification": {},
+            "past_7d_verification": build_station_7d_verification(sid, obs_map, hist_records, today_mst),
         }
 
-    for stn_id in all_stations_out:
-        all_stations_out[stn_id]["past_7d_verification"] = build_station_7d_verification(
-            stn_id, obs_maps.get(stn_id, {}), hist_records, today_mst
-        )
-
     curated_latest_out = build_curated_latest_forecasts(all_stations_out)
-
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+    # Compact JSON serialization cuts docs/ payload size by >50%
     with open(HIST_JSON, "w") as f:
-        json.dump({"schema_version": 2, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, indent=2)
+        json.dump({"schema_version": 2, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
     with open(ALL_OUT_JSON, "w") as f:
-        json.dump({**base_meta, "stations": all_stations_out}, f, indent=2)
+        json.dump({**base_meta, "stations": all_stations_out}, f, separators=(",", ":"))
     with open(OUT_JSON, "w") as f:
         json.dump({**base_meta, "stations": curated_latest_out}, f, indent=2)
 
-    print(
-        f"Wrote {len(all_stations_out)} total stations to {ALL_OUT_JSON} and "
-        f"{len(curated_latest_out)} curated Original MOS control stations to {OUT_JSON}."
-    )
+    print(f"Wrote {len(all_stations_out)} stations to {ALL_OUT_JSON} and {len(curated_latest_out)} control stations to {OUT_JSON}.")
 
 
 if __name__ == "__main__":
