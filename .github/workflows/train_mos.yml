@@ -3,35 +3,10 @@ name: Train Northern AZ HRRR MOS Equations
 on:
   workflow_dispatch:
     inputs:
-      discover_networks:
-        description: 'Auto-discover active public Northern AZ stations (Synoptic + Raw AZ_COOP)'
-        required: true
-        default: false
-        type: boolean
-      prune_stations:
-        description: 'Remove stations with fewer than min_valid_days un-estimated days'
-        required: true
-        default: false
-        type: boolean
-      min_por_start:
-        description: 'Earliest record start date cutoff (YYYY-MM-DD)'
-        required: true
-        default: '2021-03-01'
-        type: string
-      min_valid_days:
-        description: 'Minimum valid un-estimated observation days required'
-        required: true
-        default: '1400'
-        type: string
       retrain_all:
-        description: 'Retrain ALL stations from scratch (Original + Super MOS)'
+        description: 'Retrain ALL stations (Original + Super + Hyper MOS)'
         required: true
         default: true
-        type: boolean
-      refresh_obs:
-        description: 'Force fresh Synoptic & raw AZ_COOP observation download (bypass obs_cache)'
-        required: true
-        default: false
         type: boolean
 
 permissions:
@@ -44,10 +19,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Cache HRRR-Zarr pixel series
         uses: actions/cache@v4
@@ -65,35 +40,46 @@ jobs:
           restore-keys: |
             obs-raw-diurnal-cache-
 
-      - name: Install training packages
-        run: pip install -q aiohttp fsspec joblib numcodecs "numpy<2" pandas requests scikit-learn tqdm "zarr<3"
+      - name: Cache Hyper MOS multi-model & extracted HRRR v3 matrices
+        uses: actions/cache@v4
+        with:
+          path: multimodel_cache
+          key: hyper-mos-multimodel-cache-v3
+          restore-keys: |
+            hyper-mos-multimodel-cache-v3
+            hyper-mos-multimodel-cache-v2
+            hyper-mos-multimodel-cache-
 
-      - name: Run HRRR MOS regression training
+      - name: Install training packages
+        run: |
+          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost lightgbm numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
+
+      - name: Run Unified Original + Super + Hyper MOS Training
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
-        run: |
-          ARGS="--min-por-start ${{ github.event.inputs.min_por_start }} --min-valid-days ${{ github.event.inputs.min_valid_days }}"
-          if [ "${{ github.event.inputs.discover_networks }}" = "true" ]; then
-            ARGS="$ARGS --discover-networks"
-          fi
-          if [ "${{ github.event.inputs.prune_stations }}" = "true" ]; then
-            ARGS="$ARGS --prune-stations"
-          fi
-          if [ "${{ github.event.inputs.retrain_all }}" = "true" ]; then
-            ARGS="$ARGS --retrain-all"
-          fi
-          if [ "${{ github.event.inputs.refresh_obs }}" = "true" ]; then
-            ARGS="$ARGS --refresh-obs"
-          fi
-          python -u train_mos.py $ARGS
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -u train_mos.py --workers 4 --retrain-all
 
-      - name: Commit updated stations, equations, and Super MOS models
+      - name: Publish binary model bundle to GitHub Release (models-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -I 'zstd -3 -T0' -cf mos_models_bundle.tar.zst super_models hyper_models
+          gh release view models-latest >/dev/null 2>&1 || gh release create models-latest --title "Operational MOS Model Bundle" --notes "Latest trained Super & Hyper MOS binary models (auto-updated)"
+          gh release upload models-latest mos_models_bundle.tar.zst --clobber
+
+      - name: Commit updated stations.json and mos_equations.json (keep binaries out of .git)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add stations.json mos_equations.json super_models/
+          git rm -r --cached --ignore-unmatch super_models hyper_models || true
+          grep -qxF "super_models/" .gitignore 2>/dev/null || echo "super_models/" >> .gitignore
+          grep -qxF "hyper_models/" .gitignore 2>/dev/null || echo "hyper_models/" >> .gitignore
+          git add .gitignore stations.json mos_equations.json
           if ! git diff --quiet || ! git diff --staged --quiet; then
-            git commit -m "Update Northern AZ Original & Super MOS models"
+            git commit -m "Update Northern AZ Original, Super & Hyper MOS equations"
             git pull --rebase origin main
             git push
           fi
