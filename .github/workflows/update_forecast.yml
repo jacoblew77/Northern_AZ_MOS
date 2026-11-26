@@ -15,19 +15,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
-      - name: Install GRIB & numerical packages
+      - name: Install GRIB, Global Ensemble & ML packages
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
-          pip install -q eccodes joblib "numpy<2" pandas requests scikit-learn
+          sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev zstd
+          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm numpy pandas requests scikit-learn scipy xarray "zarr>=3.2"
+
+      - name: Download trained Super & Hyper MOS model bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download models-latest -p "mos_models_bundle.tar.zst" --clobber; then
+            tar -I zstd -xf mos_models_bundle.tar.zst
+            rm -f mos_models_bundle.tar.zst
+          else
+            echo "Warning: models-latest release not found yet; run Train workflow first."
+          fi
 
       - name: Run operational MOS forecast & verification update
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
+          OMP_NUM_THREADS: '1'
         run: python -u update_forecast.py
 
       - name: Commit updated forecasts and verification history
@@ -35,5 +47,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/latest_forecasts.json docs/all_forecasts.json docs/verification_history.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Update HRRR MOS forecasts and verification"
-          git push
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Update HRRR Original, Super & Hyper MOS forecasts"
+            git pull --rebase origin main
+            git push
+          fi
