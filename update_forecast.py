@@ -10,17 +10,96 @@ update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS
 5. Writes `docs/all_forecasts.json` (with all 3 model tabs) and `docs/latest_forecasts.json`
    (using the schema selected via `_output_mos_schema` in `control_stations.json`).
 """
-import datetime
+import argparse
 import json
+import os
+
+
+def _fast_rebuild_latest(
+    all_out_path: str = "docs/all_forecasts.json",
+    out_path: str = "docs/latest_forecasts.json",
+    control_path: str = "control_stations.json",
+) -> None:
+    """Rebuilds docs/latest_forecasts.json from docs/all_forecasts.json + control_stations.json without ML/API imports."""
+    if not os.path.exists(all_out_path):
+        raise FileNotFoundError(f"{all_out_path} not found; run a full forecast update first.")
+    with open(all_out_path, "r") as f:
+        all_bundle = json.load(f)
+
+    ctrl = {}
+    if os.path.exists(control_path):
+        with open(control_path, "r") as f:
+            ctrl = json.load(f)
+
+    schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
+    if schema not in ("original", "super", "hyper"):
+        schema = "hyper"
+
+    all_stations_out = all_bundle.get("stations", {})
+    curated = {}
+    for city_label, raw_sid in ctrl.items():
+        if city_label.startswith("_") or not raw_sid:
+            continue
+        sid = str(raw_sid).strip().upper()
+        if sid not in all_stations_out or sid in curated:
+            continue
+        stn_src = all_stations_out[sid]
+        chosen_periods = stn_src.get("models", {}).get(schema, {}).get("periods") or stn_src.get("periods", [])
+        clean_periods = [
+            {
+                "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
+                "window_desc": p["window_desc"], "verify_date": p["verify_date"],
+                "raw_hrrr_f": p["raw_hrrr_f"], "mos_f": p["mos_f"], "mos_eq_f": p["mos_eq_f"],
+                "used_raw_fallback": p["used_raw_fallback"], "delta_f": p["delta_f"],
+                "holdout_mos_mae": p["holdout_mos_mae"], "holdout_raw_mae": p["holdout_raw_mae"],
+                "breakdown": p["breakdown"],
+            }
+            for p in chosen_periods
+        ]
+        curated[sid] = {
+            "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
+            "lat": stn_src["lat"], "lon": stn_src["lon"], "elev_ft": stn_src["elev_ft"],
+            "obs_date_label": stn_src.get("obs_date_label"),
+            "prev_obs_min": stn_src.get("prev_obs_min"), "prev_obs_max": stn_src.get("prev_obs_max"),
+            "periods": clean_periods,
+            "hourly_curve": stn_src.get("hourly_curve", []),
+            "past_7d_verification": stn_src.get("past_7d_verification", {}),
+            "control_city": city_label,
+        }
+
+    meta_keys = ("updated_utc", "updated_mst", "hrrr_init_utc", "synoptic_cycle")
+    out_bundle = {k: all_bundle[k] for k in meta_keys if k in all_bundle}
+    out_bundle["stations"] = curated
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w") as f:
+        json.dump(out_bundle, f, indent=2)
+
+    print(f"Fast-rebuilt {len(curated)} control stations in {out_path} (schema='{schema}', 0 ML/API imports).")
+
+
+def _early_latest_only_check() -> bool:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--latest-only", action="store_true")
+    args, _ = parser.parse_known_args()
+    if args.latest_only:
+        _fast_rebuild_latest()
+        return True
+    return False
+
+
+if __name__ == "__main__" and _early_latest_only_check():
+    raise SystemExit(0)
+
+
+import datetime
 import logging
 import math
-import os
 import pickle
 import tempfile
 import warnings
 import zoneinfo
 from concurrent.futures import ThreadPoolExecutor
-import argparse
 
 from catboost import CatBoostRegressor
 import dynamical_catalog
@@ -139,7 +218,6 @@ def fetch_live_global_ensembles(chosen_init: datetime.datetime, all_meta: dict) 
         }
         return slice(int(la_i[0]), int(la_i[-1]) + 1), slice(int(lo_i[0]), int(lo_i[-1]) + 1), stn_yx
 
-    # 1. GFS 0.25°
     try:
         ds_g = dynamical_catalog.open("noaa-gfs-forecast", chunks=None)
         inits = pd.to_datetime(ds_g["init_time"].values)
@@ -158,7 +236,6 @@ def fetch_live_global_ensembles(chosen_init: datetime.datetime, all_meta: dict) 
     except Exception as exc:
         print(f"  [!] Live GFS slice skipped: {exc}")
 
-    # 2. ECMWF IFS 51-member ENS & NOAA GEFS 31-member ENS (00Z cycle aligned causally)
     target_00z = pd.Timestamp(datetime.datetime(chosen_init.year, chosen_init.month, chosen_init.day, 0) - datetime.timedelta(days=(1 if chosen_init.hour == 0 else 0)))
     for key, cat_id, has_h5 in (("ifs", "ecmwf-ifs-ens-forecast-15-day-0-25-degree", True), ("gefs", "noaa-gefs-forecast-35-day", False)):
         try:
@@ -210,7 +287,7 @@ def extract_live_mm_window(sid: str, fhrs: list, kind: str, live_mm: dict) -> di
         pos = np.flatnonzero((e["eff_fhrs"] >= f0) & (e["eff_fhrs"] <= f1))
         if len(pos) == 0:
             continue
-        sub = e["t2m"][pos, :, iy, ix]  # (K, M)
+        sub = e["t2m"][pos, :, iy, ix]
         means = np.nanmean(sub, axis=1)
         if not np.any(np.isfinite(means)):
             continue
@@ -512,7 +589,6 @@ def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = C
             continue
         stn_src = all_stations_out[sid]
         chosen_periods = stn_src.get("models", {}).get(schema, {}).get("periods") or stn_src["periods"]
-        # Strip extra model-specific keys inside latest_forecasts.json periods so schema matches exact legacy format
         clean_periods = [
             {
                 "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
@@ -536,38 +612,8 @@ def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = C
         }
     return curated
 
-def rebuild_latest_from_all_forecasts(
-    all_out_path: str = ALL_OUT_JSON,
-    out_path: str = OUT_JSON,
-    control_path: str = CONTROL_FILE,
-) -> dict:
-    """Rebuilds docs/latest_forecasts.json from existing docs/all_forecasts.json + control_stations.json (0 API/GRIB calls)."""
-    if not os.path.exists(all_out_path):
-        raise FileNotFoundError(f"{all_out_path} not found; cannot rebuild {out_path} without a full forecast run.")
-    with open(all_out_path, "r") as f:
-        all_bundle = json.load(f)
-
-    curated_latest_out = build_curated_latest_forecasts(all_bundle.get("stations", {}), control_path=control_path)
-    meta_keys = ("updated_utc", "updated_mst", "hrrr_init_utc", "synoptic_cycle")
-    out_bundle = {k: all_bundle[k] for k in meta_keys if k in all_bundle}
-    out_bundle["stations"] = curated_latest_out
-
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w") as f:
-        json.dump(out_bundle, f, indent=2)
-
-    print(f"Fast-rebuilt {len(curated_latest_out)} control stations in {out_path} from {all_out_path} (0 API/GRIB calls).")
-    return out_bundle
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
-    args = parser.parse_args()
-
-    if args.latest_only:
-        rebuild_latest_from_all_forecasts()
-        return
-       
     token = get_synoptic_token()
     with open(EQ_FILE, "r") as f:
         eq_bundle = json.load(f)
@@ -621,7 +667,6 @@ def main():
     if os.path.exists(reg_pkl):
         reg_hyper = pickle.load(open(reg_pkl, "rb")).get("regional", {})
 
-    # Pre-assemble var_arrays and base features across all 180 stations for mesoscale spatial context
     var_arrays_by_stn = {}
     sample_cycle_eqs = next(iter(stations.values()))["cycles"][chosen_cyc]
     base_feats_by_period = {p_key: {} for p_key in sample_cycle_eqs}
@@ -681,7 +726,6 @@ def main():
             win_desc = format_fhr_window_desc(chosen_init, eq["fhrs"], az_tz)
             raw_val = float(feats["hrrr_ext_t"])
 
-            # --- 1. Original MOS ---
             ols_eq_val = float(eq["intercept"] + sum(w * feats[v] for v, w in zip(eq["predictors"], eq["weights"])))
             ols_fb = float(eq["holdout_mos_mae"]) > float(eq["holdout_raw_mae"])
             ols_active = raw_val if ols_fb else ols_eq_val
@@ -699,12 +743,10 @@ def main():
             }
             orig_periods.append(p_orig)
 
-            # Enrich features for Super & Hyper MOS
             feats = add_physics_features(feats, va, eq["fhrs"])
             feats = add_v3_trajectory_features(feats, va, eq)
             feats = compute_single_run_meso_features(feats, meta, topo[sid], base_feats_by_period[p_key])
 
-            # --- 2. Super MOS ---
             sp_slot = super_pack.get(slot_key)
             super_active, super_base = ols_active, ols_eq_val
             if sp_slot:
@@ -738,7 +780,6 @@ def main():
             else:
                 super_periods.append(p_orig)
 
-            # --- 3. Hyper MOS (J2 Min T / J4 Max T) ---
             hp_slot = hyper_pack.get(slot_key)
             hyper_active, hyper_base, s82_val = super_active, super_base, raw_val
             if hp_slot:
@@ -852,7 +893,6 @@ def main():
 
     curated_latest_out = build_curated_latest_forecasts(all_stations_out)
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
-    # Compact JSON serialization cuts docs/ payload size by >50%
     with open(HIST_JSON, "w") as f:
         json.dump({"schema_version": 2, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
     with open(ALL_OUT_JSON, "w") as f:
