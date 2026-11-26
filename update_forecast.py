@@ -20,6 +20,7 @@ import tempfile
 import warnings
 import zoneinfo
 from concurrent.futures import ThreadPoolExecutor
+import argparse
 
 from catboost import CatBoostRegressor
 import dynamical_catalog
@@ -535,8 +536,38 @@ def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = C
         }
     return curated
 
+def rebuild_latest_from_all_forecasts(
+    all_out_path: str = ALL_OUT_JSON,
+    out_path: str = OUT_JSON,
+    control_path: str = CONTROL_FILE,
+) -> dict:
+    """Rebuilds docs/latest_forecasts.json from existing docs/all_forecasts.json + control_stations.json (0 API/GRIB calls)."""
+    if not os.path.exists(all_out_path):
+        raise FileNotFoundError(f"{all_out_path} not found; cannot rebuild {out_path} without a full forecast run.")
+    with open(all_out_path, "r") as f:
+        all_bundle = json.load(f)
+
+    curated_latest_out = build_curated_latest_forecasts(all_bundle.get("stations", {}), control_path=control_path)
+    meta_keys = ("updated_utc", "updated_mst", "hrrr_init_utc", "synoptic_cycle")
+    out_bundle = {k: all_bundle[k] for k in meta_keys if k in all_bundle}
+    out_bundle["stations"] = curated_latest_out
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w") as f:
+        json.dump(out_bundle, f, indent=2)
+
+    print(f"Fast-rebuilt {len(curated_latest_out)} control stations in {out_path} from {all_out_path} (0 API/GRIB calls).")
+    return out_bundle
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
+    args = parser.parse_args()
+
+    if args.latest_only:
+        rebuild_latest_from_all_forecasts()
+        return
+       
     token = get_synoptic_token()
     with open(EQ_FILE, "r") as f:
         eq_bundle = json.load(f)
