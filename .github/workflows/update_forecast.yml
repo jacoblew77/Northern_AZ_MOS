@@ -23,7 +23,7 @@ jobs:
       - name: Install GRIB, Global Ensemble & ML packages
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev zstd
-          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm numpy pandas requests scikit-learn scipy xarray "zarr>=3.2"
+          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
 
       - name: Download trained Super & Hyper MOS model bundle
         env:
@@ -50,5 +50,22 @@ jobs:
           if ! git diff --quiet || ! git diff --staged --quiet; then
             git commit -m "Update HRRR Original, Super & Hyper MOS forecasts"
             git pull --rebase origin main
+            git push
+          fi
+
+      - name: Publish latest_forecasts.json to Latest_JMOS
+        env:
+          LATEST_JMOS_TOKEN: ${{ secrets.LATEST_JMOS_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          rm -rf /tmp/latest_jmos
+          git clone "https://x-access-token:${LATEST_JMOS_TOKEN}@github.com/${REPO_OWNER}/Latest_JMOS.git" /tmp/latest_jmos
+          cp docs/latest_forecasts.json /tmp/latest_jmos/latest_forecasts.json
+          cd /tmp/latest_jmos
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add latest_forecasts.json
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Update latest_forecasts.json"
             git push
           fi
