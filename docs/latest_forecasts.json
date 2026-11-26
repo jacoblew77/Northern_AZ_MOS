@@ -1,6 +1,6 @@
 {
-  "updated_utc": "2026-11-26 08:50 UTC",
-  "updated_mst": "2026-11-26 01:49 AM MST",
+  "updated_utc": "2026-11-26 12:50 UTC",
+  "updated_mst": "2026-11-26 05:48 AM MST",
   "hrrr_init_utc": "2026-11-26 06:00Z",
   "synoptic_cycle": "06Z",
   "stations": {
@@ -2562,7 +2562,7 @@
               "obs_f": null,
               "mos_f": 35.0,
               "super_mos_f": 31.9,
-              "hyper_mos_f": 32.6,
+              "hyper_mos_f": 32.5,
               "raw_f": 45.5
             }
           ],
@@ -3558,7 +3558,7 @@
               "obs_f": null,
               "mos_f": 23.7,
               "super_mos_f": 24.5,
-              "hyper_mos_f": 23.5,
+              "hyper_mos_f": 23.6,
               "raw_f": 35.6
             }
           ],
@@ -4628,7 +4628,7 @@
               "obs_f": null,
               "mos_f": 69.7,
               "super_mos_f": 69.8,
-              "hyper_mos_f": 69.3,
+              "hyper_mos_f": 69.4,
               "raw_f": 66.8
             }
           ],
@@ -6546,7 +6546,7 @@
               "obs_f": null,
               "mos_f": 27.1,
               "super_mos_f": 25.8,
-              "hyper_mos_f": 25.7,
+              "hyper_mos_f": 25.8,
               "raw_f": 33.5
             }
           ],
@@ -7640,7 +7640,7 @@
               "obs_f": null,
               "mos_f": 56.8,
               "super_mos_f": 58.7,
-              "hyper_mos_f": 59.0,
+              "hyper_mos_f": 59.1,
               "raw_f": 56.8
             }
           ],
@@ -8562,7 +8562,7 @@
               "obs_f": null,
               "mos_f": 30.3,
               "super_mos_f": 28.9,
-              "hyper_mos_f": 27.3,
+              "hyper_mos_f": 27.4,
               "raw_f": 42.3
             }
           ],
@@ -8636,7 +8636,7 @@
               "obs_f": null,
               "mos_f": 69.7,
               "super_mos_f": 70.8,
-              "hyper_mos_f": 68.4,
+              "hyper_mos_f": 68.5,
               "raw_f": 70.4
             }
           ],
@@ -9608,7 +9608,7 @@
               "obs_f": null,
               "mos_f": 71.7,
               "super_mos_f": 71.1,
-              "hyper_mos_f": 71.1,
+              "hyper_mos_f": 71.0,
               "raw_f": 69.1
             }
           ],
@@ -10568,7 +10568,7 @@
               "obs_f": null,
               "mos_f": 53.9,
               "super_mos_f": 53.7,
-              "hyper_mos_f": 54.9,
+              "hyper_mos_f": 54.8,
               "raw_f": 54.6
             }
           ],
@@ -11460,7 +11460,7 @@
               "obs_f": null,
               "mos_f": 30.7,
               "super_mos_f": 31.4,
-              "hyper_mos_f": 30.7,
+              "hyper_mos_f": 30.8,
               "raw_f": 32.8
             }
           ],
@@ -11534,7 +11534,7 @@
               "obs_f": null,
               "mos_f": 53.6,
               "super_mos_f": 55.5,
-              "hyper_mos_f": 55.4,
+              "hyper_mos_f": 55.6,
               "raw_f": 54.8
             }
           ],
@@ -15482,7 +15482,7 @@
               "obs_f": null,
               "mos_f": 63.1,
               "super_mos_f": 64.5,
-              "hyper_mos_f": 65.0,
+              "hyper_mos_f": 65.1,
               "raw_f": 63.8
             }
           ],
@@ -17358,7 +17358,7 @@
               "obs_f": null,
               "mos_f": 26.4,
               "super_mos_f": 24.0,
-              "hyper_mos_f": 24.2,
+              "hyper_mos_f": 24.3,
               "raw_f": 28.0
             }
           ],
@@ -17432,7 +17432,7 @@
               "obs_f": null,
               "mos_f": 55.1,
               "super_mos_f": 55.1,
-              "hyper_mos_f": 56.4,
+              "hyper_mos_f": 56.3,
               "raw_f": 53.1
             }
           ],
@@ -18392,7 +18392,7 @@
               "obs_f": null,
               "mos_f": 53.0,
               "super_mos_f": 54.1,
-              "hyper_mos_f": 54.6,
+              "hyper_mos_f": 54.7,
               "raw_f": 51.6
             }
           ],
@@ -20330,7 +20330,7 @@
               "obs_f": null,
               "mos_f": 53.1,
               "super_mos_f": 52.9,
-              "hyper_mos_f": 53.3,
+              "hyper_mos_f": 53.4,
               "raw_f": 51.5
             }
           ],
@@ -22242,7 +22242,7 @@
               "obs_f": null,
               "mos_f": 16.0,
               "super_mos_f": 13.9,
-              "hyper_mos_f": 14.3,
+              "hyper_mos_f": 14.4,
               "raw_f": 28.1
             }
           ],
@@ -24210,7 +24210,7 @@
               "obs_f": null,
               "mos_f": 19.8,
               "super_mos_f": 21.0,
-              "hyper_mos_f": 20.5,
+              "hyper_mos_f": 20.6,
               "raw_f": 24.6
             }
           ],
