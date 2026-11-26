@@ -6,7 +6,17 @@
     "synoptic_id": "AZ82",
     "lat": 34.3973,
     "lon": -110.5298,
-    "elev_ft": 6657
+    "elev_ft": 6657,
+    "clim_min_w": [
+      42.4455,
+      -16.987,
+      -6.8165
+    ],
+    "clim_max_w": [
+      65.442,
+      -18.3426,
+      -6.0146
+    ]
   },
   "KCMR": {
     "name": "Williams / Clark Field",
@@ -16,7 +26,17 @@
     "lon": -112.1944,
     "elev_ft": 6691,
     "source": "SYNOPTIC",
-    "synoptic_id": "KCMR"
+    "synoptic_id": "KCMR",
+    "clim_min_w": [
+      37.7296,
+      -15.6115,
+      -7.5654
+    ],
+    "clim_max_w": [
+      65.1444,
+      -18.4984,
+      -7.1375
+    ]
   },
   "KFLG": {
     "name": "Flagstaff Pulliam Airport",
@@ -26,7 +46,17 @@
     "lon": -111.6692,
     "elev_ft": 7011,
     "source": "SYNOPTIC",
-    "synoptic_id": "KFLG"
+    "synoptic_id": "KFLG",
+    "clim_min_w": [
+      34.1043,
+      -15.7842,
+      -7.1759
+    ],
+    "clim_max_w": [
+      63.1571,
+      -18.9725,
+      -6.8822
+    ]
   },
   "KGCN": {
     "name": "Grand Canyon Nat'l Park Arpt",
@@ -36,7 +66,17 @@
     "lon": -112.147,
     "elev_ft": 6609,
     "source": "SYNOPTIC",
-    "synoptic_id": "KGCN"
+    "synoptic_id": "KGCN",
+    "clim_min_w": [
+      31.2182,
+      -15.5414,
+      -7.6397
+    ],
+    "clim_max_w": [
+      65.5691,
+      -20.6747,
+      -6.811
+    ]
   },
   "KINW": {
     "name": "Winslow-Lindbergh Regional",
@@ -46,7 +86,17 @@
     "lon": -110.7225,
     "elev_ft": 4941,
     "source": "SYNOPTIC",
-    "synoptic_id": "KINW"
+    "synoptic_id": "KINW",
+    "clim_min_w": [
+      42.0473,
+      -20.3488,
+      -7.3758
+    ],
+    "clim_max_w": [
+      74.5549,
+      -22.0605,
+      -5.3476
+    ]
   },
   "KJTC": {
     "name": "Springerville Municipal Airport",
@@ -55,7 +105,17 @@
     "synoptic_id": "KJTC",
     "lat": 34.1294,
     "lon": -109.3109,
-    "elev_ft": 7054
+    "elev_ft": 7054,
+    "clim_min_w": [
+      38.4435,
+      -16.702,
+      -6.5727
+    ],
+    "clim_max_w": [
+      67.3756,
+      -17.8716,
+      -5.5208
+    ]
   },
   "KP52": {
     "name": "Cottonwood Airport",
@@ -64,7 +124,17 @@
     "synoptic_id": "KP52",
     "lat": 34.7301,
     "lon": -112.0351,
-    "elev_ft": 3560
+    "elev_ft": 3560,
+    "clim_min_w": [
+      48.6249,
+      -16.9362,
+      -7.1748
+    ],
+    "clim_max_w": [
+      78.5646,
+      -20.379,
+      -6.3834
+    ]
   },
   "KPAN": {
     "name": "Payson Airport",
@@ -74,7 +144,17 @@
     "lon": -111.3393,
     "elev_ft": 5157,
     "source": "SYNOPTIC",
-    "synoptic_id": "KPAN"
+    "synoptic_id": "KPAN",
+    "clim_min_w": [
+      48.7579,
+      -15.1302,
+      -7.3417
+    ],
+    "clim_max_w": [
+      70.876,
+      -18.8048,
+      -6.4524
+    ]
   },
   "KPGA": {
     "name": "Page Municipal Airport",
@@ -84,7 +164,17 @@
     "lon": -111.4483,
     "elev_ft": 4316,
     "source": "SYNOPTIC",
-    "synoptic_id": "KPGA"
+    "synoptic_id": "KPGA",
+    "clim_min_w": [
+      51.5607,
+      -21.3635,
+      -6.8952
+    ],
+    "clim_max_w": [
+      73.4906,
+      -25.6148,
+      -6.022
+    ]
   },
   "KPRC": {
     "name": "Prescott Regional Airport",
@@ -94,7 +184,17 @@
     "lon": -112.4196,
     "elev_ft": 5045,
     "source": "SYNOPTIC",
-    "synoptic_id": "KPRC"
+    "synoptic_id": "KPRC",
+    "clim_min_w": [
+      44.208,
+      -17.979,
+      -7.035
+    ],
+    "clim_max_w": [
+      71.7564,
+      -18.3393,
+      -6.3391
+    ]
   },
   "KRQE": {
     "name": "Window Rock Airport",
@@ -104,7 +204,17 @@
     "lon": -109.0603,
     "elev_ft": 6745,
     "source": "SYNOPTIC",
-    "synoptic_id": "KRQE"
+    "synoptic_id": "KRQE",
+    "clim_min_w": [
+      32.9968,
+      -18.1436,
+      -6.8964
+    ],
+    "clim_max_w": [
+      67.1854,
+      -20.2249,
+      -6.5031
+    ]
   },
   "KSEZ": {
     "name": "Sedona Airport",
@@ -114,7 +224,17 @@
     "lon": -111.7884,
     "elev_ft": 4830,
     "source": "SYNOPTIC",
-    "synoptic_id": "KSEZ"
+    "synoptic_id": "KSEZ",
+    "clim_min_w": [
+      53.6549,
+      -15.7474,
+      -7.0423
+    ],
+    "clim_max_w": [
+      74.9193,
+      -19.9139,
+      -6.4927
+    ]
   },
   "KSOW": {
     "name": "Show Low Regional Airport",
@@ -124,7 +244,17 @@
     "lon": -110.0056,
     "elev_ft": 6415,
     "source": "SYNOPTIC",
-    "synoptic_id": "KSOW"
+    "synoptic_id": "KSOW",
+    "clim_min_w": [
+      41.599,
+      -17.7278,
+      -6.664
+    ],
+    "clim_max_w": [
+      67.0365,
+      -19.7963,
+      -5.5115
+    ]
   },
   "KTYL": {
     "name": "Taylor Airport",
@@ -133,7 +263,17 @@
     "synoptic_id": "KTYL",
     "lat": 34.4527,
     "lon": -110.115,
-    "elev_ft": 5823
+    "elev_ft": 5823,
+    "clim_min_w": [
+      40.084,
+      -18.2685,
+      -7.2317
+    ],
+    "clim_max_w": [
+      70.1183,
+      -20.1507,
+      -5.8093
+    ]
   },
   "AZ0159": {
     "name": "Alpine COOP",
@@ -143,7 +283,17 @@
     "lon": -109.1436,
     "elev_ft": 7999,
     "source": "IEM_COOP",
-    "az_coop_id": "ALPA3"
+    "az_coop_id": "ALPA3",
+    "clim_min_w": [
+      30.3795,
+      -14.6496,
+      -6.5713
+    ],
+    "clim_max_w": [
+      62.9509,
+      -16.7277,
+      -5.1826
+    ]
   },
   "AZ0586": {
     "name": "Bagdad COOP",
@@ -153,7 +303,17 @@
     "lon": -113.1739,
     "elev_ft": 3970,
     "source": "IEM_COOP",
-    "az_coop_id": "BDDA3"
+    "az_coop_id": "BDDA3",
+    "clim_min_w": [
+      46.2159,
+      -17.392,
+      -8.1025
+    ],
+    "clim_max_w": [
+      76.7225,
+      -18.8125,
+      -6.7867
+    ]
   },
   "AZ0678": {
     "name": "Bellemont WFO",
@@ -163,7 +323,17 @@
     "lon": -111.8221,
     "elev_ft": 7152,
     "source": "IEM_COOP",
-    "az_coop_id": "FGZ"
+    "az_coop_id": "FGZ",
+    "clim_min_w": [
+      28.7587,
+      -15.5145,
+      -7.5399
+    ],
+    "clim_max_w": [
+      62.9943,
+      -18.4261,
+      -6.6895
+    ]
   },
   "AZ0750": {
     "name": "Betatakin (Navajo Nat'l Mon)",
@@ -173,7 +343,17 @@
     "lon": -110.5419,
     "elev_ft": 7297,
     "source": "IEM_COOP",
-    "az_coop_id": "BETA3"
+    "az_coop_id": "BETA3",
+    "clim_min_w": [
+      40.3872,
+      -17.7327,
+      -7.6297
+    ],
+    "clim_max_w": [
+      64.5586,
+      -22.9513,
+      -7.0763
+    ]
   },
   "AZ0871": {
     "name": "Blue Ridge RS COOP",
@@ -183,7 +363,17 @@
     "lon": -111.1922,
     "elev_ft": 6903,
     "source": "IEM_COOP",
-    "az_coop_id": "BRGA3"
+    "az_coop_id": "BRGA3",
+    "clim_min_w": [
+      34.0184,
+      -17.3115,
+      -7.206
+    ],
+    "clim_max_w": [
+      65.1223,
+      -18.8784,
+      -6.4242
+    ]
   },
   "AZ1001": {
     "name": "Bright Angel RS COOP",
@@ -193,7 +383,17 @@
     "lon": -112.0619,
     "elev_ft": 8389,
     "source": "IEM_COOP",
-    "az_coop_id": "NRMA3"
+    "az_coop_id": "NRMA3",
+    "clim_min_w": [
+      32.1792,
+      -16.0243,
+      -6.9455
+    ],
+    "clim_max_w": [
+      55.9887,
+      -22.5971,
+      -7.3606
+    ]
   },
   "AZ1248": {
     "name": "Canyon de Chelly COOP",
@@ -203,7 +403,17 @@
     "lon": -109.5389,
     "elev_ft": 5545,
     "source": "IEM_COOP",
-    "az_coop_id": "CHNA3"
+    "az_coop_id": "CHNA3",
+    "clim_min_w": [
+      38.4762,
+      -20.0023,
+      -7.2126
+    ],
+    "clim_max_w": [
+      70.6028,
+      -24.2789,
+      -5.8951
+    ]
   },
   "AZ2109": {
     "name": "Cordes COOP",
@@ -213,7 +423,17 @@
     "lon": -112.165,
     "elev_ft": 3782,
     "source": "IEM_COOP",
-    "az_coop_id": "CORA3"
+    "az_coop_id": "CORA3",
+    "clim_min_w": [
+      49.4589,
+      -15.6344,
+      -8.009
+    ],
+    "clim_max_w": [
+      78.7562,
+      -19.0205,
+      -6.49
+    ]
   },
   "AZ3009": {
     "name": "Flagstaff 4 SW COOP",
@@ -223,7 +443,17 @@
     "lon": -111.7311,
     "elev_ft": 7110,
     "source": "IEM_COOP",
-    "az_coop_id": "FLSA3"
+    "az_coop_id": "FLSA3",
+    "clim_min_w": [
+      28.0814,
+      -15.3926,
+      -7.4155
+    ],
+    "clim_max_w": [
+      61.9792,
+      -18.3015,
+      -6.9414
+    ]
   },
   "AZ3013": {
     "name": "Flagstaff 14N COOP",
@@ -233,7 +463,17 @@
     "lon": -111.7293,
     "elev_ft": 8151,
     "source": "IEM_COOP",
-    "az_coop_id": "FGNA3"
+    "az_coop_id": "FGNA3",
+    "clim_min_w": [
+      27.7931,
+      -16.8612,
+      -7.6205
+    ],
+    "clim_max_w": [
+      57.6386,
+      -18.9733,
+      -7.4695
+    ]
   },
   "AZ3582": {
     "name": "Grand Canyon Visitor Center COOP",
@@ -243,7 +483,17 @@
     "lon": -112.1098,
     "elev_ft": 7107,
     "source": "IEM_COOP",
-    "az_coop_id": "GCVA3"
+    "az_coop_id": "GCVA3",
+    "clim_min_w": [
+      41.7136,
+      -16.6559,
+      -7.4752
+    ],
+    "clim_max_w": [
+      62.4963,
+      -21.3808,
+      -6.7014
+    ]
   },
   "AZ3584": {
     "name": "Grand Canyon East Entrance COOP",
@@ -253,7 +503,17 @@
     "lon": -111.8304,
     "elev_ft": 7439,
     "source": "IEM_COOP",
-    "az_coop_id": "GCEA3"
+    "az_coop_id": "GCEA3",
+    "clim_min_w": [
+      41.4605,
+      -17.9231,
+      -7.2706
+    ],
+    "clim_max_w": [
+      62.2941,
+      -21.3187,
+      -6.8892
+    ]
   },
   "AZ3828": {
     "name": "Happy Jack RS COOP",
@@ -263,7 +523,17 @@
     "lon": -111.4139,
     "elev_ft": 7585,
     "source": "IEM_COOP",
-    "az_coop_id": "HPJA3"
+    "az_coop_id": "HPJA3",
+    "clim_min_w": [
+      33.9149,
+      -14.228,
+      -7.0889
+    ],
+    "clim_max_w": [
+      59.7806,
+      -18.6851,
+      -6.8849
+    ]
   },
   "AZ3961": {
     "name": "Heber Black Mesa RS COOP",
@@ -273,7 +543,17 @@
     "lon": -110.5581,
     "elev_ft": 6631,
     "source": "IEM_COOP",
-    "az_coop_id": "HBRA3"
+    "az_coop_id": "HBRA3",
+    "clim_min_w": [
+      36.5913,
+      -16.9123,
+      -6.9182
+    ],
+    "clim_max_w": [
+      65.4525,
+      -17.7475,
+      -5.4641
+    ]
   },
   "AZ4453": {
     "name": "Jerome COOP",
@@ -283,7 +563,17 @@
     "lon": -112.1114,
     "elev_ft": 4742,
     "source": "IEM_COOP",
-    "az_coop_id": "JRMA3"
+    "az_coop_id": "JRMA3",
+    "clim_min_w": [
+      51.5832,
+      -15.942,
+      -6.9494
+    ],
+    "clim_max_w": [
+      71.235,
+      -20.5597,
+      -6.2062
+    ]
   },
   "AZ5412": {
     "name": "Mc Nary 2N COOP",
@@ -293,7 +583,17 @@
     "lon": -109.8589,
     "elev_ft": 7398,
     "source": "IEM_COOP",
-    "az_coop_id": "MNYA3"
+    "az_coop_id": "MNYA3",
+    "clim_min_w": [
+      35.726,
+      -15.5703,
+      -7.4196
+    ],
+    "clim_max_w": [
+      63.2045,
+      -18.0005,
+      -6.1124
+    ]
   },
   "AZ5494": {
     "name": "Meteor Crater COOP",
@@ -303,7 +603,17 @@
     "lon": -111.0233,
     "elev_ft": 5518,
     "source": "IEM_COOP",
-    "az_coop_id": "MTRA3"
+    "az_coop_id": "MTRA3",
+    "clim_min_w": [
+      43.6562,
+      -18.4163,
+      -5.6524
+    ],
+    "clim_max_w": [
+      69.0806,
+      -21.3774,
+      -5.5486
+    ]
   },
   "AZ5635": {
     "name": "Montezuma Castle Nat'l Mon",
@@ -313,7 +623,17 @@
     "lon": -111.835,
     "elev_ft": 3212,
     "source": "IEM_COOP",
-    "az_coop_id": "MTZA3"
+    "az_coop_id": "MTZA3",
+    "clim_min_w": [
+      43.91,
+      -18.9637,
+      -7.4253
+    ],
+    "clim_max_w": [
+      81.8923,
+      -19.8974,
+      -5.7634
+    ]
   },
   "AZ5825": {
     "name": "Natural Bridge COOP",
@@ -323,7 +643,17 @@
     "lon": -111.4533,
     "elev_ft": 4626,
     "source": "IEM_COOP",
-    "az_coop_id": "TNBA3"
+    "az_coop_id": "TNBA3",
+    "clim_min_w": [
+      46.7027,
+      -16.193,
+      -7.6998
+    ],
+    "clim_max_w": [
+      73.9699,
+      -17.986,
+      -5.6315
+    ]
   },
   "AZ6190": {
     "name": "Painted Desert NP",
@@ -333,7 +663,17 @@
     "lon": -109.7688,
     "elev_ft": 5781,
     "source": "IEM_COOP",
-    "az_coop_id": "PAIA3"
+    "az_coop_id": "PAIA3",
+    "clim_min_w": [
+      40.3718,
+      -18.528,
+      -7.588
+    ],
+    "clim_max_w": [
+      71.0761,
+      -21.671,
+      -6.3477
+    ]
   },
   "AZ6323": {
     "name": "Payson COOP",
@@ -343,7 +683,17 @@
     "lon": -111.3333,
     "elev_ft": 4888,
     "source": "IEM_COOP",
-    "az_coop_id": "PYSA3"
+    "az_coop_id": "PYSA3",
+    "clim_min_w": [
+      41.5882,
+      -16.6706,
+      -7.7941
+    ],
+    "clim_max_w": [
+      73.7536,
+      -17.913,
+      -6.27
+    ]
   },
   "AZ6468": {
     "name": "Petrified Forest NP",
@@ -353,7 +703,17 @@
     "lon": -109.8925,
     "elev_ft": 5407,
     "source": "IEM_COOP",
-    "az_coop_id": "PTFA3"
+    "az_coop_id": "PTFA3",
+    "clim_min_w": [
+      39.9116,
+      -19.74,
+      -7.8007
+    ],
+    "clim_max_w": [
+      72.5438,
+      -21.5744,
+      -5.8137
+    ]
   },
   "AZ6471": {
     "name": "Phantom Ranch (Grand Canyon)",
@@ -361,9 +721,19 @@
     "iem_id": "AZ6471",
     "lat": 36.1056,
     "lon": -112.095,
-    "elev_ft": 6870,
+    "elev_ft": 2530,
     "source": "IEM_COOP",
-    "az_coop_id": "PHRA3"
+    "az_coop_id": "PHRA3",
+    "clim_min_w": [
+      56.3466,
+      -19.7083,
+      -6.2378
+    ],
+    "clim_max_w": [
+      83.7652,
+      -23.45,
+      -5.995
+    ]
   },
   "AZ6653": {
     "name": "Pleasant Valley R S COOP",
@@ -373,7 +743,17 @@
     "lon": -110.9442,
     "elev_ft": 5085,
     "source": "IEM_COOP",
-    "az_coop_id": "YNGA3"
+    "az_coop_id": "YNGA3",
+    "clim_min_w": [
+      38.2994,
+      -16.269,
+      -8.7414
+    ],
+    "clim_max_w": [
+      72.2459,
+      -18.447,
+      -6.2061
+    ]
   },
   "AZ6796": {
     "name": "Prescott COOP",
@@ -383,7 +763,17 @@
     "lon": -112.4322,
     "elev_ft": 5522,
     "source": "IEM_COOP",
-    "az_coop_id": "PSTA3"
+    "az_coop_id": "PSTA3",
+    "clim_min_w": [
+      40.5886,
+      -17.9517,
+      -7.0559
+    ],
+    "clim_max_w": [
+      71.8848,
+      -18.3487,
+      -6.4665
+    ]
   },
   "AZ7435": {
     "name": "Saint Johns COOP",
@@ -393,7 +783,17 @@
     "lon": -109.4028,
     "elev_ft": 5791,
     "source": "IEM_COOP",
-    "az_coop_id": "STJA3"
+    "az_coop_id": "STJA3",
+    "clim_min_w": [
+      39.9778,
+      -19.7268,
+      -6.9597
+    ],
+    "clim_max_w": [
+      72.6248,
+      -20.4764,
+      -5.5155
+    ]
   },
   "AZ7488": {
     "name": "Sanders COOP",
@@ -403,7 +803,17 @@
     "lon": -109.3222,
     "elev_ft": 5879,
     "source": "IEM_COOP",
-    "az_coop_id": "SANA3"
+    "az_coop_id": "SANA3",
+    "clim_min_w": [
+      36.5207,
+      -17.5325,
+      -8.8802
+    ],
+    "clim_max_w": [
+      70.6261,
+      -20.1889,
+      -5.8292
+    ]
   },
   "AZ7716": {
     "name": "Seligman COOP",
@@ -413,7 +823,17 @@
     "lon": -112.8797,
     "elev_ft": 5246,
     "source": "IEM_COOP",
-    "az_coop_id": "SELA3"
+    "az_coop_id": "SELA3",
+    "clim_min_w": [
+      38.1523,
+      -16.7138,
+      -7.121
+    ],
+    "clim_max_w": [
+      73.9448,
+      -19.7797,
+      -7.1482
+    ]
   },
   "AZ8162": {
     "name": "Springerville COOP",
@@ -423,7 +843,17 @@
     "lon": -109.2864,
     "elev_ft": 6965,
     "source": "IEM_COOP",
-    "az_coop_id": "SPVA3"
+    "az_coop_id": "SPVA3",
+    "clim_min_w": [
+      33.4862,
+      -17.6155,
+      -7.1846
+    ],
+    "clim_max_w": [
+      69.6673,
+      -17.665,
+      -4.7685
+    ]
   },
   "AZ8326": {
     "name": "Sunrise Mountain COOP",
@@ -433,7 +863,17 @@
     "lon": -109.563,
     "elev_ft": 9400,
     "source": "IEM_COOP",
-    "az_coop_id": "SMTA3"
+    "az_coop_id": "SMTA3",
+    "clim_min_w": [
+      27.7485,
+      -14.9862,
+      -7.0955
+    ],
+    "clim_max_w": [
+      56.7547,
+      -15.1057,
+      -8.0862
+    ]
   },
   "AZ8329": {
     "name": "Sunset Crater NM",
@@ -443,7 +883,17 @@
     "lon": -111.5436,
     "elev_ft": 6969,
     "source": "IEM_COOP",
-    "az_coop_id": "SCIA3"
+    "az_coop_id": "SCIA3",
+    "clim_min_w": [
+      31.2199,
+      -18.1356,
+      -6.265
+    ],
+    "clim_max_w": [
+      64.2503,
+      -19.208,
+      -6.1495
+    ]
   },
   "AZ8468": {
     "name": "Teec Nos Pos COOP",
@@ -453,7 +903,17 @@
     "lon": -109.09,
     "elev_ft": 5200,
     "source": "IEM_COOP",
-    "az_coop_id": "TEEA3"
+    "az_coop_id": "TEEA3",
+    "clim_min_w": [
+      45.0448,
+      -21.0696,
+      -6.8966
+    ],
+    "clim_max_w": [
+      71.5687,
+      -23.9603,
+      -6.0234
+    ]
   },
   "AZ8904": {
     "name": "Tuzigoot Nat'l Monument",
@@ -463,7 +923,17 @@
     "lon": -112.0264,
     "elev_ft": 3396,
     "source": "IEM_COOP",
-    "az_coop_id": "TNMA3"
+    "az_coop_id": "TNMA3",
+    "clim_min_w": [
+      47.3309,
+      -18.1591,
+      -7.4145
+    ],
+    "clim_max_w": [
+      82.0041,
+      -20.7584,
+      -6.2361
+    ]
   },
   "AZ9156": {
     "name": "Walnut Canyon N.M. COOP",
@@ -473,7 +943,17 @@
     "lon": -111.5067,
     "elev_ft": 6716,
     "source": "IEM_COOP",
-    "az_coop_id": "WALA3"
+    "az_coop_id": "WALA3",
+    "clim_min_w": [
+      37.0339,
+      -17.7925,
+      -7.4055
+    ],
+    "clim_max_w": [
+      66.2488,
+      -19.1147,
+      -6.946
+    ]
   },
   "AZ9158": {
     "name": "Walnut Creek COOP",
@@ -483,7 +963,17 @@
     "lon": -112.8097,
     "elev_ft": 5056,
     "source": "IEM_COOP",
-    "az_coop_id": "PALA3"
+    "az_coop_id": "PALA3",
+    "clim_min_w": [
+      37.01,
+      -16.4652,
+      -7.3514
+    ],
+    "clim_max_w": [
+      74.1027,
+      -18.8454,
+      -5.556
+    ]
   },
   "AZ9359": {
     "name": "Williams COOP",
@@ -493,7 +983,17 @@
     "lon": -112.1929,
     "elev_ft": 6896,
     "source": "IEM_COOP",
-    "az_coop_id": "WLLA3"
+    "az_coop_id": "WLLA3",
+    "clim_min_w": [
+      36.6175,
+      -15.4164,
+      -7.4977
+    ],
+    "clim_max_w": [
+      66.3343,
+      -18.2756,
+      -6.6839
+    ]
   },
   "AZ9370": {
     "name": "Williams 35 NNW COOP",
@@ -503,7 +1003,17 @@
     "lon": -112.3374,
     "elev_ft": 5984,
     "source": "IEM_COOP",
-    "az_coop_id": "BBRA3"
+    "az_coop_id": "BBRA3",
+    "clim_min_w": [
+      38.6797,
+      -16.5998,
+      -7.4482
+    ],
+    "clim_max_w": [
+      67.9624,
+      -20.6636,
+      -6.7506
+    ]
   },
   "AZ9542": {
     "name": "Wupatki NM",
@@ -513,799 +1023,17 @@
     "lon": -111.3703,
     "elev_ft": 4816,
     "source": "IEM_COOP",
-    "az_coop_id": "WPTA3"
-  },
-  "AZPA3": {
-    "name": "Aztca_Port1 RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZPA3",
-    "lat": 35.6717,
-    "lon": -113.1217,
-    "elev_ft": 6480
-  },
-  "QFLA3": {
-    "name": "Flagstaff RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QFLA3",
-    "lat": 35.1411,
-    "lon": -111.6725,
-    "elev_ft": 6903
-  },
-  "QHBA3": {
-    "name": "Humbug Creek RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QHBA3",
-    "lat": 34.11,
-    "lon": -112.3,
-    "elev_ft": 5250
-  },
-  "QHEA3": {
-    "name": "Heber RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QHEA3",
-    "lat": 34.3978,
-    "lon": -110.5644,
-    "elev_ft": 6635
-  },
-  "QLMA3": {
-    "name": "Mountain Lion RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QLMA3",
-    "lat": 33.6951,
-    "lon": -109.7108,
-    "elev_ft": 7269
-  },
-  "QNMA3": {
-    "name": "Navajo Monument RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QNMA3",
-    "lat": 36.6767,
-    "lon": -110.5439,
-    "elev_ft": 7204
-  },
-  "QOCA3": {
-    "name": "Oak Creek RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QOCA3",
-    "lat": 34.9469,
-    "lon": -111.7544,
-    "elev_ft": 4804
-  },
-  "QPVA3": {
-    "name": "Pleasant Valley RAWS",
-    "network": "RAWS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "QPVA3",
-    "lat": 34.0886,
-    "lon": -110.9423,
-    "elev_ft": 5232
-  },
-  "BBSA3": {
-    "name": "Baker Butte Smt SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "BBSA3",
-    "lat": 34.4566,
-    "lon": -111.4064,
-    "elev_ft": 7700
-  },
-  "BKBA3": {
-    "name": "Baker Butte SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "BKBA3",
-    "lat": 34.4555,
-    "lon": -111.4064,
-    "elev_ft": 7300
-  },
-  "BLDA3": {
-    "name": "Baldy SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "BLDA3",
-    "lat": 33.9788,
-    "lon": -109.5034,
-    "elev_ft": 9125
-  },
-  "BVRA3": {
-    "name": "Beaver Spring SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "BVRA3",
-    "lat": 36.3268,
-    "lon": -109.0571,
-    "elev_ft": 9200
-  },
-  "CDRA3": {
-    "name": "Chalender SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "CDRA3",
-    "lat": 35.2625,
-    "lon": -112.0623,
-    "elev_ft": 7100
-  },
-  "CNDA3": {
-    "name": "Coronado Trail SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "CNDA3",
-    "lat": 33.8039,
-    "lon": -109.1528,
-    "elev_ft": 8400
-  },
-  "FRVA3": {
-    "name": "Fort Valley SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "FRVA3",
-    "lat": 35.2681,
-    "lon": -111.7449,
-    "elev_ft": 7350
-  },
-  "FRYA3": {
-    "name": "Fry SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "FRYA3",
-    "lat": 35.073,
-    "lon": -111.8437,
-    "elev_ft": 7200
-  },
-  "HAWA3": {
-    "name": "Hawley Lake SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "HAWA3",
-    "lat": 33.9714,
-    "lon": -109.7653,
-    "elev_ft": 8300
-  },
-  "HBEA3": {
-    "name": "Heber SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "HBEA3",
-    "lat": 34.312,
-    "lon": -110.7543,
-    "elev_ft": 7640
-  },
-  "MMNA3": {
-    "name": "Mormon Mtn Summit SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "MMNA3",
-    "lat": 34.9696,
-    "lon": -111.5092,
-    "elev_ft": 8500
-  },
-  "MRMA3": {
-    "name": "Mormon Mountain SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "MRMA3",
-    "lat": 34.9411,
-    "lon": -111.5185,
-    "elev_ft": 7500
-  },
-  "MVFA3": {
-    "name": "Maverick Fork SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "MVFA3",
-    "lat": 33.9212,
-    "lon": -109.4588,
-    "elev_ft": 9200
-  },
-  "NUTA3": {
-    "name": "Nutrioso SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "NUTA3",
-    "lat": 33.8975,
-    "lon": -109.1552,
-    "elev_ft": 8500
-  },
-  "PROA3": {
-    "name": "Promontory SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "PROA3",
-    "lat": 34.3682,
-    "lon": -111.0108,
-    "elev_ft": 7930
-  },
-  "WCTA3": {
-    "name": "Wildcat SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "WCTA3",
-    "lat": 33.7584,
-    "lon": -109.4797,
-    "elev_ft": 7850
-  },
-  "WHLA3": {
-    "name": "White Horse Lake SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "WHLA3",
-    "lat": 35.142,
-    "lon": -112.1492,
-    "elev_ft": 7180
-  },
-  "WKMA3": {
-    "name": "Workman Creek SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "WKMA3",
-    "lat": 33.8124,
-    "lon": -110.9177,
-    "elev_ft": 6900
-  },
-  "XHJA3": {
-    "name": "Happy Jack SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "XHJA3",
-    "lat": 34.746,
-    "lon": -111.4121,
-    "elev_ft": 7630
-  },
-  "XSCA3": {
-    "name": "Snowslide Canyon SNOTEL",
-    "network": "SNOTEL",
-    "source": "SYNOPTIC",
-    "synoptic_id": "XSCA3",
-    "lat": 35.3416,
-    "lon": -111.6506,
-    "elev_ft": 9730
-  },
-  "AZT02": {
-    "name": "I-40 @ Crookton RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT02",
-    "lat": 35.2586,
-    "lon": -112.7138,
-    "elev_ft": 5780
-  },
-  "AZT03": {
-    "name": "I-40 @ Ash Fork Hill RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT03",
-    "lat": 35.2199,
-    "lon": -112.3379,
-    "elev_ft": 6230
-  },
-  "AZT04": {
-    "name": "I-40 @ Pine Springs RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT04",
-    "lat": 35.2229,
-    "lon": -112.2542,
-    "elev_ft": 6850
-  },
-  "AZT05": {
-    "name": "I-40 @ Roirdan Overpass RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT05",
-    "lat": 35.1953,
-    "lon": -111.739,
-    "elev_ft": 7290
-  },
-  "AZT06": {
-    "name": "I-40 @ Little Colorado RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT06",
-    "lat": 35.0123,
-    "lon": -110.6555,
-    "elev_ft": 4855
-  },
-  "AZT07": {
-    "name": "I-40 @ Lupton RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT07",
-    "lat": 35.3541,
-    "lon": -109.0553,
-    "elev_ft": 6190
-  },
-  "AZT09": {
-    "name": "I-40 @ Two Guns RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT09",
-    "lat": 35.1177,
-    "lon": -111.0991,
-    "elev_ft": 5450
-  },
-  "AZT10": {
-    "name": "Sr-277 @ Sr-377 RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT10",
-    "lat": 34.4649,
-    "lon": -110.4762,
-    "elev_ft": 6360
-  },
-  "AZT11": {
-    "name": "I-40 @ Jackrabbit RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT11",
-    "lat": 34.9686,
-    "lon": -110.4337,
-    "elev_ft": 4940
-  },
-  "AZT12": {
-    "name": "Sr-77 - 14 Mile Hill RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT12",
-    "lat": 34.7191,
-    "lon": -110.1138,
-    "elev_ft": 5440
-  },
-  "AZT13": {
-    "name": "I-40 @ Painted Desert NP Hq RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT13",
-    "lat": 35.0637,
-    "lon": -109.7756,
-    "elev_ft": 5745
-  },
-  "AZT14": {
-    "name": "Sr-264 @ Summit Campground RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT14",
-    "lat": 35.6792,
-    "lon": -109.2056,
-    "elev_ft": 7720
-  },
-  "AZT17": {
-    "name": "Sr-87 @ Clints Well RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT17",
-    "lat": 34.5542,
-    "lon": -111.3098,
-    "elev_ft": 6860
-  },
-  "AZT18": {
-    "name": "Sr-260 @ Mp-378 RWIS",
-    "network": "RWIS",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AZT18",
-    "lat": 34.0473,
-    "lon": -109.5841,
-    "elev_ft": 9124
-  },
-  "JE045": {
-    "name": "Black Canyon Lake ALERT",
-    "network": "ALERT",
-    "source": "SYNOPTIC",
-    "synoptic_id": "JE045",
-    "lat": 34.3311,
-    "lon": -110.6981,
-    "elev_ft": 7077
-  },
-  "JE128": {
-    "name": "Flagstaff Landfill ALERT",
-    "network": "ALERT",
-    "source": "SYNOPTIC",
-    "synoptic_id": "JE128",
-    "lat": 35.3072,
-    "lon": -111.52,
-    "elev_ft": 6635
-  },
-  "MALP": {
-    "name": "Lake Pleasant North ALERT",
-    "network": "ALERT",
-    "source": "SYNOPTIC",
-    "synoptic_id": "MALP",
-    "lat": 33.9046,
-    "lon": -112.2708,
-    "elev_ft": 1750
-  },
-  "MAMU": {
-    "name": "Mt. Union ALERT",
-    "network": "ALERT",
-    "source": "SYNOPTIC",
-    "synoptic_id": "MAMU",
-    "lat": 34.4151,
-    "lon": -112.4047,
-    "elev_ft": 7980
-  },
-  "AR412": {
-    "name": "Kl1Sf-7 Grand Canyon CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AR412",
-    "lat": 36.048,
-    "lon": -112.1245,
-    "elev_ft": 6977
-  },
-  "AS035": {
-    "name": "Ai7R Payson CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AS035",
-    "lat": 34.378,
-    "lon": -111.2237,
-    "elev_ft": 5960
-  },
-  "AS520": {
-    "name": "N7Cw Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AS520",
-    "lat": 34.5712,
-    "lon": -112.5147,
-    "elev_ft": 5552
-  },
-  "AS699": {
-    "name": "Kc7Kgf Young CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AS699",
-    "lat": 34.103,
-    "lon": -110.993,
-    "elev_ft": 5231
-  },
-  "AT907": {
-    "name": "Wx7Fgz-3 Tsaile CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AT907",
-    "lat": 36.2953,
-    "lon": -109.2227,
-    "elev_ft": 7044
-  },
-  "AU373": {
-    "name": "Wx7Fgz-6 Snowbowl CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AU373",
-    "lat": 35.3267,
-    "lon": -111.6917,
-    "elev_ft": 10856
-  },
-  "AU480": {
-    "name": "Kc6Utr Sedona CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AU480",
-    "lat": 34.8571,
-    "lon": -111.8163,
-    "elev_ft": 4436
-  },
-  "AU751": {
-    "name": "W7Bnw Paulden CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AU751",
-    "lat": 34.856,
-    "lon": -112.4517,
-    "elev_ft": 4423
-  },
-  "AV444": {
-    "name": "N6Tka2 Williams CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AV444",
-    "lat": 35.5253,
-    "lon": -112.1888,
-    "elev_ft": 6082
-  },
-  "AV459": {
-    "name": "Wx7Fgz-7 Tuba City CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AV459",
-    "lat": 36.1362,
-    "lon": -111.242,
-    "elev_ft": 4980
-  },
-  "AV601": {
-    "name": "Wx7Fgz-5 Bellemont CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AV601",
-    "lat": 35.2303,
-    "lon": -111.8222,
-    "elev_ft": 7054
-  },
-  "AV622": {
-    "name": "N7Cee Flagstaff CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "AV622",
-    "lat": 35.2165,
-    "lon": -111.645,
-    "elev_ft": 7054
-  },
-  "D3979": {
-    "name": "Dw3979 Cottonwood CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D3979",
-    "lat": 34.6862,
-    "lon": -112.0583,
-    "elev_ft": 4252
-  },
-  "D4348": {
-    "name": "Dw4348 Clarkdale CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D4348",
-    "lat": 34.7378,
-    "lon": -112.0582,
-    "elev_ft": 3731
-  },
-  "D5827": {
-    "name": "Dw5827 Munds Park CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D5827",
-    "lat": 34.945,
-    "lon": -111.633,
-    "elev_ft": 6643
-  },
-  "D6970": {
-    "name": "Dw6970 Payson CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D6970",
-    "lat": 34.2337,
-    "lon": -111.3043,
-    "elev_ft": 4999
-  },
-  "D7267": {
-    "name": "Dw7267 Strawberry CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D7267",
-    "lat": 34.401,
-    "lon": -111.5402,
-    "elev_ft": 5709
-  },
-  "D9216": {
-    "name": "Dw9216 Cleator CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "D9216",
-    "lat": 34.2825,
-    "lon": -112.1988,
-    "elev_ft": 3229
-  },
-  "E1448": {
-    "name": "Ew1448 Cottonwood CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E1448",
-    "lat": 34.6867,
-    "lon": -112.0313,
-    "elev_ft": 3786
-  },
-  "E2593": {
-    "name": "Ew2593 Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E2593",
-    "lat": 34.5765,
-    "lon": -112.5128,
-    "elev_ft": 5633
-  },
-  "E3049": {
-    "name": "Ew3049 Overgaard CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E3049",
-    "lat": 34.4058,
-    "lon": -110.5672,
-    "elev_ft": 6562
-  },
-  "E4246": {
-    "name": "Ew4246 Prescott Valley CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E4246",
-    "lat": 34.609,
-    "lon": -112.3652,
-    "elev_ft": 81
-  },
-  "E7398": {
-    "name": "Ew7398 Prescott Valley CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E7398",
-    "lat": 34.6648,
-    "lon": -112.3308,
-    "elev_ft": 4892
-  },
-  "E9903": {
-    "name": "Ew9903 Sedona CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "E9903",
-    "lat": 34.8765,
-    "lon": -111.7625,
-    "elev_ft": 4392
-  },
-  "F0633": {
-    "name": "Fw0633 Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F0633",
-    "lat": 34.6,
-    "lon": -112.4622,
-    "elev_ft": 5188
-  },
-  "F1196": {
-    "name": "Fw1196 Payson CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F1196",
-    "lat": 34.263,
-    "lon": -111.3082,
-    "elev_ft": 5117
-  },
-  "F1362": {
-    "name": "Al3A Flagstaff CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F1362",
-    "lat": 35.2558,
-    "lon": -111.7287,
-    "elev_ft": 7333
-  },
-  "F3074": {
-    "name": "Fw3074 Cordes Lakes CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F3074",
-    "lat": 34.2992,
-    "lon": -112.1042,
-    "elev_ft": 3673
-  },
-  "F4034": {
-    "name": "Fw4034 Flagstaff CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F4034",
-    "lat": 35.1732,
-    "lon": -111.6793,
-    "elev_ft": 7041
-  },
-  "F4060": {
-    "name": "Fw4060 Lakeside CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F4060",
-    "lat": 34.1897,
-    "lon": -110.0132,
-    "elev_ft": 6598
-  },
-  "F4370": {
-    "name": "Fw4370 Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F4370",
-    "lat": 34.724,
-    "lon": -112.5527,
-    "elev_ft": 5188
-  },
-  "F5186": {
-    "name": "Fw5186 Nutrioso CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F5186",
-    "lat": 33.9472,
-    "lon": -109.2448,
-    "elev_ft": 7885
-  },
-  "F5355": {
-    "name": "Fw5355 Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F5355",
-    "lat": 34.6565,
-    "lon": -112.503,
-    "elev_ft": 5215
-  },
-  "F6534": {
-    "name": "Fw6534 Paulden CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F6534",
-    "lat": 34.917,
-    "lon": -112.4393,
-    "elev_ft": 4567
-  },
-  "F6645": {
-    "name": "Fw6645 Page CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F6645",
-    "lat": 36.9085,
-    "lon": -111.4538,
-    "elev_ft": 4701
-  },
-  "F7304": {
-    "name": "Fw7304 Prescott CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F7304",
-    "lat": 34.665,
-    "lon": -112.5338,
-    "elev_ft": 5085
-  },
-  "F9626": {
-    "name": "Fw9626 Mayer CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F9626",
-    "lat": 34.3445,
-    "lon": -112.1573,
-    "elev_ft": 3952
-  },
-  "F9992": {
-    "name": "Fw9992 Happy Jack CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "F9992",
-    "lat": 34.7443,
-    "lon": -111.4225,
-    "elev_ft": 7759
-  },
-  "G0069": {
-    "name": "Gw0069 Flagstaff CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "G0069",
-    "lat": 35.2028,
-    "lon": -111.6647,
-    "elev_ft": 7235
-  },
-  "G0224": {
-    "name": "Gw0224 Williams CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "G0224",
-    "lat": 35.213,
-    "lon": -112.084,
-    "elev_ft": 6919
-  },
-  "G0245": {
-    "name": "Gw0245 Clarkdale CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "G0245",
-    "lat": 34.7338,
-    "lon": -112.0644,
-    "elev_ft": 3857
-  },
-  "G0679": {
-    "name": "Gw0679 Page CWOP",
-    "network": "CWOP",
-    "source": "SYNOPTIC",
-    "synoptic_id": "G0679",
-    "lat": 36.9342,
-    "lon": -111.4628,
-    "elev_ft": 4165
+    "az_coop_id": "WPTA3",
+    "clim_min_w": [
+      45.8374,
+      -20.4182,
+      -6.8756
+    ],
+    "clim_max_w": [
+      72.6829,
+      -23.2036,
+      -5.5199
+    ]
   },
   "ALRA3": {
     "name": "Alpine RAWS",
@@ -1315,7 +1043,17 @@
     "lon": -109.1113,
     "elev_ft": 8166,
     "source": "SYNOPTIC",
-    "synoptic_id": "ALRA3"
+    "synoptic_id": "ALRA3",
+    "clim_min_w": [
+      38.4325,
+      -14.555,
+      -6.2814
+    ],
+    "clim_max_w": [
+      62.9355,
+      -16.6585,
+      -5.6618
+    ]
   },
   "APBA3": {
     "name": "Apache Butte RAWS",
@@ -1325,7 +1063,17 @@
     "lon": -109.6667,
     "elev_ft": 9649,
     "source": "SYNOPTIC",
-    "synoptic_id": "APBA3"
+    "synoptic_id": "APBA3",
+    "clim_min_w": [
+      32.1242,
+      -13.0763,
+      -7.0624
+    ],
+    "clim_max_w": [
+      58.177,
+      -14.8213,
+      -4.8353
+    ]
   },
   "ASBA3": {
     "name": "Greet 15SW - Aspen Butte Precip RAWS",
@@ -1335,7 +1083,36 @@
     "lon": -109.6139,
     "elev_ft": 9205,
     "source": "SYNOPTIC",
-    "synoptic_id": "ASBA3"
+    "synoptic_id": "ASBA3",
+    "clim_min_w": [
+      33.4176,
+      -13.4543,
+      -7.3014
+    ],
+    "clim_max_w": [
+      63.8345,
+      -15.1953,
+      -5.8327
+    ]
+  },
+  "AZPA3": {
+    "name": "Aztca_Port1 RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZPA3",
+    "lat": 35.6717,
+    "lon": -113.1217,
+    "elev_ft": 6480,
+    "clim_min_w": [
+      37.78,
+      -21.53,
+      -10.0002
+    ],
+    "clim_max_w": [
+      69.0907,
+      -21.5942,
+      -8.7057
+    ]
   },
   "BAGA3": {
     "name": "Bagdad RAWS",
@@ -1345,7 +1122,17 @@
     "lon": -113.2028,
     "elev_ft": 4035,
     "source": "SYNOPTIC",
-    "synoptic_id": "BAGA3"
+    "synoptic_id": "BAGA3",
+    "clim_min_w": [
+      54.7089,
+      -15.5232,
+      -7.5602
+    ],
+    "clim_max_w": [
+      77.7149,
+      -19.733,
+      -6.6466
+    ]
   },
   "CHEA3": {
     "name": "Cherry RAWS",
@@ -1355,7 +1142,17 @@
     "lon": -112.0481,
     "elev_ft": 5174,
     "source": "SYNOPTIC",
-    "synoptic_id": "CHEA3"
+    "synoptic_id": "CHEA3",
+    "clim_min_w": [
+      42.6404,
+      -15.0651,
+      -7.4607
+    ],
+    "clim_max_w": [
+      72.8641,
+      -18.5641,
+      -6.5265
+    ]
   },
   "CPWA3": {
     "name": "Camp Wood RAWS",
@@ -1365,7 +1162,17 @@
     "lon": -112.8775,
     "elev_ft": 5705,
     "source": "SYNOPTIC",
-    "synoptic_id": "CPWA3"
+    "synoptic_id": "CPWA3",
+    "clim_min_w": [
+      41.3184,
+      -13.2888,
+      -7.0781
+    ],
+    "clim_max_w": [
+      71.8786,
+      -17.2591,
+      -6.0796
+    ]
   },
   "FRDA3": {
     "name": "Fredonia 4SSE RAWS",
@@ -1375,7 +1182,17 @@
     "lon": -112.453,
     "elev_ft": 5137,
     "source": "SYNOPTIC",
-    "synoptic_id": "FRDA3"
+    "synoptic_id": "FRDA3",
+    "clim_min_w": [
+      41.6102,
+      -18.5245,
+      -7.2328
+    ],
+    "clim_max_w": [
+      70.1702,
+      -22.4048,
+      -6.8699
+    ]
   },
   "FZWA3": {
     "name": "Frazier Wells RAWS",
@@ -1385,7 +1202,17 @@
     "lon": -113.055,
     "elev_ft": 6804,
     "source": "SYNOPTIC",
-    "synoptic_id": "FZWA3"
+    "synoptic_id": "FZWA3",
+    "clim_min_w": [
+      45.2013,
+      -16.5913,
+      -7.5075
+    ],
+    "clim_max_w": [
+      64.8746,
+      -18.6601,
+      -6.9715
+    ]
   },
   "JDCA3": {
     "name": "Jd Cabin Precip Near Williams RAWS",
@@ -1395,7 +1222,17 @@
     "lon": -112.0667,
     "elev_ft": 6709,
     "source": "SYNOPTIC",
-    "synoptic_id": "JDCA3"
+    "synoptic_id": "JDCA3",
+    "clim_min_w": [
+      30.2728,
+      -15.7479,
+      -7.5869
+    ],
+    "clim_max_w": [
+      66.5332,
+      -19.0358,
+      -6.6848
+    ]
   },
   "PGEA3": {
     "name": "AZ Page 9 WSW RAWS",
@@ -1405,7 +1242,17 @@
     "lon": -111.6011,
     "elev_ft": 3232,
     "source": "SYNOPTIC",
-    "synoptic_id": "PGEA3"
+    "synoptic_id": "PGEA3",
+    "clim_min_w": [
+      53.8972,
+      -21.9284,
+      -6.4408
+    ],
+    "clim_max_w": [
+      77.3328,
+      -25.3705,
+      -5.8961
+    ]
   },
   "QBAA3": {
     "name": "Brght Angel RAWS",
@@ -1415,7 +1262,17 @@
     "lon": -112.0667,
     "elev_ft": 6506,
     "source": "SYNOPTIC",
-    "synoptic_id": "QBAA3"
+    "synoptic_id": "QBAA3",
+    "clim_min_w": [
+      36.6688,
+      -15.0347,
+      -6.7465
+    ],
+    "clim_max_w": [
+      60.2587,
+      -19.9699,
+      -6.9176
+    ]
   },
   "QBMA3": {
     "name": "Buckskin Mountain RAWS",
@@ -1425,7 +1282,17 @@
     "lon": -112.1997,
     "elev_ft": 6355,
     "source": "SYNOPTIC",
-    "synoptic_id": "QBMA3"
+    "synoptic_id": "QBMA3",
+    "clim_min_w": [
+      40.1144,
+      -17.675,
+      -7.0733
+    ],
+    "clim_max_w": [
+      66.6839,
+      -21.7811,
+      -6.9605
+    ]
   },
   "QCKA3": {
     "name": "Crown King RAWS",
@@ -1435,7 +1302,17 @@
     "lon": -112.1997,
     "elev_ft": 3130,
     "source": "SYNOPTIC",
-    "synoptic_id": "QCKA3"
+    "synoptic_id": "QCKA3",
+    "clim_min_w": [
+      46.1193,
+      -14.8202,
+      -6.8663
+    ],
+    "clim_max_w": [
+      69.2072,
+      -17.4462,
+      -6.3473
+    ]
   },
   "QDPA3": {
     "name": "Dry Park RAWS",
@@ -1445,7 +1322,36 @@
     "lon": -112.2333,
     "elev_ft": 8707,
     "source": "SYNOPTIC",
-    "synoptic_id": "QDPA3"
+    "synoptic_id": "QDPA3",
+    "clim_min_w": [
+      34.1587,
+      -14.1606,
+      -6.629
+    ],
+    "clim_max_w": [
+      58.2322,
+      -18.6248,
+      -7.0561
+    ]
+  },
+  "QFLA3": {
+    "name": "Flagstaff RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QFLA3",
+    "lat": 35.1411,
+    "lon": -111.6725,
+    "elev_ft": 6903,
+    "clim_min_w": [
+      33.624,
+      -15.7087,
+      -7.0104
+    ],
+    "clim_max_w": [
+      64.0125,
+      -18.5734,
+      -6.4035
+    ]
   },
   "QFSA3": {
     "name": "Four Springs RAWS",
@@ -1455,7 +1361,17 @@
     "lon": -112.0422,
     "elev_ft": 6575,
     "source": "SYNOPTIC",
-    "synoptic_id": "QFSA3"
+    "synoptic_id": "QFSA3",
+    "clim_min_w": [
+      44.7614,
+      -19.1492,
+      -6.964
+    ],
+    "clim_max_w": [
+      65.3315,
+      -22.2339,
+      -6.5707
+    ]
   },
   "QGBA3": {
     "name": "Williams - Greenbase RAWS",
@@ -1465,7 +1381,17 @@
     "lon": -112.0633,
     "elev_ft": 6922,
     "source": "SYNOPTIC",
-    "synoptic_id": "QGBA3"
+    "synoptic_id": "QGBA3",
+    "clim_min_w": [
+      29.8946,
+      -15.2405,
+      -7.7413
+    ],
+    "clim_max_w": [
+      64.309,
+      -17.7005,
+      -6.6996
+    ]
   },
   "QGDA3": {
     "name": "Goodwin Mesa RAWS",
@@ -1475,7 +1401,17 @@
     "lon": -113.2969,
     "elev_ft": 4204,
     "source": "SYNOPTIC",
-    "synoptic_id": "QGDA3"
+    "synoptic_id": "QGDA3",
+    "clim_min_w": [
+      52.0546,
+      -16.2397,
+      -7.441
+    ],
+    "clim_max_w": [
+      74.7112,
+      -18.1093,
+      -6.8901
+    ]
   },
   "QGRA3": {
     "name": "Greer RAWS",
@@ -1485,7 +1421,17 @@
     "lon": -109.45,
     "elev_ft": 8189,
     "source": "SYNOPTIC",
-    "synoptic_id": "QGRA3"
+    "synoptic_id": "QGRA3",
+    "clim_min_w": [
+      36.8176,
+      -15.7111,
+      -6.8606
+    ],
+    "clim_max_w": [
+      61.6464,
+      -16.795,
+      -5.7206
+    ]
   },
   "QGSA3": {
     "name": "Gunsight RAWS",
@@ -1495,7 +1441,55 @@
     "lon": -112.5833,
     "elev_ft": 5292,
     "source": "SYNOPTIC",
-    "synoptic_id": "QGSA3"
+    "synoptic_id": "QGSA3",
+    "clim_min_w": [
+      46.3394,
+      -18.3654,
+      -7.0437
+    ],
+    "clim_max_w": [
+      71.3548,
+      -21.877,
+      -6.9347
+    ]
+  },
+  "QHBA3": {
+    "name": "Humbug Creek RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QHBA3",
+    "lat": 34.11,
+    "lon": -112.3,
+    "elev_ft": 5250,
+    "clim_min_w": [
+      54.8275,
+      -14.8706,
+      -7.1088
+    ],
+    "clim_max_w": [
+      71.2769,
+      -17.5191,
+      -6.8018
+    ]
+  },
+  "QHEA3": {
+    "name": "Heber RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QHEA3",
+    "lat": 34.3978,
+    "lon": -110.5644,
+    "elev_ft": 6635,
+    "clim_min_w": [
+      36.7214,
+      -16.7892,
+      -7.0464
+    ],
+    "clim_max_w": [
+      67.0673,
+      -18.4018,
+      -6.3825
+    ]
   },
   "QHIA3": {
     "name": "Hopi RAWS",
@@ -1505,7 +1499,17 @@
     "lon": -110.2069,
     "elev_ft": 6207,
     "source": "SYNOPTIC",
-    "synoptic_id": "QHIA3"
+    "synoptic_id": "QHIA3",
+    "clim_min_w": [
+      38.9318,
+      -18.3871,
+      -7.8052
+    ],
+    "clim_max_w": [
+      71.7345,
+      -21.4178,
+      -6.5946
+    ]
   },
   "QHJA3": {
     "name": "Happy Jack RAWS",
@@ -1515,7 +1519,17 @@
     "lon": -111.3422,
     "elev_ft": 6755,
     "source": "SYNOPTIC",
-    "synoptic_id": "QHJA3"
+    "synoptic_id": "QHJA3",
+    "clim_min_w": [
+      31.825,
+      -14.5717,
+      -7.4073
+    ],
+    "clim_max_w": [
+      64.3361,
+      -18.0689,
+      -6.7097
+    ]
   },
   "QISA3": {
     "name": "Iron Springs RAWS",
@@ -1525,7 +1539,17 @@
     "lon": -112.5019,
     "elev_ft": 5384,
     "source": "SYNOPTIC",
-    "synoptic_id": "QISA3"
+    "synoptic_id": "QISA3",
+    "clim_min_w": [
+      42.168,
+      -16.1391,
+      -6.9904
+    ],
+    "clim_max_w": [
+      70.6206,
+      -17.2496,
+      -6.5712
+    ]
   },
   "QLBA3": {
     "name": "Lberg RAWS",
@@ -1535,7 +1559,17 @@
     "lon": -112.0794,
     "elev_ft": 8881,
     "source": "SYNOPTIC",
-    "synoptic_id": "QLBA3"
+    "synoptic_id": "QLBA3",
+    "clim_min_w": [
+      34.7491,
+      -15.3175,
+      -6.768
+    ],
+    "clim_max_w": [
+      58.789,
+      -18.4535,
+      -6.7638
+    ]
   },
   "QLCA3": {
     "name": "Limestone Canyon RAWS",
@@ -1545,7 +1579,17 @@
     "lon": -110.2744,
     "elev_ft": 7129,
     "source": "SYNOPTIC",
-    "synoptic_id": "QLCA3"
+    "synoptic_id": "QLCA3",
+    "clim_min_w": [
+      45.3342,
+      -15.906,
+      -7.0861
+    ],
+    "clim_max_w": [
+      66.2626,
+      -19.4258,
+      -6.5303
+    ]
   },
   "QLKA3": {
     "name": "Lakeside 4.5 NW RAWS",
@@ -1555,7 +1599,36 @@
     "lon": -109.98,
     "elev_ft": 6719,
     "source": "SYNOPTIC",
-    "synoptic_id": "QLKA3"
+    "synoptic_id": "QLKA3",
+    "clim_min_w": [
+      36.3644,
+      -15.3905,
+      -6.671
+    ],
+    "clim_max_w": [
+      66.2408,
+      -18.3426,
+      -6.0172
+    ]
+  },
+  "QLMA3": {
+    "name": "Mountain Lion RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QLMA3",
+    "lat": 33.6951,
+    "lon": -109.7108,
+    "elev_ft": 7269,
+    "clim_min_w": [
+      39.708,
+      -14.1266,
+      -7.104
+    ],
+    "clim_max_w": [
+      66.2696,
+      -16.398,
+      -5.7902
+    ]
   },
   "QMOA3": {
     "name": "Mormon Lake RAWS",
@@ -1565,7 +1638,55 @@
     "lon": -111.445,
     "elev_ft": 7178,
     "source": "SYNOPTIC",
-    "synoptic_id": "QMOA3"
+    "synoptic_id": "QMOA3",
+    "clim_min_w": [
+      34.1089,
+      -16.7388,
+      -6.3981
+    ],
+    "clim_max_w": [
+      62.9473,
+      -18.3873,
+      -6.7507
+    ]
+  },
+  "QNMA3": {
+    "name": "Navajo Monument RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QNMA3",
+    "lat": 36.6767,
+    "lon": -110.5439,
+    "elev_ft": 7204,
+    "clim_min_w": [
+      39.873,
+      -17.213,
+      -7.1928
+    ],
+    "clim_max_w": [
+      64.2044,
+      -21.6698,
+      -6.9646
+    ]
+  },
+  "QOCA3": {
+    "name": "Oak Creek RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QOCA3",
+    "lat": 34.9469,
+    "lon": -111.7544,
+    "elev_ft": 4804,
+    "clim_min_w": [
+      47.2383,
+      -15.1486,
+      -7.3349
+    ],
+    "clim_max_w": [
+      73.4305,
+      -19.7501,
+      -6.5343
+    ]
   },
   "QPAA3": {
     "name": "Payson RAWS",
@@ -1575,7 +1696,17 @@
     "lon": -111.1361,
     "elev_ft": 5594,
     "source": "SYNOPTIC",
-    "synoptic_id": "QPAA3"
+    "synoptic_id": "QPAA3",
+    "clim_min_w": [
+      48.8736,
+      -15.4303,
+      -7.2727
+    ],
+    "clim_max_w": [
+      74.0233,
+      -18.3126,
+      -6.4153
+    ]
   },
   "QPHA3": {
     "name": "Piney Hill RAWS",
@@ -1585,7 +1716,17 @@
     "lon": -109.1675,
     "elev_ft": 8104,
     "source": "SYNOPTIC",
-    "synoptic_id": "QPHA3"
+    "synoptic_id": "QPHA3",
+    "clim_min_w": [
+      39.879,
+      -16.345,
+      -7.3584
+    ],
+    "clim_max_w": [
+      61.4342,
+      -19.0996,
+      -6.7714
+    ]
   },
   "QPNA3": {
     "name": "Pine RAWS",
@@ -1595,7 +1736,17 @@
     "lon": -111.4556,
     "elev_ft": 5433,
     "source": "SYNOPTIC",
-    "synoptic_id": "QPNA3"
+    "synoptic_id": "QPNA3",
+    "clim_min_w": [
+      42.2515,
+      -15.524,
+      -7.5516
+    ],
+    "clim_max_w": [
+      71.7206,
+      -18.4041,
+      -6.5846
+    ]
   },
   "QPPA3": {
     "name": "Paria Point RAWS",
@@ -1605,7 +1756,17 @@
     "lon": -111.825,
     "elev_ft": 7142,
     "source": "SYNOPTIC",
-    "synoptic_id": "QPPA3"
+    "synoptic_id": "QPPA3",
+    "clim_min_w": [
+      43.6443,
+      -18.1996,
+      -7.2478
+    ],
+    "clim_max_w": [
+      64.2272,
+      -21.7416,
+      -6.6623
+    ]
   },
   "QPRA3": {
     "name": "Promontory RAWS",
@@ -1615,7 +1776,36 @@
     "lon": -110.025,
     "elev_ft": 6079,
     "source": "SYNOPTIC",
-    "synoptic_id": "QPRA3"
+    "synoptic_id": "QPRA3",
+    "clim_min_w": [
+      41.6605,
+      -15.5297,
+      -7.2996
+    ],
+    "clim_max_w": [
+      60.9023,
+      -16.9527,
+      -6.5441
+    ]
+  },
+  "QPVA3": {
+    "name": "Pleasant Valley RAWS",
+    "network": "RAWS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "QPVA3",
+    "lat": 34.0886,
+    "lon": -110.9423,
+    "elev_ft": 5232,
+    "clim_min_w": [
+      44.2893,
+      -15.459,
+      -7.4872
+    ],
+    "clim_max_w": [
+      73.523,
+      -18.0497,
+      -6.6227
+    ]
   },
   "QRLA3": {
     "name": "Red Lake RAWS",
@@ -1625,7 +1815,17 @@
     "lon": -110.7891,
     "elev_ft": 6539,
     "source": "SYNOPTIC",
-    "synoptic_id": "QRLA3"
+    "synoptic_id": "QRLA3",
+    "clim_min_w": [
+      36.5157,
+      -14.2888,
+      -7.9509
+    ],
+    "clim_max_w": [
+      67.7476,
+      -18.4916,
+      -5.9552
+    ]
   },
   "QSPA3": {
     "name": "Sunset Point RAWS",
@@ -1635,7 +1835,17 @@
     "lon": -112.1347,
     "elev_ft": 3379,
     "source": "SYNOPTIC",
-    "synoptic_id": "QSPA3"
+    "synoptic_id": "QSPA3",
+    "clim_min_w": [
+      56.6597,
+      -16.4437,
+      -7.3444
+    ],
+    "clim_max_w": [
+      79.9405,
+      -18.8016,
+      -6.4255
+    ]
   },
   "QSRA3": {
     "name": "Payson - Shadow Rim RAWS",
@@ -1645,7 +1855,17 @@
     "lon": -111.2831,
     "elev_ft": 5626,
     "source": "SYNOPTIC",
-    "synoptic_id": "QSRA3"
+    "synoptic_id": "QSRA3",
+    "clim_min_w": [
+      43.8261,
+      -13.5557,
+      -7.5541
+    ],
+    "clim_max_w": [
+      71.0451,
+      -17.2822,
+      -6.6806
+    ]
   },
   "QSTA3": {
     "name": "Stanton RAWS",
@@ -1655,7 +1875,17 @@
     "lon": -112.7352,
     "elev_ft": 3553,
     "source": "SYNOPTIC",
-    "synoptic_id": "QSTA3"
+    "synoptic_id": "QSTA3",
+    "clim_min_w": [
+      60.4108,
+      -15.4369,
+      -7.4474
+    ],
+    "clim_max_w": [
+      78.2256,
+      -17.8505,
+      -6.7685
+    ]
   },
   "QTUA3": {
     "name": "Tusayan 1.5 NE RAWS",
@@ -1665,7 +1895,17 @@
     "lon": -112.12,
     "elev_ft": 6716,
     "source": "SYNOPTIC",
-    "synoptic_id": "QTUA3"
+    "synoptic_id": "QTUA3",
+    "clim_min_w": [
+      32.8967,
+      -14.6304,
+      -7.502
+    ],
+    "clim_max_w": [
+      66.3555,
+      -20.5407,
+      -6.4822
+    ]
   },
   "QVDA3": {
     "name": "Verde RAWS",
@@ -1675,7 +1915,17 @@
     "lon": -111.8444,
     "elev_ft": 3107,
     "source": "SYNOPTIC",
-    "synoptic_id": "QVDA3"
+    "synoptic_id": "QVDA3",
+    "clim_min_w": [
+      46.4494,
+      -18.7105,
+      -6.9052
+    ],
+    "clim_max_w": [
+      82.2507,
+      -19.8581,
+      -6.3907
+    ]
   },
   "QWSA3": {
     "name": "Warm Springs Canyon RAWS",
@@ -1685,7 +1935,17 @@
     "lon": -112.2167,
     "elev_ft": 8169,
     "source": "SYNOPTIC",
-    "synoptic_id": "QWSA3"
+    "synoptic_id": "QWSA3",
+    "clim_min_w": [
+      37.4373,
+      -15.708,
+      -7.1841
+    ],
+    "clim_max_w": [
+      60.6247,
+      -19.7412,
+      -7.0395
+    ]
   },
   "SKLA3": {
     "name": "Skull Valley RAWS",
@@ -1695,7 +1955,17 @@
     "lon": -112.6361,
     "elev_ft": 5056,
     "source": "SYNOPTIC",
-    "synoptic_id": "SKLA3"
+    "synoptic_id": "SKLA3",
+    "clim_min_w": [
+      47.5126,
+      -17.5067,
+      -6.5627
+    ],
+    "clim_max_w": [
+      74.5234,
+      -19.0678,
+      -6.4037
+    ]
   },
   "TTBA3": {
     "name": "Tonto Basin RAWS",
@@ -1705,6 +1975,1536 @@
     "lon": -111.3133,
     "elev_ft": 2392,
     "source": "SYNOPTIC",
-    "synoptic_id": "TTBA3"
+    "synoptic_id": "TTBA3",
+    "clim_min_w": [
+      55.4708,
+      -18.7264,
+      -7.5573
+    ],
+    "clim_max_w": [
+      83.9441,
+      -19.8526,
+      -6.1354
+    ]
+  },
+  "BBSA3": {
+    "name": "Baker Butte Smt SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "BBSA3",
+    "lat": 34.4566,
+    "lon": -111.4064,
+    "elev_ft": 7700,
+    "clim_min_w": [
+      43.3175,
+      -14.1795,
+      -6.9283
+    ],
+    "clim_max_w": [
+      55.7514,
+      -16.4607,
+      -6.3524
+    ]
+  },
+  "BKBA3": {
+    "name": "Baker Butte SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "BKBA3",
+    "lat": 34.4555,
+    "lon": -111.4064,
+    "elev_ft": 7300,
+    "clim_min_w": [
+      44.9779,
+      -13.6923,
+      -6.7197
+    ],
+    "clim_max_w": [
+      60.9665,
+      -17.8756,
+      -6.1192
+    ]
+  },
+  "BLDA3": {
+    "name": "Baldy SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "BLDA3",
+    "lat": 33.9788,
+    "lon": -109.5034,
+    "elev_ft": 9125,
+    "clim_min_w": [
+      33.5404,
+      -13.1975,
+      -6.059
+    ],
+    "clim_max_w": [
+      56.5855,
+      -14.7825,
+      -5.1612
+    ]
+  },
+  "BVRA3": {
+    "name": "Beaver Spring SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "BVRA3",
+    "lat": 36.3268,
+    "lon": -109.0571,
+    "elev_ft": 9200,
+    "clim_min_w": [
+      37.3641,
+      -15.5807,
+      -7.1325
+    ],
+    "clim_max_w": [
+      53.1403,
+      -17.7115,
+      -6.4164
+    ]
+  },
+  "CDRA3": {
+    "name": "Chalender SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "CDRA3",
+    "lat": 35.2625,
+    "lon": -112.0623,
+    "elev_ft": 7100,
+    "clim_min_w": [
+      40.4159,
+      -13.9783,
+      -6.7924
+    ],
+    "clim_max_w": [
+      61.4163,
+      -17.0959,
+      -6.5827
+    ]
+  },
+  "CNDA3": {
+    "name": "Coronado Trail SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "CNDA3",
+    "lat": 33.8039,
+    "lon": -109.1528,
+    "elev_ft": 8400,
+    "clim_min_w": [
+      34.6131,
+      -12.7114,
+      -5.8509
+    ],
+    "clim_max_w": [
+      59.083,
+      -15.1423,
+      -5.0788
+    ]
+  },
+  "FRVA3": {
+    "name": "Fort Valley SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "FRVA3",
+    "lat": 35.2681,
+    "lon": -111.7449,
+    "elev_ft": 7350,
+    "clim_min_w": [
+      31.0079,
+      -13.9662,
+      -6.4645
+    ],
+    "clim_max_w": [
+      58.2069,
+      -15.3,
+      -6.9579
+    ]
+  },
+  "FRYA3": {
+    "name": "Fry SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "FRYA3",
+    "lat": 35.073,
+    "lon": -111.8437,
+    "elev_ft": 7200,
+    "clim_min_w": [
+      37.3346,
+      -13.2662,
+      -6.7238
+    ],
+    "clim_max_w": [
+      61.4221,
+      -18.0203,
+      -6.2587
+    ]
+  },
+  "HAWA3": {
+    "name": "Hawley Lake SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "HAWA3",
+    "lat": 33.9714,
+    "lon": -109.7653,
+    "elev_ft": 8300,
+    "clim_min_w": [
+      35.2293,
+      -13.142,
+      -6.5573
+    ],
+    "clim_max_w": [
+      57.9,
+      -16.3662,
+      -5.2772
+    ]
+  },
+  "HBEA3": {
+    "name": "Heber SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "HBEA3",
+    "lat": 34.312,
+    "lon": -110.7543,
+    "elev_ft": 7640,
+    "clim_min_w": [
+      41.5305,
+      -12.9399,
+      -6.7594
+    ],
+    "clim_max_w": [
+      58.9719,
+      -14.6023,
+      -6.4768
+    ]
+  },
+  "MMNA3": {
+    "name": "Mormon Mtn Summit SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "MMNA3",
+    "lat": 34.9696,
+    "lon": -111.5092,
+    "elev_ft": 8500,
+    "clim_min_w": [
+      41.7508,
+      -14.6703,
+      -6.9502
+    ],
+    "clim_max_w": [
+      55.526,
+      -18.0548,
+      -6.2529
+    ]
+  },
+  "MRMA3": {
+    "name": "Mormon Mountain SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "MRMA3",
+    "lat": 34.9411,
+    "lon": -111.5185,
+    "elev_ft": 7500,
+    "clim_min_w": [
+      37.9563,
+      -13.0782,
+      -6.6209
+    ],
+    "clim_max_w": [
+      59.6326,
+      -17.5316,
+      -6.3999
+    ]
+  },
+  "MVFA3": {
+    "name": "Maverick Fork SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "MVFA3",
+    "lat": 33.9212,
+    "lon": -109.4588,
+    "elev_ft": 9200,
+    "clim_min_w": [
+      36.3332,
+      -13.2847,
+      -6.1667
+    ],
+    "clim_max_w": [
+      55.409,
+      -14.7586,
+      -5.5861
+    ]
+  },
+  "NUTA3": {
+    "name": "Nutrioso SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "NUTA3",
+    "lat": 33.8975,
+    "lon": -109.1552,
+    "elev_ft": 8500,
+    "clim_min_w": [
+      39.2051,
+      -13.3127,
+      -6.0231
+    ],
+    "clim_max_w": [
+      58.5595,
+      -15.289,
+      -5.5896
+    ]
+  },
+  "PROA3": {
+    "name": "Promontory SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "PROA3",
+    "lat": 34.3682,
+    "lon": -111.0108,
+    "elev_ft": 7930,
+    "clim_min_w": [
+      43.6727,
+      -14.6271,
+      -6.5779
+    ],
+    "clim_max_w": [
+      57.9682,
+      -17.018,
+      -6.1396
+    ]
+  },
+  "WCTA3": {
+    "name": "Wildcat SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "WCTA3",
+    "lat": 33.7584,
+    "lon": -109.4797,
+    "elev_ft": 7850,
+    "clim_min_w": [
+      34.3029,
+      -13.1275,
+      -6.533
+    ],
+    "clim_max_w": [
+      61.4776,
+      -15.3142,
+      -5.3754
+    ]
+  },
+  "WHLA3": {
+    "name": "White Horse Lake SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "WHLA3",
+    "lat": 35.142,
+    "lon": -112.1492,
+    "elev_ft": 7180,
+    "clim_min_w": [
+      39.2051,
+      -13.9045,
+      -6.2197
+    ],
+    "clim_max_w": [
+      62.4844,
+      -17.0271,
+      -6.2688
+    ]
+  },
+  "WKMA3": {
+    "name": "Workman Creek SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "WKMA3",
+    "lat": 33.8124,
+    "lon": -110.9177,
+    "elev_ft": 6900,
+    "clim_min_w": [
+      43.1512,
+      -11.4342,
+      -6.5316
+    ],
+    "clim_max_w": [
+      60.3499,
+      -15.7306,
+      -6.0976
+    ]
+  },
+  "XHJA3": {
+    "name": "Happy Jack SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "XHJA3",
+    "lat": 34.746,
+    "lon": -111.4121,
+    "elev_ft": 7630,
+    "clim_min_w": [
+      39.5291,
+      -13.4406,
+      -6.3402
+    ],
+    "clim_max_w": [
+      59.0449,
+      -17.014,
+      -6.977
+    ]
+  },
+  "XSCA3": {
+    "name": "Snowslide Canyon SNOTEL",
+    "network": "SNOTEL",
+    "source": "SYNOPTIC",
+    "synoptic_id": "XSCA3",
+    "lat": 35.3416,
+    "lon": -111.6506,
+    "elev_ft": 9730,
+    "clim_min_w": [
+      33.0773,
+      -14.4724,
+      -6.5311
+    ],
+    "clim_max_w": [
+      50.5069,
+      -16.1084,
+      -5.5836
+    ]
+  },
+  "AZT02": {
+    "name": "I-40 @ Crookton RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT02",
+    "lat": 35.2586,
+    "lon": -112.7138,
+    "elev_ft": 5780,
+    "clim_min_w": [
+      46.6838,
+      -15.7195,
+      -7.2458
+    ],
+    "clim_max_w": [
+      69.9532,
+      -19.1987,
+      -6.8521
+    ]
+  },
+  "AZT03": {
+    "name": "I-40 @ Ash Fork Hill RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT03",
+    "lat": 35.2199,
+    "lon": -112.3379,
+    "elev_ft": 6230,
+    "clim_min_w": [
+      44.8991,
+      -15.6409,
+      -7.3905
+    ],
+    "clim_max_w": [
+      67.8691,
+      -18.8885,
+      -6.6965
+    ]
+  },
+  "AZT04": {
+    "name": "I-40 @ Pine Springs RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT04",
+    "lat": 35.2229,
+    "lon": -112.2542,
+    "elev_ft": 6850,
+    "clim_min_w": [
+      44.5496,
+      -15.5039,
+      -7.4593
+    ],
+    "clim_max_w": [
+      65.5972,
+      -18.3651,
+      -6.9706
+    ]
+  },
+  "AZT05": {
+    "name": "I-40 @ Roirdan Overpass RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT05",
+    "lat": 35.1953,
+    "lon": -111.739,
+    "elev_ft": 7290,
+    "clim_min_w": [
+      34.5773,
+      -14.8068,
+      -7.1679
+    ],
+    "clim_max_w": [
+      62.5026,
+      -18.1755,
+      -6.9832
+    ]
+  },
+  "AZT06": {
+    "name": "I-40 @ Little Colorado RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT06",
+    "lat": 35.0123,
+    "lon": -110.6555,
+    "elev_ft": 4855,
+    "clim_min_w": [
+      41.063,
+      -19.9316,
+      -7.5022
+    ],
+    "clim_max_w": [
+      73.7071,
+      -21.4407,
+      -5.6829
+    ]
+  },
+  "AZT07": {
+    "name": "I-40 @ Lupton RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT07",
+    "lat": 35.3541,
+    "lon": -109.0553,
+    "elev_ft": 6190,
+    "clim_min_w": [
+      39.6326,
+      -16.7536,
+      -7.4476
+    ],
+    "clim_max_w": [
+      67.9841,
+      -19.8372,
+      -7.0101
+    ]
+  },
+  "AZT09": {
+    "name": "I-40 @ Two Guns RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT09",
+    "lat": 35.1177,
+    "lon": -111.0991,
+    "elev_ft": 5450,
+    "clim_min_w": [
+      43.7956,
+      -19.0811,
+      -7.0036
+    ],
+    "clim_max_w": [
+      70.1069,
+      -21.3774,
+      -6.0592
+    ]
+  },
+  "AZT10": {
+    "name": "Sr-277 @ Sr-377 RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT10",
+    "lat": 34.4649,
+    "lon": -110.4762,
+    "elev_ft": 6360,
+    "clim_min_w": [
+      38.6086,
+      -17.5817,
+      -7.3227
+    ],
+    "clim_max_w": [
+      66.6386,
+      -19.3007,
+      -6.2559
+    ]
+  },
+  "AZT11": {
+    "name": "I-40 @ Jackrabbit RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT11",
+    "lat": 34.9686,
+    "lon": -110.4337,
+    "elev_ft": 4940,
+    "clim_min_w": [
+      41.5426,
+      -19.8129,
+      -7.843
+    ],
+    "clim_max_w": [
+      73.1751,
+      -21.2847,
+      -6.0426
+    ]
+  },
+  "AZT12": {
+    "name": "Sr-77 - 14 Mile Hill RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT12",
+    "lat": 34.7191,
+    "lon": -110.1138,
+    "elev_ft": 5440,
+    "clim_min_w": [
+      42.5817,
+      -19.2226,
+      -7.1459
+    ],
+    "clim_max_w": [
+      70.6211,
+      -20.639,
+      -5.6279
+    ]
+  },
+  "AZT13": {
+    "name": "I-40 @ Painted Desert NP Hq RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT13",
+    "lat": 35.0637,
+    "lon": -109.7756,
+    "elev_ft": 5745,
+    "clim_min_w": [
+      43.2141,
+      -18.2772,
+      -7.3386
+    ],
+    "clim_max_w": [
+      69.6886,
+      -20.9697,
+      -6.1236
+    ]
+  },
+  "AZT14": {
+    "name": "Sr-264 @ Summit Campground RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT14",
+    "lat": 35.6792,
+    "lon": -109.2056,
+    "elev_ft": 7720,
+    "clim_min_w": [
+      40.1454,
+      -16.188,
+      -7.1343
+    ],
+    "clim_max_w": [
+      60.7406,
+      -18.9066,
+      -6.8241
+    ]
+  },
+  "AZT17": {
+    "name": "Sr-87 @ Clints Well RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT17",
+    "lat": 34.5542,
+    "lon": -111.3098,
+    "elev_ft": 6860,
+    "clim_min_w": [
+      37.814,
+      -15.3248,
+      -6.4869
+    ],
+    "clim_max_w": [
+      62.6998,
+      -18.2353,
+      -6.4343
+    ]
+  },
+  "AZT18": {
+    "name": "Sr-260 @ Mp-378 RWIS",
+    "network": "RWIS",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AZT18",
+    "lat": 34.0473,
+    "lon": -109.5841,
+    "elev_ft": 9124,
+    "clim_min_w": [
+      33.7006,
+      -13.6731,
+      -6.5195
+    ],
+    "clim_max_w": [
+      55.3128,
+      -16.1323,
+      -6.573
+    ]
+  },
+  "JE045": {
+    "name": "Black Canyon Lake ALERT",
+    "network": "ALERT",
+    "source": "SYNOPTIC",
+    "synoptic_id": "JE045",
+    "lat": 34.3311,
+    "lon": -110.6981,
+    "elev_ft": 7077,
+    "clim_min_w": [
+      36.9278,
+      -15.1467,
+      -6.5415
+    ],
+    "clim_max_w": [
+      64.8695,
+      -17.7484,
+      -6.5365
+    ]
+  },
+  "JE128": {
+    "name": "Flagstaff Landfill ALERT",
+    "network": "ALERT",
+    "source": "SYNOPTIC",
+    "synoptic_id": "JE128",
+    "lat": 35.3072,
+    "lon": -111.52,
+    "elev_ft": 6635,
+    "clim_min_w": [
+      34.6762,
+      -17.1968,
+      -6.121
+    ],
+    "clim_max_w": [
+      62.573,
+      -19.0799,
+      -7.2097
+    ]
+  },
+  "MALP": {
+    "name": "Lake Pleasant North ALERT",
+    "network": "ALERT",
+    "source": "SYNOPTIC",
+    "synoptic_id": "MALP",
+    "lat": 33.9046,
+    "lon": -112.2708,
+    "elev_ft": 1750,
+    "clim_min_w": [
+      65.2042,
+      -16.5667,
+      -8.4301
+    ],
+    "clim_max_w": [
+      84.4155,
+      -18.2127,
+      -7.4259
+    ]
+  },
+  "MAMU": {
+    "name": "Mt. Union ALERT",
+    "network": "ALERT",
+    "source": "SYNOPTIC",
+    "synoptic_id": "MAMU",
+    "lat": 34.4151,
+    "lon": -112.4047,
+    "elev_ft": 7980,
+    "clim_min_w": [
+      44.5647,
+      -15.2944,
+      -6.3036
+    ],
+    "clim_max_w": [
+      59.944,
+      -17.6028,
+      -6.4603
+    ]
+  },
+  "AR412": {
+    "name": "Kl1Sf-7 Grand Canyon CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AR412",
+    "lat": 36.048,
+    "lon": -112.1245,
+    "elev_ft": 6977,
+    "clim_min_w": [
+      39.0715,
+      -15.7777,
+      -6.9138
+    ],
+    "clim_max_w": [
+      63.1587,
+      -21.0574,
+      -6.7392
+    ]
+  },
+  "AS035": {
+    "name": "Ai7R Payson CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AS035",
+    "lat": 34.378,
+    "lon": -111.2237,
+    "elev_ft": 5960,
+    "clim_min_w": [
+      50.019,
+      -14.8419,
+      -7.0498
+    ],
+    "clim_max_w": [
+      68.9416,
+      -18.4575,
+      -6.7017
+    ]
+  },
+  "AS520": {
+    "name": "N7Cw Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AS520",
+    "lat": 34.5712,
+    "lon": -112.5147,
+    "elev_ft": 5552,
+    "clim_min_w": [
+      44.8535,
+      -15.7903,
+      -7.0098
+    ],
+    "clim_max_w": [
+      69.4187,
+      -17.6373,
+      -6.65
+    ]
+  },
+  "AS699": {
+    "name": "Kc7Kgf Young CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AS699",
+    "lat": 34.103,
+    "lon": -110.993,
+    "elev_ft": 5231,
+    "clim_min_w": [
+      37.9531,
+      -16.5406,
+      -8.1394
+    ],
+    "clim_max_w": [
+      71.8903,
+      -18.6281,
+      -6.4841
+    ]
+  },
+  "AT907": {
+    "name": "Wx7Fgz-3 Tsaile CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AT907",
+    "lat": 36.2953,
+    "lon": -109.2227,
+    "elev_ft": 7044,
+    "clim_min_w": [
+      36.3011,
+      -17.9703,
+      -7.6737
+    ],
+    "clim_max_w": [
+      63.1986,
+      -21.4418,
+      -6.7499
+    ]
+  },
+  "AU373": {
+    "name": "Wx7Fgz-6 Snowbowl CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AU373",
+    "lat": 35.3267,
+    "lon": -111.6917,
+    "elev_ft": 10856,
+    "clim_min_w": [
+      32.4581,
+      -14.5199,
+      -7.7894
+    ],
+    "clim_max_w": [
+      46.3152,
+      -17.471,
+      -6.9691
+    ]
+  },
+  "AU480": {
+    "name": "Kc6Utr Sedona CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AU480",
+    "lat": 34.8571,
+    "lon": -111.8163,
+    "elev_ft": 4436,
+    "clim_min_w": [
+      50.3088,
+      -15.7066,
+      -7.1162
+    ],
+    "clim_max_w": [
+      76.7854,
+      -19.7623,
+      -6.7386
+    ]
+  },
+  "AU751": {
+    "name": "W7Bnw Paulden CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AU751",
+    "lat": 34.856,
+    "lon": -112.4517,
+    "elev_ft": 4423,
+    "clim_min_w": [
+      40.4155,
+      -18.1416,
+      -7.2458
+    ],
+    "clim_max_w": [
+      74.503,
+      -18.6246,
+      -6.4191
+    ]
+  },
+  "AV444": {
+    "name": "N6Tka2 Williams CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AV444",
+    "lat": 35.5253,
+    "lon": -112.1888,
+    "elev_ft": 6082,
+    "clim_min_w": [
+      37.2364,
+      -17.2399,
+      -6.7829
+    ],
+    "clim_max_w": [
+      66.391,
+      -20.1142,
+      -6.033
+    ]
+  },
+  "AV459": {
+    "name": "Wx7Fgz-7 Tuba City CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AV459",
+    "lat": 36.1362,
+    "lon": -111.242,
+    "elev_ft": 4980,
+    "clim_min_w": [
+      43.8709,
+      -20.1304,
+      -6.2198
+    ],
+    "clim_max_w": [
+      73.9188,
+      -23.6575,
+      -5.6611
+    ]
+  },
+  "AV601": {
+    "name": "Wx7Fgz-5 Bellemont CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AV601",
+    "lat": 35.2303,
+    "lon": -111.8222,
+    "elev_ft": 7054,
+    "clim_min_w": [
+      31.0269,
+      -15.0032,
+      -7.1698
+    ],
+    "clim_max_w": [
+      63.303,
+      -18.3082,
+      -6.4283
+    ]
+  },
+  "AV622": {
+    "name": "N7Cee Flagstaff CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "AV622",
+    "lat": 35.2165,
+    "lon": -111.645,
+    "elev_ft": 7054,
+    "clim_min_w": [
+      37.0423,
+      -15.405,
+      -6.9809
+    ],
+    "clim_max_w": [
+      66.0509,
+      -19.6273,
+      -6.9102
+    ]
+  },
+  "D3979": {
+    "name": "Dw3979 Cottonwood CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D3979",
+    "lat": 34.6862,
+    "lon": -112.0583,
+    "elev_ft": 4252,
+    "clim_min_w": [
+      52.0689,
+      -16.603,
+      -6.8736
+    ],
+    "clim_max_w": [
+      77.4739,
+      -20.8583,
+      -6.0023
+    ]
+  },
+  "D4348": {
+    "name": "Dw4348 Clarkdale CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D4348",
+    "lat": 34.7378,
+    "lon": -112.0582,
+    "elev_ft": 3731,
+    "clim_min_w": [
+      52.4736,
+      -17.6046,
+      -6.7511
+    ],
+    "clim_max_w": [
+      78.2018,
+      -19.781,
+      -5.9753
+    ]
+  },
+  "D5827": {
+    "name": "Dw5827 Munds Park CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D5827",
+    "lat": 34.945,
+    "lon": -111.633,
+    "elev_ft": 6643,
+    "clim_min_w": [
+      38.7536,
+      -14.6083,
+      -7.5861
+    ],
+    "clim_max_w": [
+      66.0139,
+      -18.9046,
+      -6.2845
+    ]
+  },
+  "D6970": {
+    "name": "Dw6970 Payson CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D6970",
+    "lat": 34.2337,
+    "lon": -111.3043,
+    "elev_ft": 4999,
+    "clim_min_w": [
+      41.7706,
+      -15.8653,
+      -7.9947
+    ],
+    "clim_max_w": [
+      75.986,
+      -21.5627,
+      -6.1316
+    ]
+  },
+  "D7267": {
+    "name": "Dw7267 Strawberry CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D7267",
+    "lat": 34.401,
+    "lon": -111.5402,
+    "elev_ft": 5709,
+    "clim_min_w": [
+      39.2688,
+      -14.756,
+      -7.9316
+    ],
+    "clim_max_w": [
+      68.4537,
+      -18.3701,
+      -6.5758
+    ]
+  },
+  "D9216": {
+    "name": "Dw9216 Cleator CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "D9216",
+    "lat": 34.2825,
+    "lon": -112.1988,
+    "elev_ft": 3229,
+    "clim_min_w": [
+      54.7249,
+      -15.832,
+      -8.281
+    ],
+    "clim_max_w": [
+      80.4586,
+      -18.7026,
+      -6.5381
+    ]
+  },
+  "E1448": {
+    "name": "Ew1448 Cottonwood CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E1448",
+    "lat": 34.6867,
+    "lon": -112.0313,
+    "elev_ft": 3786,
+    "clim_min_w": [
+      52.0475,
+      -20.128,
+      -5.1292
+    ],
+    "clim_max_w": [
+      77.3854,
+      -20.4925,
+      -5.9295
+    ]
+  },
+  "E2593": {
+    "name": "Ew2593 Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E2593",
+    "lat": 34.5765,
+    "lon": -112.5128,
+    "elev_ft": 5633,
+    "clim_min_w": [
+      44.5667,
+      -15.7224,
+      -7.0123
+    ],
+    "clim_max_w": [
+      72.6631,
+      -17.3104,
+      -6.6497
+    ]
+  },
+  "E3049": {
+    "name": "Ew3049 Overgaard CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E3049",
+    "lat": 34.4058,
+    "lon": -110.5672,
+    "elev_ft": 6562,
+    "clim_min_w": [
+      37.1924,
+      -16.7765,
+      -7.2372
+    ],
+    "clim_max_w": [
+      64.7768,
+      -18.8139,
+      -6.6893
+    ]
+  },
+  "E4246": {
+    "name": "Ew4246 Prescott Valley CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E4246",
+    "lat": 34.609,
+    "lon": -112.3652,
+    "elev_ft": 81,
+    "clim_min_w": [
+      46.9541,
+      -16.8852,
+      -6.7978
+    ],
+    "clim_max_w": [
+      74.3434,
+      -19.1012,
+      -6.4964
+    ]
+  },
+  "E7398": {
+    "name": "Ew7398 Prescott Valley CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E7398",
+    "lat": 34.6648,
+    "lon": -112.3308,
+    "elev_ft": 4892,
+    "clim_min_w": [
+      42.6896,
+      -17.9115,
+      -6.9064
+    ],
+    "clim_max_w": [
+      75.0738,
+      -20.0309,
+      -5.8148
+    ]
+  },
+  "E9903": {
+    "name": "Ew9903 Sedona CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "E9903",
+    "lat": 34.8765,
+    "lon": -111.7625,
+    "elev_ft": 4392,
+    "clim_min_w": [
+      49.8399,
+      -16.3404,
+      -7.3093
+    ],
+    "clim_max_w": [
+      76.1323,
+      -20.5404,
+      -6.1912
+    ]
+  },
+  "F0633": {
+    "name": "Fw0633 Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F0633",
+    "lat": 34.6,
+    "lon": -112.4622,
+    "elev_ft": 5188,
+    "clim_min_w": [
+      43.6433,
+      -17.0427,
+      -7.2538
+    ],
+    "clim_max_w": [
+      73.3759,
+      -18.8586,
+      -6.0876
+    ]
+  },
+  "F1196": {
+    "name": "Fw1196 Payson CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F1196",
+    "lat": 34.263,
+    "lon": -111.3082,
+    "elev_ft": 5117,
+    "clim_min_w": [
+      47.2382,
+      -15.6833,
+      -7.2858
+    ],
+    "clim_max_w": [
+      73.145,
+      -20.288,
+      -6.2379
+    ]
+  },
+  "F1362": {
+    "name": "Al3A Flagstaff CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F1362",
+    "lat": 35.2558,
+    "lon": -111.7287,
+    "elev_ft": 7333,
+    "clim_min_w": [
+      28.3795,
+      -15.5402,
+      -6.9503
+    ],
+    "clim_max_w": [
+      62.3699,
+      -18.7279,
+      -6.7908
+    ]
+  },
+  "F3074": {
+    "name": "Fw3074 Cordes Lakes CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F3074",
+    "lat": 34.2992,
+    "lon": -112.1042,
+    "elev_ft": 3673,
+    "clim_min_w": [
+      47.8445,
+      -16.4288,
+      -7.9402
+    ],
+    "clim_max_w": [
+      77.0311,
+      -18.8722,
+      -6.8674
+    ]
+  },
+  "F4034": {
+    "name": "Fw4034 Flagstaff CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F4034",
+    "lat": 35.1732,
+    "lon": -111.6793,
+    "elev_ft": 7041,
+    "clim_min_w": [
+      38.1763,
+      -16.1391,
+      -7.1225
+    ],
+    "clim_max_w": [
+      64.6882,
+      -20.0984,
+      -6.5443
+    ]
+  },
+  "F4060": {
+    "name": "Fw4060 Lakeside CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F4060",
+    "lat": 34.1897,
+    "lon": -110.0132,
+    "elev_ft": 6598,
+    "clim_min_w": [
+      38.9507,
+      -16.1447,
+      -6.7583
+    ],
+    "clim_max_w": [
+      66.7823,
+      -18.9068,
+      -6.1402
+    ]
+  },
+  "F4370": {
+    "name": "Fw4370 Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F4370",
+    "lat": 34.724,
+    "lon": -112.5527,
+    "elev_ft": 5188,
+    "clim_min_w": [
+      46.2727,
+      -17.384,
+      -6.6055
+    ],
+    "clim_max_w": [
+      71.8951,
+      -18.5657,
+      -6.394
+    ]
+  },
+  "F5186": {
+    "name": "Fw5186 Nutrioso CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F5186",
+    "lat": 33.9472,
+    "lon": -109.2448,
+    "elev_ft": 7885,
+    "clim_min_w": [
+      37.4556,
+      -14.3826,
+      -6.5215
+    ],
+    "clim_max_w": [
+      62.7987,
+      -17.5833,
+      -5.7481
+    ]
+  },
+  "F5355": {
+    "name": "Fw5355 Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F5355",
+    "lat": 34.6565,
+    "lon": -112.503,
+    "elev_ft": 5215,
+    "clim_min_w": [
+      46.4861,
+      -16.3635,
+      -6.9657
+    ],
+    "clim_max_w": [
+      73.9137,
+      -19.4193,
+      -6.7023
+    ]
+  },
+  "F6534": {
+    "name": "Fw6534 Paulden CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F6534",
+    "lat": 34.917,
+    "lon": -112.4393,
+    "elev_ft": 4567,
+    "clim_min_w": [
+      41.0899,
+      -17.5806,
+      -7.5012
+    ],
+    "clim_max_w": [
+      76.1745,
+      -20.1625,
+      -6.3985
+    ]
+  },
+  "F6645": {
+    "name": "Fw6645 Page CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F6645",
+    "lat": 36.9085,
+    "lon": -111.4538,
+    "elev_ft": 4701,
+    "clim_min_w": [
+      51.9074,
+      -21.0493,
+      -6.8573
+    ],
+    "clim_max_w": [
+      71.7274,
+      -25.5183,
+      -6.1322
+    ]
+  },
+  "F7304": {
+    "name": "Fw7304 Prescott CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F7304",
+    "lat": 34.665,
+    "lon": -112.5338,
+    "elev_ft": 5085,
+    "clim_min_w": [
+      43.823,
+      -17.8264,
+      -6.3293
+    ],
+    "clim_max_w": [
+      71.8999,
+      -18.2864,
+      -6.3815
+    ]
+  },
+  "F9626": {
+    "name": "Fw9626 Mayer CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F9626",
+    "lat": 34.3445,
+    "lon": -112.1573,
+    "elev_ft": 3952,
+    "clim_min_w": [
+      50.4333,
+      -15.5092,
+      -7.6663
+    ],
+    "clim_max_w": [
+      78.1823,
+      -19.1034,
+      -6.844
+    ]
+  },
+  "F9992": {
+    "name": "Fw9992 Happy Jack CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "F9992",
+    "lat": 34.7443,
+    "lon": -111.4225,
+    "elev_ft": 7759,
+    "clim_min_w": [
+      45.6863,
+      -15.3177,
+      -7.1701
+    ],
+    "clim_max_w": [
+      60.3676,
+      -17.9344,
+      -7.1139
+    ]
+  },
+  "G0069": {
+    "name": "Gw0069 Flagstaff CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "G0069",
+    "lat": 35.2028,
+    "lon": -111.6647,
+    "elev_ft": 7235,
+    "clim_min_w": [
+      44.1833,
+      -16.1363,
+      -7.478
+    ],
+    "clim_max_w": [
+      62.7774,
+      -18.076,
+      -7.1918
+    ]
+  },
+  "G0224": {
+    "name": "Gw0224 Williams CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "G0224",
+    "lat": 35.213,
+    "lon": -112.084,
+    "elev_ft": 6919,
+    "clim_min_w": [
+      33.8429,
+      -14.7905,
+      -7.3222
+    ],
+    "clim_max_w": [
+      63.6156,
+      -18.6667,
+      -6.7777
+    ]
+  },
+  "G0245": {
+    "name": "Gw0245 Clarkdale CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "G0245",
+    "lat": 34.7338,
+    "lon": -112.0644,
+    "elev_ft": 3857,
+    "clim_min_w": [
+      50.428,
+      -16.871,
+      -6.6154
+    ],
+    "clim_max_w": [
+      77.8295,
+      -20.068,
+      -5.9495
+    ]
+  },
+  "G0679": {
+    "name": "Gw0679 Page CWOP",
+    "network": "CWOP",
+    "source": "SYNOPTIC",
+    "synoptic_id": "G0679",
+    "lat": 36.9342,
+    "lon": -111.4628,
+    "elev_ft": 4165,
+    "clim_min_w": [
+      52.4038,
+      -21.3191,
+      -6.514
+    ],
+    "clim_max_w": [
+      73.3848,
+      -25.4977,
+      -5.889
+    ]
   }
 }
