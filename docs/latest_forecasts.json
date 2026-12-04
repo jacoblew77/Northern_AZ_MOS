@@ -37,36 +37,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 39.5,
-          "mos_f": 40.2,
-          "mos_eq_f": 40.2,
+          "mos_f": 38.1,
+          "mos_eq_f": 38.1,
           "used_raw_fallback": false,
-          "delta_f": 0.7,
-          "holdout_mos_mae": 2.76,
+          "delta_f": -1.4,
+          "holdout_mos_mae": 2.45,
           "holdout_raw_mae": 5.74,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -8.9265,
-              "contrib": -8.93
+              "term": "Raw HRRR Anchor",
+              "value": 39.5,
+              "weight": 1.0,
+              "contrib": 39.53
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 39.53,
-              "weight": 0.9023,
-              "contrib": 35.67
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -1.05,
+              "weight": 0.5,
+              "contrib": -0.52
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 40.32,
-              "weight": 0.1823,
-              "contrib": 7.35
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.82,
+              "weight": 0.5,
+              "contrib": -0.91
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 8.21,
-              "weight": 0.7475,
-              "contrib": 6.13
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -90,24 +90,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 43.6,
-          "mos_f": 47.1,
-          "mos_eq_f": 47.1,
+          "mos_f": 50.3,
+          "mos_eq_f": 50.3,
           "used_raw_fallback": false,
-          "delta_f": 3.6,
-          "holdout_mos_mae": 2.05,
+          "delta_f": 6.7,
+          "holdout_mos_mae": 1.78,
           "holdout_raw_mae": 3.6,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 3.5268,
-              "contrib": 3.53
+              "term": "Raw HRRR Anchor",
+              "value": 43.6,
+              "weight": 1.0,
+              "contrib": 43.58
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 43.58,
-              "weight": 1.001,
-              "contrib": 43.62
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 6.08,
+              "weight": 0.5,
+              "contrib": 3.04
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 7.38,
+              "weight": 0.5,
+              "contrib": 3.69
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -129,42 +141,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 31.4,
-          "mos_f": 25.2,
-          "mos_eq_f": 25.2,
+          "mos_f": 23.3,
+          "mos_eq_f": 23.3,
           "used_raw_fallback": false,
-          "delta_f": -6.2,
-          "holdout_mos_mae": 3.05,
+          "delta_f": -8.1,
+          "holdout_mos_mae": 2.74,
           "holdout_raw_mae": 6.43,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -2.0305,
-              "contrib": -2.03
+              "term": "Raw HRRR Anchor",
+              "value": 31.4,
+              "weight": 1.0,
+              "contrib": 31.38
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.38,
-              "weight": 0.7381,
-              "contrib": 23.16
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -8.11,
+              "weight": 0.5,
+              "contrib": -4.06
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 30.47,
-              "weight": 0.1928,
-              "contrib": 5.88
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -8.0,
+              "weight": 0.5,
+              "contrib": -4.0
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 1.49,
-              "weight": 0.578,
-              "contrib": 0.86
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -2.9451,
-              "contrib": -2.65
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -1020,36 +1026,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 41.3,
-          "mos_f": 40.6,
-          "mos_eq_f": 40.6,
+          "mos_f": 40.4,
+          "mos_eq_f": 40.0,
           "used_raw_fallback": false,
-          "delta_f": -0.7,
-          "holdout_mos_mae": 2.2,
+          "delta_f": -0.9,
+          "holdout_mos_mae": 1.81,
           "holdout_raw_mae": 3.98,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.6061,
-              "contrib": -7.61
-            },
-            {
-              "term": "hrrr_ext_t",
+              "term": "Raw HRRR Anchor",
               "value": 41.3,
-              "weight": 0.9568,
-              "contrib": 39.51
+              "weight": 1.0,
+              "contrib": 41.3
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 40.22,
-              "weight": 0.1418,
-              "contrib": 5.71
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.04,
+              "weight": 0.5,
+              "contrib": -1.02
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 24.08,
-              "weight": 0.1227,
-              "contrib": 2.95
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.47,
+              "weight": 0.5,
+              "contrib": -0.24
+            },
+            {
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.34,
+              "weight": 1.0,
+              "contrib": 0.34
             }
           ]
         },
@@ -1074,23 +1080,35 @@
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 47.6,
           "mos_f": 47.6,
-          "mos_eq_f": 47.8,
+          "mos_eq_f": 49.7,
           "used_raw_fallback": true,
           "delta_f": 0.0,
-          "holdout_mos_mae": 1.65,
+          "holdout_mos_mae": 1.53,
           "holdout_raw_mae": 1.47,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 1.708,
-              "contrib": 1.71
+              "term": "Raw HRRR Anchor",
+              "value": 47.6,
+              "weight": 1.0,
+              "contrib": 47.62
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 47.62,
-              "weight": 0.9683,
-              "contrib": 46.11
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 2.16,
+              "weight": 0.5,
+              "contrib": 1.08
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.92,
+              "weight": 0.5,
+              "contrib": 0.96
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.42,
+              "weight": 1.0,
+              "contrib": 0.42
             }
           ]
         },
@@ -1112,42 +1130,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 31.8,
-          "mos_f": 28.2,
-          "mos_eq_f": 28.2,
+          "mos_f": 27.0,
+          "mos_eq_f": 26.3,
           "used_raw_fallback": false,
-          "delta_f": -3.6,
-          "holdout_mos_mae": 2.41,
+          "delta_f": -4.7,
+          "holdout_mos_mae": 2.24,
           "holdout_raw_mae": 4.89,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -0.5318,
-              "contrib": -0.53
+              "term": "Raw HRRR Anchor",
+              "value": 31.8,
+              "weight": 1.0,
+              "contrib": 31.75
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.75,
-              "weight": 0.7842,
-              "contrib": 24.9
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -5.49,
+              "weight": 0.5,
+              "contrib": -2.75
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 30.45,
-              "weight": 0.1603,
-              "contrib": 4.88
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -5.33,
+              "weight": 0.5,
+              "contrib": -2.67
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.6478,
-              "contrib": -3.28
-            },
-            {
-              "term": "hrrr_wspd700_kt",
-              "value": 21.34,
-              "weight": 0.103,
-              "contrib": 2.2
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.7,
+              "weight": 1.0,
+              "contrib": 0.7
             }
           ]
         }
@@ -2003,48 +2015,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 44.6,
-          "mos_f": 41.5,
-          "mos_eq_f": 41.5,
+          "mos_f": 40.4,
+          "mos_eq_f": 41.3,
           "used_raw_fallback": false,
-          "delta_f": -3.1,
-          "holdout_mos_mae": 3.34,
+          "delta_f": -4.1,
+          "holdout_mos_mae": 3.14,
           "holdout_raw_mae": 10.83,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -16.6716,
-              "contrib": -16.67
+              "term": "Raw HRRR Anchor",
+              "value": 44.6,
+              "weight": 1.0,
+              "contrib": 44.56
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 44.56,
-              "weight": -0.5536,
-              "contrib": -24.67
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.77,
+              "weight": 0.5,
+              "contrib": -2.38
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 44.39,
-              "weight": 1.3023,
-              "contrib": 57.8
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.65,
+              "weight": 0.5,
+              "contrib": -0.83
             },
             {
-              "term": "norm_t",
-              "value": 34.36,
-              "weight": 0.2954,
-              "contrib": 10.15
-            },
-            {
-              "term": "hrrr_win_dpd",
-              "value": 0.83,
-              "weight": 1.2369,
-              "contrib": 1.02
-            },
-            {
-              "term": "hrrr_win_rh",
-              "value": 95.14,
-              "weight": 0.1457,
-              "contrib": 13.86
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.92,
+              "weight": 1.0,
+              "contrib": -0.92
             }
           ]
         },
@@ -2068,42 +2068,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 45.9,
-          "mos_f": 54.6,
-          "mos_eq_f": 54.6,
+          "mos_f": 56.0,
+          "mos_eq_f": 55.6,
           "used_raw_fallback": false,
-          "delta_f": 8.7,
-          "holdout_mos_mae": 4.26,
+          "delta_f": 10.1,
+          "holdout_mos_mae": 3.88,
           "holdout_raw_mae": 5.18,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.5186,
-              "contrib": -4.52
+              "term": "Raw HRRR Anchor",
+              "value": 45.9,
+              "weight": 1.0,
+              "contrib": 45.93
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 45.93,
-              "weight": 0.7658,
-              "contrib": 35.17
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 10.64,
+              "weight": 0.5,
+              "contrib": 5.32
             },
             {
-              "term": "norm_t",
-              "value": 63.01,
-              "weight": 0.266,
-              "contrib": 16.76
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 8.7,
+              "weight": 0.5,
+              "contrib": 4.35
             },
             {
-              "term": "hrrr_lcdc",
-              "value": 68.73,
-              "weight": 0.0791,
-              "contrib": 5.44
-            },
-            {
-              "term": "hrrr_wspd10_kt",
-              "value": 6.09,
-              "weight": 0.2902,
-              "contrib": 1.77
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.38,
+              "weight": 1.0,
+              "contrib": 0.38
             }
           ]
         },
@@ -2125,48 +2119,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 34.7,
-          "mos_f": 30.7,
-          "mos_eq_f": 30.7,
+          "mos_f": 29.8,
+          "mos_eq_f": 30.3,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 3.42,
+          "delta_f": -4.9,
+          "holdout_mos_mae": 3.2,
           "holdout_raw_mae": 11.4,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -17.1325,
-              "contrib": -17.13
+              "term": "Raw HRRR Anchor",
+              "value": 34.7,
+              "weight": 1.0,
+              "contrib": 34.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.68,
-              "weight": -0.7637,
-              "contrib": -26.48
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.78,
+              "weight": 0.5,
+              "contrib": -2.39
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 30.9,
-              "weight": 1.465,
-              "contrib": 45.28
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -4.04,
+              "weight": 0.5,
+              "contrib": -2.02
             },
             {
-              "term": "norm_t",
-              "value": 34.1,
-              "weight": 0.3608,
-              "contrib": 12.3
-            },
-            {
-              "term": "hrrr_win_dpd",
-              "value": 4.82,
-              "weight": 1.4144,
-              "contrib": 6.81
-            },
-            {
-              "term": "hrrr_win_rh",
-              "value": 70.88,
-              "weight": 0.1398,
-              "contrib": 9.91
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.46,
+              "weight": 1.0,
+              "contrib": -0.46
             }
           ]
         }
@@ -3022,42 +3004,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 31.2,
-          "mos_f": 29.9,
-          "mos_eq_f": 29.9,
+          "mos_f": 29.0,
+          "mos_eq_f": 29.0,
           "used_raw_fallback": false,
-          "delta_f": -1.3,
-          "holdout_mos_mae": 3.33,
+          "delta_f": -2.1,
+          "holdout_mos_mae": 2.97,
           "holdout_raw_mae": 7.48,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.7756,
-              "contrib": -7.78
+              "term": "Raw HRRR Anchor",
+              "value": 31.2,
+              "weight": 1.0,
+              "contrib": 31.17
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.17,
-              "weight": 0.8202,
-              "contrib": 25.56
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.59,
+              "weight": 0.5,
+              "contrib": -1.3
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 99.72,
-              "weight": 0.1016,
-              "contrib": 10.13
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.67,
+              "weight": 0.5,
+              "contrib": -0.83
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 30.5,
-              "weight": 0.1663,
-              "contrib": 5.07
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -3.4606,
-              "contrib": -3.09
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -3081,30 +3057,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 32.3,
-          "mos_f": 31.4,
-          "mos_eq_f": 31.4,
+          "mos_f": 33.6,
+          "mos_eq_f": 33.6,
           "used_raw_fallback": false,
-          "delta_f": -0.9,
-          "holdout_mos_mae": 2.45,
+          "delta_f": 1.3,
+          "holdout_mos_mae": 2.05,
           "holdout_raw_mae": 2.69,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 7.8969,
-              "contrib": 7.9
+              "term": "Raw HRRR Anchor",
+              "value": 32.3,
+              "weight": 1.0,
+              "contrib": 32.31
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.31,
-              "weight": 0.8586,
-              "contrib": 27.74
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.88,
+              "weight": 0.5,
+              "contrib": 0.94
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -4.7534,
-              "contrib": -4.24
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.62,
+              "weight": 0.5,
+              "contrib": 0.31
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -3126,42 +3108,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 14.7,
-          "mos_f": 12.4,
-          "mos_eq_f": 12.4,
+          "mos_f": 12.6,
+          "mos_eq_f": 12.6,
           "used_raw_fallback": false,
-          "delta_f": -2.3,
-          "holdout_mos_mae": 3.41,
+          "delta_f": -2.1,
+          "holdout_mos_mae": 3.19,
           "holdout_raw_mae": 8.08,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.1221,
-              "contrib": -7.12
+              "term": "Raw HRRR Anchor",
+              "value": 14.7,
+              "weight": 1.0,
+              "contrib": 14.73
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 14.73,
-              "weight": 0.7999,
-              "contrib": 11.78
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -1.42,
+              "weight": 0.5,
+              "contrib": -0.71
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 83.68,
-              "weight": 0.0961,
-              "contrib": 8.04
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -2.82,
+              "weight": 0.5,
+              "contrib": -1.41
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 21.13,
-              "weight": 0.1594,
-              "contrib": 3.37
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -4.0211,
-              "contrib": -3.62
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -4017,42 +3993,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 48.5,
-          "mos_f": 49.3,
-          "mos_eq_f": 49.3,
+          "mos_f": 48.4,
+          "mos_eq_f": 48.4,
           "used_raw_fallback": false,
-          "delta_f": 0.9,
-          "holdout_mos_mae": 3.68,
+          "delta_f": -0.0,
+          "holdout_mos_mae": 3.51,
           "holdout_raw_mae": 5.02,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.643,
-              "contrib": -4.64
+              "term": "Raw HRRR Anchor",
+              "value": 48.5,
+              "weight": 1.0,
+              "contrib": 48.47
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 48.47,
-              "weight": 0.5689,
-              "contrib": 27.58
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.48,
+              "weight": 0.5,
+              "contrib": -1.24
             },
             {
-              "term": "norm_t",
-              "value": 41.58,
-              "weight": 0.4774,
-              "contrib": 19.85
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.38,
+              "weight": 0.5,
+              "contrib": 1.19
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 4.04,
-              "weight": 0.358,
-              "contrib": 1.44
-            },
-            {
-              "term": "hrrr_win_rh",
-              "value": 63.6,
-              "weight": 0.0801,
-              "contrib": 5.1
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -4076,30 +4046,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 51.8,
-          "mos_f": 56.2,
-          "mos_eq_f": 56.2,
+          "mos_f": 61.6,
+          "mos_eq_f": 61.6,
           "used_raw_fallback": false,
-          "delta_f": 4.4,
-          "holdout_mos_mae": 2.75,
+          "delta_f": 9.8,
+          "holdout_mos_mae": 2.2,
           "holdout_raw_mae": 5.47,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 22.6579,
-              "contrib": 22.66
+              "term": "Raw HRRR Anchor",
+              "value": 51.8,
+              "weight": 1.0,
+              "contrib": 51.78
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 51.78,
-              "weight": 0.7712,
-              "contrib": 39.93
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 9.76,
+              "weight": 0.5,
+              "contrib": 4.88
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -7.1833,
-              "contrib": -6.41
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 9.83,
+              "weight": 0.5,
+              "contrib": 4.92
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -4121,42 +4097,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 35.2,
-          "mos_f": 40.5,
-          "mos_eq_f": 40.5,
+          "mos_f": 39.6,
+          "mos_eq_f": 39.6,
           "used_raw_fallback": false,
-          "delta_f": 5.2,
-          "holdout_mos_mae": 3.7,
+          "delta_f": 4.4,
+          "holdout_mos_mae": 3.48,
           "holdout_raw_mae": 5.55,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -6.0312,
-              "contrib": -6.03
-            },
-            {
-              "term": "hrrr_ext_t",
+              "term": "Raw HRRR Anchor",
               "value": 35.2,
-              "weight": 0.5419,
-              "contrib": 19.07
+              "weight": 1.0,
+              "contrib": 35.2
             },
             {
-              "term": "norm_t",
-              "value": 41.34,
-              "weight": 0.5212,
-              "contrib": 21.55
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.39,
+              "weight": 0.5,
+              "contrib": 1.69
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 2.39,
-              "weight": 0.3529,
-              "contrib": 0.85
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 5.49,
+              "weight": 0.5,
+              "contrib": 2.74
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 63.84,
-              "weight": 0.0786,
-              "contrib": 5.02
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -5012,48 +4982,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 35.7,
-          "mos_f": 39.0,
-          "mos_eq_f": 39.0,
+          "mos_f": 37.4,
+          "mos_eq_f": 36.4,
           "used_raw_fallback": false,
-          "delta_f": 3.3,
-          "holdout_mos_mae": 3.04,
+          "delta_f": 1.7,
+          "holdout_mos_mae": 2.79,
           "holdout_raw_mae": 8.93,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -13.9845,
-              "contrib": -13.98
+              "term": "Raw HRRR Anchor",
+              "value": 35.7,
+              "weight": 1.0,
+              "contrib": 35.71
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 35.71,
-              "weight": 0.8319,
-              "contrib": 29.7
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.44,
+              "weight": 0.5,
+              "contrib": 0.72
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 97.54,
-              "weight": 0.0009,
-              "contrib": 0.09
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.12,
+              "weight": 0.5,
+              "contrib": -0.06
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 14.17,
-              "weight": 0.5404,
-              "contrib": 7.66
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 92.46,
-              "weight": 0.0648,
-              "contrib": 5.99
-            },
-            {
-              "term": "hrrr_win_dp2m",
-              "value": 36.02,
-              "weight": 0.2659,
-              "contrib": 9.58
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.99,
+              "weight": 1.0,
+              "contrib": 0.99
             }
           ]
         },
@@ -5077,24 +5035,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.9,
-          "mos_f": 38.0,
-          "mos_eq_f": 38.0,
+          "mos_f": 40.2,
+          "mos_eq_f": 39.8,
           "used_raw_fallback": false,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 1.87,
+          "delta_f": 2.3,
+          "holdout_mos_mae": 1.88,
           "holdout_raw_mae": 2.12,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -0.8332,
-              "contrib": -0.83
+              "term": "Raw HRRR Anchor",
+              "value": 37.9,
+              "weight": 1.0,
+              "contrib": 37.94
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.94,
-              "weight": 1.0231,
-              "contrib": 38.81
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 2.09,
+              "weight": 0.5,
+              "contrib": 1.04
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.66,
+              "weight": 0.5,
+              "contrib": 0.83
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.38,
+              "weight": 1.0,
+              "contrib": 0.38
             }
           ]
         },
@@ -5116,54 +5086,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 28.7,
-          "mos_f": 19.6,
-          "mos_eq_f": 19.6,
+          "mos_f": 18.6,
+          "mos_eq_f": 17.3,
           "used_raw_fallback": false,
-          "delta_f": -9.0,
-          "holdout_mos_mae": 3.42,
+          "delta_f": -10.1,
+          "holdout_mos_mae": 3.16,
           "holdout_raw_mae": 9.85,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -8.1269,
-              "contrib": -8.13
+              "term": "Raw HRRR Anchor",
+              "value": 28.7,
+              "weight": 1.0,
+              "contrib": 28.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 28.68,
-              "weight": 0.678,
-              "contrib": 19.44
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -12.1,
+              "weight": 0.5,
+              "contrib": -6.05
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 85.82,
-              "weight": -0.0291,
-              "contrib": -2.5
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -10.63,
+              "weight": 0.5,
+              "contrib": -5.32
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 9.85,
-              "weight": 0.568,
-              "contrib": 5.59
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 1.11,
-              "weight": 0.0547,
-              "contrib": 0.06
-            },
-            {
-              "term": "hrrr_win_dp2m",
-              "value": 25.23,
-              "weight": 0.3043,
-              "contrib": 7.68
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -2.7793,
-              "contrib": -2.5
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 1.28,
+              "weight": 1.0,
+              "contrib": 1.28
             }
           ]
         }
@@ -6019,36 +5971,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 34.8,
-          "mos_f": 34.5,
-          "mos_eq_f": 34.5,
+          "mos_f": 34.2,
+          "mos_eq_f": 34.6,
           "used_raw_fallback": false,
-          "delta_f": -0.3,
-          "holdout_mos_mae": 3.55,
+          "delta_f": -0.6,
+          "holdout_mos_mae": 3.21,
           "holdout_raw_mae": 6.37,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.5834,
-              "contrib": -5.58
+              "term": "Raw HRRR Anchor",
+              "value": 34.8,
+              "weight": 1.0,
+              "contrib": 34.81
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.81,
-              "weight": 0.8008,
-              "contrib": 27.87
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -0.45,
+              "weight": 0.5,
+              "contrib": -0.22
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 34.71,
-              "weight": 0.229,
-              "contrib": 7.95
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.01,
+              "weight": 0.5,
+              "contrib": -0.01
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 28.0,
-              "weight": 0.1508,
-              "contrib": 4.22
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.33,
+              "weight": 1.0,
+              "contrib": -0.33
             }
           ]
         },
@@ -6072,30 +6024,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 40.2,
-          "mos_f": 45.4,
-          "mos_eq_f": 45.4,
+          "mos_f": 48.1,
+          "mos_eq_f": 48.7,
           "used_raw_fallback": false,
-          "delta_f": 5.2,
-          "holdout_mos_mae": 2.65,
+          "delta_f": 7.9,
+          "holdout_mos_mae": 2.41,
           "holdout_raw_mae": 3.7,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 3.5811,
-              "contrib": 3.58
+              "term": "Raw HRRR Anchor",
+              "value": 40.2,
+              "weight": 1.0,
+              "contrib": 40.19
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 40.19,
-              "weight": 0.7469,
-              "contrib": 30.02
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 9.4,
+              "weight": 0.5,
+              "contrib": 4.7
             },
             {
-              "term": "norm_t",
-              "value": 53.05,
-              "weight": 0.2231,
-              "contrib": 11.84
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 7.54,
+              "weight": 0.5,
+              "contrib": 3.77
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": -0.59,
+              "weight": 1.0,
+              "contrib": -0.59
             }
           ]
         },
@@ -6117,42 +6075,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 28.7,
-          "mos_f": 25.8,
-          "mos_eq_f": 25.8,
+          "mos_f": 22.6,
+          "mos_eq_f": 22.9,
           "used_raw_fallback": false,
-          "delta_f": -3.0,
-          "holdout_mos_mae": 3.73,
+          "delta_f": -6.1,
+          "holdout_mos_mae": 3.34,
           "holdout_raw_mae": 6.79,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -14.162,
-              "contrib": -14.16
+              "term": "Raw HRRR Anchor",
+              "value": 28.7,
+              "weight": 1.0,
+              "contrib": 28.71
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 28.71,
-              "weight": 0.8528,
-              "contrib": 24.49
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -5.54,
+              "weight": 0.5,
+              "contrib": -2.77
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 79.6,
-              "weight": 0.1046,
-              "contrib": 8.32
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -6.09,
+              "weight": 0.5,
+              "contrib": -3.04
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 16.69,
-              "weight": 0.12,
-              "contrib": 2.0
-            },
-            {
-              "term": "norm_t",
-              "value": 26.02,
-              "weight": 0.1963,
-              "contrib": 5.11
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.32,
+              "weight": 1.0,
+              "contrib": -0.32
             }
           ]
         }
@@ -7008,54 +6960,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 33.3,
-          "mos_f": 32.1,
+          "mos_f": 33.1,
           "mos_eq_f": 32.1,
           "used_raw_fallback": false,
-          "delta_f": -1.3,
-          "holdout_mos_mae": 3.68,
+          "delta_f": -0.2,
+          "holdout_mos_mae": 2.8,
           "holdout_raw_mae": 12.3,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -11.7091,
-              "contrib": -11.71
+              "term": "Raw HRRR Anchor",
+              "value": 33.3,
+              "weight": 1.0,
+              "contrib": 33.34
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 33.34,
-              "weight": 0.6553,
-              "contrib": 21.85
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -1.65,
+              "weight": 0.5,
+              "contrib": -0.83
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 99.63,
-              "weight": 0.0735,
-              "contrib": 7.32
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.76,
+              "weight": 0.5,
+              "contrib": -0.38
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 25.55,
-              "weight": 0.1969,
-              "contrib": 5.03
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -3.6199,
-              "contrib": -3.23
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 83.31,
-              "weight": 0.0533,
-              "contrib": 4.44
-            },
-            {
-              "term": "hrrr_win_dp2m",
-              "value": 34.04,
-              "weight": 0.2463,
-              "contrib": 8.39
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.98,
+              "weight": 1.0,
+              "contrib": 0.98
             }
           ]
         },
@@ -7079,24 +7013,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.0,
-          "mos_f": 40.5,
-          "mos_eq_f": 40.5,
+          "mos_f": 42.3,
+          "mos_eq_f": 41.4,
           "used_raw_fallback": false,
-          "delta_f": 3.5,
-          "holdout_mos_mae": 2.23,
+          "delta_f": 5.2,
+          "holdout_mos_mae": 1.89,
           "holdout_raw_mae": 2.28,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 5.9457,
-              "contrib": 5.95
+              "term": "Raw HRRR Anchor",
+              "value": 37.0,
+              "weight": 1.0,
+              "contrib": 37.04
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.04,
-              "weight": 0.9327,
-              "contrib": 34.55
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 5.18,
+              "weight": 0.5,
+              "contrib": 2.59
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 3.6,
+              "weight": 0.5,
+              "contrib": 1.8
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.84,
+              "weight": 1.0,
+              "contrib": 0.84
             }
           ]
         },
@@ -7118,48 +7064,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 28.1,
-          "mos_f": 16.1,
-          "mos_eq_f": 16.1,
+          "mos_f": 19.1,
+          "mos_eq_f": 17.9,
           "used_raw_fallback": false,
-          "delta_f": -12.0,
-          "holdout_mos_mae": 3.77,
+          "delta_f": -9.0,
+          "holdout_mos_mae": 3.25,
           "holdout_raw_mae": 12.85,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -15.0554,
-              "contrib": -15.06
+              "term": "Raw HRRR Anchor",
+              "value": 28.1,
+              "weight": 1.0,
+              "contrib": 28.11
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 28.11,
-              "weight": 0.4413,
-              "contrib": 12.41
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -10.56,
+              "weight": 0.5,
+              "contrib": -5.28
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 21.63,
-              "weight": 0.2845,
-              "contrib": 6.15
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -9.86,
+              "weight": 0.5,
+              "contrib": -4.93
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 20.78,
-              "weight": 0.1559,
-              "contrib": 3.24
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.9364,
-              "contrib": -3.54
-            },
-            {
-              "term": "hrrr_dlwrf",
-              "value": 209.63,
-              "weight": 0.0616,
-              "contrib": 12.91
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 1.21,
+              "weight": 1.0,
+              "contrib": 1.21
             }
           ]
         }
@@ -8015,36 +7949,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 45.5,
-          "mos_f": 47.2,
-          "mos_eq_f": 47.2,
+          "mos_f": 44.9,
+          "mos_eq_f": 45.2,
           "used_raw_fallback": false,
-          "delta_f": 1.8,
-          "holdout_mos_mae": 2.47,
+          "delta_f": -0.6,
+          "holdout_mos_mae": 1.99,
           "holdout_raw_mae": 6.51,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -11.8899,
-              "contrib": -11.89
+              "term": "Raw HRRR Anchor",
+              "value": 45.5,
+              "weight": 1.0,
+              "contrib": 45.47
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 45.47,
-              "weight": 1.0144,
-              "contrib": 46.12
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -1.26,
+              "weight": 0.5,
+              "contrib": -0.63
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 87.93,
-              "weight": 0.1312,
-              "contrib": 11.54
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.71,
+              "weight": 0.5,
+              "contrib": 0.36
             },
             {
-              "term": "hrrr_v10_kt",
-              "value": 3.38,
-              "weight": 0.4359,
-              "contrib": 1.47
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.29,
+              "weight": 1.0,
+              "contrib": -0.29
             }
           ]
         },
@@ -8068,24 +8002,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 54.0,
-          "mos_f": 54.0,
-          "mos_eq_f": 53.3,
-          "used_raw_fallback": true,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 2.19,
+          "mos_f": 55.8,
+          "mos_eq_f": 55.8,
+          "used_raw_fallback": false,
+          "delta_f": 1.8,
+          "holdout_mos_mae": 1.67,
           "holdout_raw_mae": 2.13,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -0.3875,
-              "contrib": -0.39
+              "term": "Raw HRRR Anchor",
+              "value": 54.0,
+              "weight": 1.0,
+              "contrib": 54.0
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 54.0,
-              "weight": 0.9942,
-              "contrib": 53.69
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.83,
+              "weight": 0.5,
+              "contrib": 0.92
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.74,
+              "weight": 0.5,
+              "contrib": 0.87
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.04,
+              "weight": 1.0,
+              "contrib": 0.04
             }
           ]
         },
@@ -8107,48 +8053,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 35.0,
-          "mos_f": 30.0,
-          "mos_eq_f": 30.0,
+          "mos_f": 30.1,
+          "mos_eq_f": 30.1,
           "used_raw_fallback": false,
-          "delta_f": -5.0,
-          "holdout_mos_mae": 2.53,
+          "delta_f": -4.9,
+          "holdout_mos_mae": 2.28,
           "holdout_raw_mae": 7.41,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -2.1414,
-              "contrib": -2.14
+              "term": "Raw HRRR Anchor",
+              "value": 35.0,
+              "weight": 1.0,
+              "contrib": 34.98
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.98,
-              "weight": 0.6189,
-              "contrib": 21.65
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -5.19,
+              "weight": 0.5,
+              "contrib": -2.6
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 34.54,
-              "weight": 0.1737,
-              "contrib": 6.0
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -4.57,
+              "weight": 0.5,
+              "contrib": -2.28
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.4074,
-              "contrib": -3.07
-            },
-            {
-              "term": "hrrr_v10_kt",
-              "value": -2.56,
-              "weight": 0.3585,
-              "contrib": -0.92
-            },
-            {
-              "term": "hrrr_dlwrf",
-              "value": 239.64,
-              "weight": 0.0353,
-              "contrib": 8.45
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.03,
+              "weight": 1.0,
+              "contrib": 0.03
             }
           ]
         }
@@ -9004,36 +8938,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 46.9,
-          "mos_f": 47.5,
-          "mos_eq_f": 47.5,
+          "mos_f": 45.1,
+          "mos_eq_f": 45.3,
           "used_raw_fallback": false,
-          "delta_f": 0.6,
-          "holdout_mos_mae": 2.83,
+          "delta_f": -1.8,
+          "holdout_mos_mae": 2.3,
           "holdout_raw_mae": 8.6,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -20.8913,
-              "contrib": -20.89
+              "term": "Raw HRRR Anchor",
+              "value": 46.9,
+              "weight": 1.0,
+              "contrib": 46.92
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 46.92,
-              "weight": 1.079,
-              "contrib": 50.63
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.32,
+              "weight": 0.5,
+              "contrib": -1.16
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 86.79,
-              "weight": 0.17,
-              "contrib": 14.75
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.99,
+              "weight": 0.5,
+              "contrib": -0.5
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 4.43,
-              "weight": 0.6819,
-              "contrib": 3.02
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.16,
+              "weight": 1.0,
+              "contrib": -0.16
             }
           ]
         },
@@ -9057,24 +8991,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 52.6,
-          "mos_f": 54.2,
-          "mos_eq_f": 54.2,
+          "mos_f": 56.3,
+          "mos_eq_f": 56.0,
           "used_raw_fallback": false,
-          "delta_f": 1.6,
-          "holdout_mos_mae": 1.95,
+          "delta_f": 3.7,
+          "holdout_mos_mae": 1.62,
           "holdout_raw_mae": 2.39,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 1.9644,
-              "contrib": 1.96
+              "term": "Raw HRRR Anchor",
+              "value": 52.6,
+              "weight": 1.0,
+              "contrib": 52.57
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 52.57,
-              "weight": 0.9937,
-              "contrib": 52.24
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.54,
+              "weight": 0.5,
+              "contrib": 1.77
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 3.31,
+              "weight": 0.5,
+              "contrib": 1.65
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.28,
+              "weight": 1.0,
+              "contrib": 0.28
             }
           ]
         },
@@ -9096,42 +9042,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 36.9,
-          "mos_f": 31.1,
-          "mos_eq_f": 31.1,
+          "mos_f": 29.6,
+          "mos_eq_f": 29.6,
           "used_raw_fallback": false,
-          "delta_f": -5.8,
-          "holdout_mos_mae": 2.78,
+          "delta_f": -7.3,
+          "holdout_mos_mae": 2.54,
           "holdout_raw_mae": 10.04,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -13.3358,
-              "contrib": -13.34
+              "term": "Raw HRRR Anchor",
+              "value": 36.9,
+              "weight": 1.0,
+              "contrib": 36.89
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 36.89,
-              "weight": 0.9121,
-              "contrib": 33.65
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -7.92,
+              "weight": 0.5,
+              "contrib": -3.96
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 75.11,
-              "weight": 0.1857,
-              "contrib": 13.95
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -6.74,
+              "weight": 0.5,
+              "contrib": -3.37
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -4.1741,
-              "contrib": -3.76
-            },
-            {
-              "term": "hrrr_wspd10_kt",
-              "value": 0.99,
-              "weight": 0.6131,
-              "contrib": 0.6
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.06,
+              "weight": 1.0,
+              "contrib": 0.06
             }
           ]
         }
@@ -9987,30 +9927,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 44.2,
-          "mos_f": 44.1,
-          "mos_eq_f": 44.1,
+          "mos_f": 42.0,
+          "mos_eq_f": 42.0,
           "used_raw_fallback": false,
-          "delta_f": -0.1,
-          "holdout_mos_mae": 2.31,
+          "delta_f": -2.2,
+          "holdout_mos_mae": 1.98,
           "holdout_raw_mae": 6.05,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -12.0938,
-              "contrib": -12.09
+              "term": "Raw HRRR Anchor",
+              "value": 44.2,
+              "weight": 1.0,
+              "contrib": 44.22
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 44.22,
-              "weight": 1.0494,
-              "contrib": 46.4
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.73,
+              "weight": 0.5,
+              "contrib": -1.36
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 90.31,
-              "weight": 0.1083,
-              "contrib": 9.78
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.73,
+              "weight": 0.5,
+              "contrib": -0.87
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -10034,30 +9980,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 48.5,
-          "mos_f": 55.3,
-          "mos_eq_f": 55.3,
+          "mos_f": 54.0,
+          "mos_eq_f": 54.0,
           "used_raw_fallback": false,
-          "delta_f": 6.8,
-          "holdout_mos_mae": 1.84,
+          "delta_f": 5.5,
+          "holdout_mos_mae": 1.76,
           "holdout_raw_mae": 3.0,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 0.3761,
-              "contrib": 0.38
+              "term": "Raw HRRR Anchor",
+              "value": 48.5,
+              "weight": 1.0,
+              "contrib": 48.47
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 48.47,
-              "weight": 1.0255,
-              "contrib": 49.71
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 6.3,
+              "weight": 0.5,
+              "contrib": 3.15
             },
             {
-              "term": "hrrr_lcdc",
-              "value": 85.45,
-              "weight": 0.0606,
-              "contrib": 5.18
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 4.77,
+              "weight": 0.5,
+              "contrib": 2.39
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -10079,30 +10031,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 35.3,
-          "mos_f": 32.4,
-          "mos_eq_f": 32.4,
+          "mos_f": 31.8,
+          "mos_eq_f": 31.8,
           "used_raw_fallback": false,
-          "delta_f": -3.0,
-          "holdout_mos_mae": 2.45,
+          "delta_f": -3.5,
+          "holdout_mos_mae": 2.15,
           "holdout_raw_mae": 6.81,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -13.4279,
-              "contrib": -13.43
+              "term": "Raw HRRR Anchor",
+              "value": 35.3,
+              "weight": 1.0,
+              "contrib": 35.31
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 35.31,
-              "weight": 1.0621,
-              "contrib": 37.51
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.49,
+              "weight": 0.5,
+              "contrib": -1.75
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 73.56,
-              "weight": 0.1125,
-              "contrib": 8.27
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.49,
+              "weight": 0.5,
+              "contrib": -1.75
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -10958,30 +10916,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 43.3,
-          "mos_f": 45.2,
-          "mos_eq_f": 45.2,
+          "mos_f": 44.5,
+          "mos_eq_f": 44.4,
           "used_raw_fallback": false,
-          "delta_f": 1.8,
-          "holdout_mos_mae": 1.95,
+          "delta_f": 1.2,
+          "holdout_mos_mae": 1.67,
           "holdout_raw_mae": 2.26,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 87.925,
-              "contrib": 87.93
+              "term": "Raw HRRR Anchor",
+              "value": 43.3,
+              "weight": 1.0,
+              "contrib": 43.32
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 43.32,
-              "weight": 1.1032,
-              "contrib": 47.8
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.52,
+              "weight": 0.5,
+              "contrib": 0.26
             },
             {
-              "term": "hrrr_hgt_500",
-              "value": 5633.08,
-              "weight": -0.0161,
-              "contrib": -90.56
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.53,
+              "weight": 0.5,
+              "contrib": 0.77
+            },
+            {
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.16,
+              "weight": 1.0,
+              "contrib": 0.16
             }
           ]
         },
@@ -11005,24 +10969,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 49.7,
-          "mos_f": 48.7,
-          "mos_eq_f": 48.7,
+          "mos_f": 52.1,
+          "mos_eq_f": 52.2,
           "used_raw_fallback": false,
-          "delta_f": -1.0,
-          "holdout_mos_mae": 1.92,
+          "delta_f": 2.4,
+          "holdout_mos_mae": 1.47,
           "holdout_raw_mae": 2.06,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -2.9907,
-              "contrib": -2.99
+              "term": "Raw HRRR Anchor",
+              "value": 49.7,
+              "weight": 1.0,
+              "contrib": 49.72
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 49.72,
-              "weight": 1.0392,
-              "contrib": 51.67
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 2.75,
+              "weight": 0.5,
+              "contrib": 1.38
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.11,
+              "weight": 0.5,
+              "contrib": 1.05
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.03,
+              "weight": 1.0,
+              "contrib": -0.03
             }
           ]
         },
@@ -11044,36 +11020,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 32.7,
-          "mos_f": 31.9,
-          "mos_eq_f": 31.9,
+          "mos_f": 32.7,
+          "mos_eq_f": 32.4,
           "used_raw_fallback": false,
-          "delta_f": -0.8,
-          "holdout_mos_mae": 2.32,
+          "delta_f": 0.0,
+          "holdout_mos_mae": 1.99,
           "holdout_raw_mae": 2.77,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 8.316,
-              "contrib": 8.32
+              "term": "Raw HRRR Anchor",
+              "value": 32.7,
+              "weight": 1.0,
+              "contrib": 32.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.68,
-              "weight": 0.781,
-              "contrib": 25.53
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.06,
+              "weight": 0.5,
+              "contrib": 0.03
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -5.17,
-              "contrib": -4.65
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.57,
+              "weight": 0.5,
+              "contrib": -0.28
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 29.54,
-              "weight": 0.0918,
-              "contrib": 2.71
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.3,
+              "weight": 1.0,
+              "contrib": 0.3
             }
           ]
         }
@@ -11929,24 +11905,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.7,
-          "mos_f": 35.1,
-          "mos_eq_f": 35.1,
+          "mos_f": 36.2,
+          "mos_eq_f": 35.7,
           "used_raw_fallback": false,
-          "delta_f": -2.6,
-          "holdout_mos_mae": 2.43,
+          "delta_f": -1.5,
+          "holdout_mos_mae": 2.26,
           "holdout_raw_mae": 3.11,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -3.8221,
-              "contrib": -3.82
+              "term": "Raw HRRR Anchor",
+              "value": 37.7,
+              "weight": 1.0,
+              "contrib": 37.7
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.7,
-              "weight": 1.0335,
-              "contrib": 38.96
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.14,
+              "weight": 0.5,
+              "contrib": -1.07
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.96,
+              "weight": 0.5,
+              "contrib": -0.98
+            },
+            {
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.52,
+              "weight": 1.0,
+              "contrib": 0.52
             }
           ]
         },
@@ -11970,36 +11958,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 54.2,
-          "mos_f": 53.3,
-          "mos_eq_f": 53.3,
+          "mos_f": 60.7,
+          "mos_eq_f": 60.0,
           "used_raw_fallback": false,
-          "delta_f": -0.9,
-          "holdout_mos_mae": 3.87,
+          "delta_f": 6.5,
+          "holdout_mos_mae": 3.42,
           "holdout_raw_mae": 4.2,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -3.8056,
-              "contrib": -3.81
+              "term": "Raw HRRR Anchor",
+              "value": 54.2,
+              "weight": 1.0,
+              "contrib": 54.22
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 54.22,
-              "weight": 0.6283,
-              "contrib": 34.07
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 5.85,
+              "weight": 0.5,
+              "contrib": 2.93
             },
             {
-              "term": "norm_t",
-              "value": 54.48,
-              "weight": 0.3843,
-              "contrib": 20.93
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 5.61,
+              "weight": 0.5,
+              "contrib": 2.8
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 7.05,
-              "weight": 0.2968,
-              "contrib": 2.09
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.74,
+              "weight": 1.0,
+              "contrib": 0.74
             }
           ]
         },
@@ -12021,30 +12009,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 29.5,
-          "mos_f": 25.4,
-          "mos_eq_f": 25.4,
+          "mos_f": 28.8,
+          "mos_eq_f": 28.0,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 2.91,
+          "delta_f": -0.7,
+          "holdout_mos_mae": 2.5,
           "holdout_raw_mae": 4.06,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -6.4448,
-              "contrib": -6.44
+              "term": "Raw HRRR Anchor",
+              "value": 29.5,
+              "weight": 1.0,
+              "contrib": 29.46
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 29.46,
-              "weight": 0.8415,
-              "contrib": 24.8
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.26,
+              "weight": 0.5,
+              "contrib": -1.13
             },
             {
-              "term": "norm_t",
-              "value": 30.47,
-              "weight": 0.232,
-              "contrib": 7.07
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.6,
+              "weight": 0.5,
+              "contrib": -0.3
+            },
+            {
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.76,
+              "weight": 1.0,
+              "contrib": 0.76
             }
           ]
         }
@@ -12900,42 +12894,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 34.5,
-          "mos_f": 35.9,
-          "mos_eq_f": 35.9,
+          "mos_f": 34.2,
+          "mos_eq_f": 34.0,
           "used_raw_fallback": false,
-          "delta_f": 1.5,
-          "holdout_mos_mae": 2.79,
+          "delta_f": -0.2,
+          "holdout_mos_mae": 2.52,
           "holdout_raw_mae": 5.83,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -14.8938,
-              "contrib": -14.89
+              "term": "Raw HRRR Anchor",
+              "value": 34.5,
+              "weight": 1.0,
+              "contrib": 34.47
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.47,
-              "weight": 0.8666,
-              "contrib": 29.87
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -1.28,
+              "weight": 0.5,
+              "contrib": -0.64
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 98.48,
-              "weight": 0.1112,
-              "contrib": 10.95
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.25,
+              "weight": 0.5,
+              "contrib": 0.13
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 10.53,
-              "weight": 0.5312,
-              "contrib": 5.6
-            },
-            {
-              "term": "norm_t",
-              "value": 23.26,
-              "weight": 0.1892,
-              "contrib": 4.4
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.29,
+              "weight": 1.0,
+              "contrib": 0.29
             }
           ]
         },
@@ -12959,24 +12947,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 39.4,
-          "mos_f": 40.8,
-          "mos_eq_f": 40.8,
+          "mos_f": 40.6,
+          "mos_eq_f": 40.1,
           "used_raw_fallback": false,
-          "delta_f": 1.4,
-          "holdout_mos_mae": 1.8,
+          "delta_f": 1.2,
+          "holdout_mos_mae": 1.66,
           "holdout_raw_mae": 1.89,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 3.3729,
-              "contrib": 3.37
+              "term": "Raw HRRR Anchor",
+              "value": 39.4,
+              "weight": 1.0,
+              "contrib": 39.37
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 39.37,
-              "weight": 0.9499,
-              "contrib": 37.4
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.11,
+              "weight": 0.5,
+              "contrib": 0.56
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.36,
+              "weight": 0.5,
+              "contrib": 0.18
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.46,
+              "weight": 1.0,
+              "contrib": 0.46
             }
           ]
         },
@@ -12998,48 +12998,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 29.8,
-          "mos_f": 22.6,
-          "mos_eq_f": 22.6,
+          "mos_f": 23.6,
+          "mos_eq_f": 23.1,
           "used_raw_fallback": false,
-          "delta_f": -7.2,
-          "holdout_mos_mae": 2.99,
+          "delta_f": -6.2,
+          "holdout_mos_mae": 2.9,
           "holdout_raw_mae": 6.46,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -10.2618,
-              "contrib": -10.26
-            },
-            {
-              "term": "hrrr_ext_t",
+              "term": "Raw HRRR Anchor",
               "value": 29.8,
-              "weight": 0.6461,
-              "contrib": 19.26
+              "weight": 1.0,
+              "contrib": 29.8
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 22.68,
-              "weight": 0.1751,
-              "contrib": 3.97
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -7.45,
+              "weight": 0.5,
+              "contrib": -3.73
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 24.59,
-              "weight": 0.1412,
-              "contrib": 3.47
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -5.91,
+              "weight": 0.5,
+              "contrib": -2.95
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -2.6277,
-              "contrib": -2.36
-            },
-            {
-              "term": "hrrr_dlwrf",
-              "value": 200.22,
-              "weight": 0.0426,
-              "contrib": 8.54
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.48,
+              "weight": 1.0,
+              "contrib": 0.48
             }
           ]
         }
@@ -13895,36 +13883,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 32.6,
-          "mos_f": 29.5,
-          "mos_eq_f": 29.5,
+          "mos_f": 28.0,
+          "mos_eq_f": 28.0,
           "used_raw_fallback": false,
-          "delta_f": -3.2,
-          "holdout_mos_mae": 3.33,
+          "delta_f": -4.6,
+          "holdout_mos_mae": 3.04,
           "holdout_raw_mae": 7.26,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.4244,
-              "contrib": -5.42
+              "term": "Raw HRRR Anchor",
+              "value": 32.6,
+              "weight": 1.0,
+              "contrib": 32.62
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.62,
-              "weight": 0.7985,
-              "contrib": 26.04
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.86,
+              "weight": 0.5,
+              "contrib": -2.43
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 33.12,
-              "weight": 0.1812,
-              "contrib": 6.0
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -4.33,
+              "weight": 0.5,
+              "contrib": -2.16
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 12.95,
-              "weight": 0.2189,
-              "contrib": 2.83
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -13948,30 +13936,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 35.8,
-          "mos_f": 35.8,
+          "mos_f": 37.7,
           "mos_eq_f": 37.7,
-          "used_raw_fallback": true,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 1.92,
+          "used_raw_fallback": false,
+          "delta_f": 2.0,
+          "holdout_mos_mae": 1.64,
           "holdout_raw_mae": 1.83,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 10.3199,
-              "contrib": 10.32
+              "term": "Raw HRRR Anchor",
+              "value": 35.8,
+              "weight": 1.0,
+              "contrib": 35.77
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 35.77,
-              "weight": 0.8323,
-              "contrib": 29.77
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 2.61,
+              "weight": 0.5,
+              "contrib": 1.3
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -2.6425,
-              "contrib": -2.36
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.3,
+              "weight": 0.5,
+              "contrib": 0.65
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -13993,36 +13987,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 27.0,
-          "mos_f": 21.4,
-          "mos_eq_f": 21.4,
+          "mos_f": 21.1,
+          "mos_eq_f": 21.1,
           "used_raw_fallback": false,
-          "delta_f": -5.6,
-          "holdout_mos_mae": 3.66,
+          "delta_f": -5.9,
+          "holdout_mos_mae": 3.31,
           "holdout_raw_mae": 7.83,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 0.1063,
-              "contrib": 0.11
+              "term": "Raw HRRR Anchor",
+              "value": 27.0,
+              "weight": 1.0,
+              "contrib": 26.99
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 26.99,
-              "weight": 0.6983,
-              "contrib": 18.85
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -6.32,
+              "weight": 0.5,
+              "contrib": -3.16
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 25.32,
-              "weight": 0.1763,
-              "contrib": 4.46
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -5.52,
+              "weight": 0.5,
+              "contrib": -2.76
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -2.2457,
-              "contrib": -2.02
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -14878,42 +14872,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 40.6,
-          "mos_f": 36.6,
-          "mos_eq_f": 36.6,
+          "mos_f": 37.1,
+          "mos_eq_f": 36.7,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 2.73,
+          "delta_f": -3.5,
+          "holdout_mos_mae": 2.16,
           "holdout_raw_mae": 8.52,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -8.9511,
-              "contrib": -8.95
-            },
-            {
-              "term": "hrrr_ext_t",
+              "term": "Raw HRRR Anchor",
               "value": 40.6,
-              "weight": -0.5887,
-              "contrib": -23.9
+              "weight": 1.0,
+              "contrib": 40.6
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 41.08,
-              "weight": 1.5916,
-              "contrib": 65.38
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.71,
+              "weight": 0.5,
+              "contrib": -2.36
             },
             {
-              "term": "hrrr_win_dpd",
-              "value": 0.56,
-              "weight": 1.3006,
-              "contrib": 0.73
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.13,
+              "weight": 0.5,
+              "contrib": -1.56
             },
             {
-              "term": "hrrr_mcdc",
-              "value": 66.85,
-              "weight": 0.0499,
-              "contrib": 3.34
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.46,
+              "weight": 1.0,
+              "contrib": 0.46
             }
           ]
         },
@@ -14937,30 +14925,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 46.7,
-          "mos_f": 46.7,
-          "mos_eq_f": 52.0,
-          "used_raw_fallback": true,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 2.52,
+          "mos_f": 54.1,
+          "mos_eq_f": 53.3,
+          "used_raw_fallback": false,
+          "delta_f": 7.4,
+          "holdout_mos_mae": 2.21,
           "holdout_raw_mae": 2.33,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 4.0246,
-              "contrib": 4.02
+              "term": "Raw HRRR Anchor",
+              "value": 46.7,
+              "weight": 1.0,
+              "contrib": 46.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 46.68,
-              "weight": 0.7675,
-              "contrib": 35.83
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 7.63,
+              "weight": 0.5,
+              "contrib": 3.82
             },
             {
-              "term": "norm_t",
-              "value": 60.61,
-              "weight": 0.2006,
-              "contrib": 12.15
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 5.54,
+              "weight": 0.5,
+              "contrib": 2.77
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.78,
+              "weight": 1.0,
+              "contrib": 0.78
             }
           ]
         },
@@ -14982,42 +14976,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 33.9,
-          "mos_f": 30.9,
-          "mos_eq_f": 30.9,
+          "mos_f": 31.0,
+          "mos_eq_f": 30.4,
           "used_raw_fallback": false,
-          "delta_f": -3.0,
-          "holdout_mos_mae": 3.11,
+          "delta_f": -2.8,
+          "holdout_mos_mae": 2.47,
           "holdout_raw_mae": 9.15,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -0.5382,
-              "contrib": -0.54
+              "term": "Raw HRRR Anchor",
+              "value": 33.9,
+              "weight": 1.0,
+              "contrib": 33.85
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 33.85,
-              "weight": -0.1494,
-              "contrib": -5.06
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.54,
+              "weight": 0.5,
+              "contrib": -1.77
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 35.89,
-              "weight": 1.0571,
-              "contrib": 37.94
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.28,
+              "weight": 0.5,
+              "contrib": -1.64
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.2835,
-              "contrib": -2.95
-            },
-            {
-              "term": "hrrr_win_dpd",
-              "value": 1.93,
-              "weight": 0.7579,
-              "contrib": 1.46
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.59,
+              "weight": 1.0,
+              "contrib": 0.59
             }
           ]
         }
@@ -15873,42 +15861,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 38.6,
-          "mos_f": 32.0,
-          "mos_eq_f": 32.0,
+          "mos_f": 31.7,
+          "mos_eq_f": 31.7,
           "used_raw_fallback": false,
-          "delta_f": -6.5,
-          "holdout_mos_mae": 3.54,
+          "delta_f": -6.8,
+          "holdout_mos_mae": 3.39,
           "holdout_raw_mae": 12.88,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -12.8724,
-              "contrib": -12.87
+              "term": "Raw HRRR Anchor",
+              "value": 38.6,
+              "weight": 1.0,
+              "contrib": 38.58
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 38.58,
-              "weight": 0.3255,
-              "contrib": 12.56
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -7.12,
+              "weight": 0.5,
+              "contrib": -3.56
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 38.97,
-              "weight": 0.1744,
-              "contrib": 6.8
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -6.54,
+              "weight": 0.5,
+              "contrib": -3.27
             },
             {
-              "term": "norm_t",
-              "value": 27.73,
-              "weight": 0.4039,
-              "contrib": 11.2
-            },
-            {
-              "term": "hrrr_dlwrf",
-              "value": 289.87,
-              "weight": 0.0495,
-              "contrib": 14.35
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -15932,30 +15914,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 47.1,
-          "mos_f": 50.1,
-          "mos_eq_f": 50.1,
+          "mos_f": 50.5,
+          "mos_eq_f": 50.5,
           "used_raw_fallback": false,
-          "delta_f": 3.0,
-          "holdout_mos_mae": 3.62,
+          "delta_f": 3.4,
+          "holdout_mos_mae": 3.6,
           "holdout_raw_mae": 3.66,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 2.2367,
-              "contrib": 2.24
+              "term": "Raw HRRR Anchor",
+              "value": 47.1,
+              "weight": 1.0,
+              "contrib": 47.12
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 47.12,
-              "weight": 0.7446,
-              "contrib": 35.09
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.97,
+              "weight": 0.5,
+              "contrib": 1.98
             },
             {
-              "term": "norm_t",
-              "value": 58.59,
-              "weight": 0.2184,
-              "contrib": 12.79
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.79,
+              "weight": 0.5,
+              "contrib": 1.39
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -15977,42 +15965,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 34.2,
-          "mos_f": 29.7,
-          "mos_eq_f": 29.7,
+          "mos_f": 27.1,
+          "mos_eq_f": 27.1,
           "used_raw_fallback": false,
-          "delta_f": -4.5,
-          "holdout_mos_mae": 3.63,
+          "delta_f": -7.1,
+          "holdout_mos_mae": 3.55,
           "holdout_raw_mae": 13.34,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -11.8224,
-              "contrib": -11.82
+              "term": "Raw HRRR Anchor",
+              "value": 34.2,
+              "weight": 1.0,
+              "contrib": 34.19
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.19,
-              "weight": 0.328,
-              "contrib": 11.21
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -6.07,
+              "weight": 0.5,
+              "contrib": -3.04
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 36.99,
-              "weight": 0.1804,
-              "contrib": 6.67
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -8.16,
+              "weight": 0.5,
+              "contrib": -4.08
             },
             {
-              "term": "norm_t",
-              "value": 27.48,
-              "weight": 0.4238,
-              "contrib": 11.64
-            },
-            {
-              "term": "hrrr_dlwrf",
-              "value": 289.16,
-              "weight": 0.0415,
-              "contrib": 12.0
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -16868,30 +16850,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 34.2,
-          "mos_f": 30.4,
-          "mos_eq_f": 30.4,
+          "mos_f": 31.0,
+          "mos_eq_f": 30.7,
           "used_raw_fallback": false,
-          "delta_f": -3.8,
-          "holdout_mos_mae": 2.72,
+          "delta_f": -3.3,
+          "holdout_mos_mae": 2.32,
           "holdout_raw_mae": 2.91,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 0.8958,
-              "contrib": 0.9
+              "term": "Raw HRRR Anchor",
+              "value": 34.2,
+              "weight": 1.0,
+              "contrib": 34.21
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.21,
-              "weight": 0.9755,
-              "contrib": 33.37
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.42,
+              "weight": 0.5,
+              "contrib": -2.21
             },
             {
-              "term": "hrrr_v10_kt",
-              "value": 10.18,
-              "weight": -0.3802,
-              "contrib": -3.87
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -2.67,
+              "weight": 0.5,
+              "contrib": -1.33
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.28,
+              "weight": 1.0,
+              "contrib": 0.28
             }
           ]
         },
@@ -16915,36 +16903,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 40.9,
-          "mos_f": 42.5,
-          "mos_eq_f": 42.5,
+          "mos_f": 44.5,
+          "mos_eq_f": 44.0,
           "used_raw_fallback": false,
-          "delta_f": 1.6,
-          "holdout_mos_mae": 3.61,
+          "delta_f": 3.6,
+          "holdout_mos_mae": 3.35,
           "holdout_raw_mae": 3.98,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.9939,
-              "contrib": -4.99
+              "term": "Raw HRRR Anchor",
+              "value": 40.9,
+              "weight": 1.0,
+              "contrib": 40.88
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 40.88,
-              "weight": 0.7849,
-              "contrib": 32.09
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 4.84,
+              "weight": 0.5,
+              "contrib": 2.42
             },
             {
-              "term": "norm_t",
-              "value": 47.28,
-              "weight": 0.28,
-              "contrib": 13.24
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.32,
+              "weight": 0.5,
+              "contrib": 0.66
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 11.23,
-              "weight": 0.1937,
-              "contrib": 2.18
+              "term": "Causal EWMA Drift (12d obs)",
+              "value": 0.56,
+              "weight": 1.0,
+              "contrib": 0.56
             }
           ]
         },
@@ -16966,36 +16954,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 28.8,
-          "mos_f": 27.0,
-          "mos_eq_f": 27.0,
+          "mos_f": 24.8,
+          "mos_eq_f": 24.5,
           "used_raw_fallback": false,
-          "delta_f": -1.8,
-          "holdout_mos_mae": 2.78,
+          "delta_f": -4.0,
+          "holdout_mos_mae": 2.55,
           "holdout_raw_mae": 3.33,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -1.4611,
-              "contrib": -1.46
+              "term": "Raw HRRR Anchor",
+              "value": 28.8,
+              "weight": 1.0,
+              "contrib": 28.79
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 28.79,
-              "weight": 0.8215,
-              "contrib": 23.65
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.9,
+              "weight": 0.5,
+              "contrib": -2.45
             },
             {
-              "term": "hrrr_v10_kt",
-              "value": 2.04,
-              "weight": -0.3086,
-              "contrib": -0.63
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.59,
+              "weight": 0.5,
+              "contrib": -1.8
             },
             {
-              "term": "norm_t",
-              "value": 27.76,
-              "weight": 0.1953,
-              "contrib": 5.42
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.28,
+              "weight": 1.0,
+              "contrib": 0.28
             }
           ]
         }
@@ -17851,36 +17839,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 39.2,
-          "mos_f": 38.9,
-          "mos_eq_f": 38.9,
+          "mos_f": 39.4,
+          "mos_eq_f": 39.2,
           "used_raw_fallback": false,
-          "delta_f": -0.2,
-          "holdout_mos_mae": 2.55,
+          "delta_f": 0.3,
+          "holdout_mos_mae": 2.4,
           "holdout_raw_mae": 3.47,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -6.1664,
-              "contrib": -6.17
+              "term": "Raw HRRR Anchor",
+              "value": 39.2,
+              "weight": 1.0,
+              "contrib": 39.15
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 39.15,
-              "weight": 0.9642,
-              "contrib": 37.75
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -0.44,
+              "weight": 0.5,
+              "contrib": -0.22
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 37.52,
-              "weight": 0.1277,
-              "contrib": 4.79
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.54,
+              "weight": 0.5,
+              "contrib": 0.27
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 23.75,
-              "weight": 0.1067,
-              "contrib": 2.53
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.22,
+              "weight": 1.0,
+              "contrib": 0.22
             }
           ]
         },
@@ -17904,24 +17892,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 54.0,
-          "mos_f": 55.8,
-          "mos_eq_f": 55.8,
+          "mos_f": 57.8,
+          "mos_eq_f": 57.9,
           "used_raw_fallback": false,
-          "delta_f": 1.8,
-          "holdout_mos_mae": 1.86,
+          "delta_f": 3.8,
+          "holdout_mos_mae": 1.44,
           "holdout_raw_mae": 2.83,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 0.657,
-              "contrib": 0.66
+              "term": "Raw HRRR Anchor",
+              "value": 54.0,
+              "weight": 1.0,
+              "contrib": 54.0
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 54.0,
-              "weight": 1.0204,
-              "contrib": 55.1
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.62,
+              "weight": 0.5,
+              "contrib": 1.81
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 4.12,
+              "weight": 0.5,
+              "contrib": 2.06
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.03,
+              "weight": 1.0,
+              "contrib": -0.03
             }
           ]
         },
@@ -17943,36 +17943,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 31.5,
-          "mos_f": 30.5,
-          "mos_eq_f": 30.5,
+          "mos_f": 28.0,
+          "mos_eq_f": 27.7,
           "used_raw_fallback": false,
-          "delta_f": -1.0,
-          "holdout_mos_mae": 2.93,
+          "delta_f": -3.4,
+          "holdout_mos_mae": 2.89,
           "holdout_raw_mae": 4.18,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.802,
-              "contrib": -7.8
+              "term": "Raw HRRR Anchor",
+              "value": 31.5,
+              "weight": 1.0,
+              "contrib": 31.49
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.49,
-              "weight": 0.988,
-              "contrib": 31.11
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.83,
+              "weight": 0.5,
+              "contrib": -1.92
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 33.94,
-              "weight": 0.1148,
-              "contrib": 3.9
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.79,
+              "weight": 0.5,
+              "contrib": -1.89
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 33.36,
-              "weight": 0.0997,
-              "contrib": 3.33
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.37,
+              "weight": 1.0,
+              "contrib": 0.37
             }
           ]
         }
@@ -18828,30 +18828,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 36.3,
-          "mos_f": 32.0,
-          "mos_eq_f": 32.0,
+          "mos_f": 32.5,
+          "mos_eq_f": 33.0,
           "used_raw_fallback": false,
-          "delta_f": -4.4,
-          "holdout_mos_mae": 3.21,
+          "delta_f": -3.8,
+          "holdout_mos_mae": 2.9,
           "holdout_raw_mae": 6.52,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -3.9187,
-              "contrib": -3.92
+              "term": "Raw HRRR Anchor",
+              "value": 36.3,
+              "weight": 1.0,
+              "contrib": 36.35
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 36.35,
-              "weight": 0.9016,
-              "contrib": 32.77
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.83,
+              "weight": 0.5,
+              "contrib": -2.42
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 35.27,
-              "weight": 0.0881,
-              "contrib": 3.11
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.84,
+              "weight": 0.5,
+              "contrib": -0.92
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": -0.5,
+              "weight": 1.0,
+              "contrib": -0.5
             }
           ]
         },
@@ -18875,24 +18881,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 42.1,
-          "mos_f": 44.6,
-          "mos_eq_f": 44.6,
+          "mos_f": 45.1,
+          "mos_eq_f": 45.5,
           "used_raw_fallback": false,
-          "delta_f": 2.5,
-          "holdout_mos_mae": 2.06,
+          "delta_f": 3.0,
+          "holdout_mos_mae": 2.13,
           "holdout_raw_mae": 2.18,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 7.1314,
-              "contrib": 7.13
+              "term": "Raw HRRR Anchor",
+              "value": 42.1,
+              "weight": 1.0,
+              "contrib": 42.11
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 42.11,
-              "weight": 0.8892,
-              "contrib": 37.44
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.65,
+              "weight": 0.5,
+              "contrib": 1.82
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 3.15,
+              "weight": 0.5,
+              "contrib": 1.57
+            },
+            {
+              "term": "Causal EWMA Drift (12d obs)",
+              "value": -0.39,
+              "weight": 1.0,
+              "contrib": -0.39
             }
           ]
         },
@@ -18914,30 +18932,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 31.8,
-          "mos_f": 26.8,
-          "mos_eq_f": 26.8,
+          "mos_f": 23.8,
+          "mos_eq_f": 24.3,
           "used_raw_fallback": false,
-          "delta_f": -5.1,
-          "holdout_mos_mae": 3.21,
+          "delta_f": -8.0,
+          "holdout_mos_mae": 3.01,
           "holdout_raw_mae": 7.11,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.0753,
-              "contrib": -5.08
+              "term": "Raw HRRR Anchor",
+              "value": 31.8,
+              "weight": 1.0,
+              "contrib": 31.83
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.83,
-              "weight": 0.917,
-              "contrib": 29.19
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -8.05,
+              "weight": 0.5,
+              "contrib": -4.03
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 32.63,
-              "weight": 0.0813,
-              "contrib": 2.65
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -6.98,
+              "weight": 0.5,
+              "contrib": -3.49
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": -0.49,
+              "weight": 1.0,
+              "contrib": -0.49
             }
           ]
         }
@@ -19793,30 +19817,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 36.7,
-          "mos_f": 37.0,
-          "mos_eq_f": 37.0,
+          "mos_f": 37.4,
+          "mos_eq_f": 38.1,
           "used_raw_fallback": false,
-          "delta_f": 0.3,
-          "holdout_mos_mae": 2.52,
+          "delta_f": 0.7,
+          "holdout_mos_mae": 1.9,
           "holdout_raw_mae": 3.25,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -3.7449,
-              "contrib": -3.74
+              "term": "Raw HRRR Anchor",
+              "value": 36.7,
+              "weight": 1.0,
+              "contrib": 36.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 36.68,
-              "weight": 1.041,
-              "contrib": 38.18
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.14,
+              "weight": 0.5,
+              "contrib": 0.57
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 4.98,
-              "weight": 0.5138,
-              "contrib": 2.56
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.75,
+              "weight": 0.5,
+              "contrib": 0.88
+            },
+            {
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.71,
+              "weight": 1.0,
+              "contrib": -0.71
             }
           ]
         },
@@ -19840,24 +19870,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 42.3,
-          "mos_f": 42.7,
-          "mos_eq_f": 42.7,
+          "mos_f": 45.9,
+          "mos_eq_f": 45.5,
           "used_raw_fallback": false,
-          "delta_f": 0.4,
-          "holdout_mos_mae": 1.65,
+          "delta_f": 3.6,
+          "holdout_mos_mae": 1.56,
           "holdout_raw_mae": 1.65,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 1.0873,
-              "contrib": 1.09
+              "term": "Raw HRRR Anchor",
+              "value": 42.3,
+              "weight": 1.0,
+              "contrib": 42.33
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 42.33,
-              "weight": 0.9839,
-              "contrib": 41.65
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.55,
+              "weight": 0.5,
+              "contrib": 1.78
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.77,
+              "weight": 0.5,
+              "contrib": 1.38
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.41,
+              "weight": 1.0,
+              "contrib": 0.41
             }
           ]
         },
@@ -19879,30 +19921,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 34.4,
-          "mos_f": 35.7,
-          "mos_eq_f": 35.7,
+          "mos_f": 34.4,
+          "mos_eq_f": 35.0,
           "used_raw_fallback": false,
-          "delta_f": 1.2,
-          "holdout_mos_mae": 2.71,
+          "delta_f": -0.0,
+          "holdout_mos_mae": 2.32,
           "holdout_raw_mae": 3.58,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.6102,
-              "contrib": -5.61
+              "term": "Raw HRRR Anchor",
+              "value": 34.4,
+              "weight": 1.0,
+              "contrib": 34.41
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.41,
-              "weight": 1.0692,
-              "contrib": 36.8
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.15,
+              "weight": 0.5,
+              "contrib": 0.08
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 9.81,
-              "weight": 0.456,
-              "contrib": 4.47
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.04,
+              "weight": 0.5,
+              "contrib": 0.52
+            },
+            {
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": -0.62,
+              "weight": 1.0,
+              "contrib": -0.62
             }
           ]
         }
@@ -20758,30 +20806,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.7,
-          "mos_f": 36.6,
-          "mos_eq_f": 36.6,
+          "mos_f": 36.2,
+          "mos_eq_f": 36.0,
           "used_raw_fallback": false,
-          "delta_f": -1.1,
-          "holdout_mos_mae": 3.3,
+          "delta_f": -1.5,
+          "holdout_mos_mae": 2.94,
           "holdout_raw_mae": 4.03,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -9.8749,
-              "contrib": -9.87
-            },
-            {
-              "term": "hrrr_ext_t",
+              "term": "Raw HRRR Anchor",
               "value": 37.7,
-              "weight": 1.2008,
-              "contrib": 45.27
+              "weight": 1.0,
+              "contrib": 37.7
             },
             {
-              "term": "hrrr_tmp_700",
-              "value": -2.92,
-              "weight": -0.4047,
-              "contrib": 1.18
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -2.99,
+              "weight": 0.5,
+              "contrib": -1.5
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.48,
+              "weight": 0.5,
+              "contrib": -0.24
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.22,
+              "weight": 1.0,
+              "contrib": 0.22
             }
           ]
         },
@@ -20805,30 +20859,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 52.1,
-          "mos_f": 52.4,
-          "mos_eq_f": 52.4,
+          "mos_f": 53.2,
+          "mos_eq_f": 53.9,
           "used_raw_fallback": false,
-          "delta_f": 0.3,
-          "holdout_mos_mae": 3.15,
+          "delta_f": 1.1,
+          "holdout_mos_mae": 2.7,
           "holdout_raw_mae": 3.52,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -1.8779,
-              "contrib": -1.88
+              "term": "Raw HRRR Anchor",
+              "value": 52.1,
+              "weight": 1.0,
+              "contrib": 52.13
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 52.13,
-              "weight": 0.6427,
-              "contrib": 33.5
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.67,
+              "weight": 0.5,
+              "contrib": 0.84
             },
             {
-              "term": "norm_t",
-              "value": 52.91,
-              "weight": 0.393,
-              "contrib": 20.8
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.84,
+              "weight": 0.5,
+              "contrib": 0.92
+            },
+            {
+              "term": "Causal EWMA Drift (12d obs)",
+              "value": -0.66,
+              "weight": 1.0,
+              "contrib": -0.66
             }
           ]
         },
@@ -20850,42 +20910,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 33.2,
-          "mos_f": 31.3,
-          "mos_eq_f": 31.3,
+          "mos_f": 30.0,
+          "mos_eq_f": 29.8,
           "used_raw_fallback": false,
-          "delta_f": -1.9,
-          "holdout_mos_mae": 3.51,
+          "delta_f": -3.2,
+          "holdout_mos_mae": 3.3,
           "holdout_raw_mae": 5.07,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 89.6072,
-              "contrib": 89.61
+              "term": "Raw HRRR Anchor",
+              "value": 33.2,
+              "weight": 1.0,
+              "contrib": 33.18
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 33.18,
-              "weight": 0.833,
-              "contrib": 27.64
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.36,
+              "weight": 0.5,
+              "contrib": -2.18
             },
             {
-              "term": "norm_t",
-              "value": 29.1,
-              "weight": 0.2992,
-              "contrib": 8.71
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -2.48,
+              "weight": 0.5,
+              "contrib": -1.24
             },
             {
-              "term": "hrrr_hgt_500",
-              "value": 5577.8,
-              "weight": -0.0175,
-              "contrib": -97.63
-            },
-            {
-              "term": "hrrr_win_dp2m",
-              "value": 33.47,
-              "weight": 0.0885,
-              "contrib": 2.96
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.22,
+              "weight": 1.0,
+              "contrib": 0.22
             }
           ]
         }
@@ -21741,36 +21795,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 39.2,
-          "mos_f": 32.7,
-          "mos_eq_f": 32.7,
+          "mos_f": 35.6,
+          "mos_eq_f": 35.6,
           "used_raw_fallback": false,
-          "delta_f": -6.5,
-          "holdout_mos_mae": 3.77,
+          "delta_f": -3.5,
+          "holdout_mos_mae": 3.51,
           "holdout_raw_mae": 6.95,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 0.5481,
-              "contrib": 0.55
+              "term": "Raw HRRR Anchor",
+              "value": 39.2,
+              "weight": 1.0,
+              "contrib": 39.16
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 39.16,
-              "weight": 0.7387,
-              "contrib": 28.93
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -5.73,
+              "weight": 0.5,
+              "contrib": -2.86
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 36.02,
-              "weight": 0.1984,
-              "contrib": 7.15
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.34,
+              "weight": 0.5,
+              "contrib": -0.67
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.89,
-              "weight": -4.4312,
-              "contrib": -3.95
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -21794,30 +21848,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 48.9,
-          "mos_f": 48.9,
-          "mos_eq_f": 48.9,
+          "mos_f": 52.3,
+          "mos_eq_f": 52.3,
           "used_raw_fallback": false,
-          "delta_f": 0.1,
-          "holdout_mos_mae": 3.51,
+          "delta_f": 3.4,
+          "holdout_mos_mae": 2.69,
           "holdout_raw_mae": 3.88,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.073,
-              "contrib": -4.07
+              "term": "Raw HRRR Anchor",
+              "value": 48.9,
+              "weight": 1.0,
+              "contrib": 48.86
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 48.86,
-              "weight": 0.682,
-              "contrib": 33.32
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.31,
+              "weight": 0.5,
+              "contrib": 1.66
             },
             {
-              "term": "norm_t",
-              "value": 51.61,
-              "weight": 0.3816,
-              "contrib": 19.69
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 3.52,
+              "weight": 0.5,
+              "contrib": 1.76
+            },
+            {
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         },
@@ -21839,36 +21899,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 32.1,
-          "mos_f": 27.9,
-          "mos_eq_f": 27.9,
+          "mos_f": 25.1,
+          "mos_eq_f": 25.1,
           "used_raw_fallback": false,
-          "delta_f": -4.2,
-          "holdout_mos_mae": 3.76,
+          "delta_f": -6.9,
+          "holdout_mos_mae": 3.82,
           "holdout_raw_mae": 7.91,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -6.0383,
-              "contrib": -6.04
+              "term": "Raw HRRR Anchor",
+              "value": 32.1,
+              "weight": 1.0,
+              "contrib": 32.05
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.05,
-              "weight": 0.8797,
-              "contrib": 28.2
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -6.98,
+              "weight": 0.5,
+              "contrib": -3.49
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 95.07,
-              "weight": 0.1132,
-              "contrib": 10.76
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -6.83,
+              "weight": 0.5,
+              "contrib": -3.41
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -5.5764,
-              "contrib": -5.02
+              "term": "Causal EWMA Drift (0d obs)",
+              "value": 0.0,
+              "weight": 1.0,
+              "contrib": 0.0
             }
           ]
         }
@@ -22724,48 +22784,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 35.4,
-          "mos_f": 36.3,
-          "mos_eq_f": 36.3,
+          "mos_f": 36.4,
+          "mos_eq_f": 37.0,
           "used_raw_fallback": false,
-          "delta_f": 0.9,
-          "holdout_mos_mae": 3.81,
+          "delta_f": 1.0,
+          "holdout_mos_mae": 3.24,
           "holdout_raw_mae": 7.4,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.529,
-              "contrib": -7.53
+              "term": "Raw HRRR Anchor",
+              "value": 35.4,
+              "weight": 1.0,
+              "contrib": 35.45
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 35.45,
-              "weight": -0.363,
-              "contrib": -12.87
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.19,
+              "weight": 0.5,
+              "contrib": 0.59
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 34.5,
-              "weight": 1.3883,
-              "contrib": 47.9
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.92,
+              "weight": 0.5,
+              "contrib": 0.96
             },
             {
-              "term": "hrrr_u10_kt",
-              "value": 4.91,
-              "weight": 0.5685,
-              "contrib": 2.79
-            },
-            {
-              "term": "hrrr_win_dpd",
-              "value": 2.06,
-              "weight": 1.0614,
-              "contrib": 2.19
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 67.85,
-              "weight": 0.0567,
-              "contrib": 3.85
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.57,
+              "weight": 1.0,
+              "contrib": -0.57
             }
           ]
         },
@@ -22789,24 +22837,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 40.7,
-          "mos_f": 43.4,
-          "mos_eq_f": 43.4,
+          "mos_f": 45.1,
+          "mos_eq_f": 45.3,
           "used_raw_fallback": false,
-          "delta_f": 2.7,
-          "holdout_mos_mae": 2.07,
+          "delta_f": 4.4,
+          "holdout_mos_mae": 2.01,
           "holdout_raw_mae": 2.26,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 2.1985,
-              "contrib": 2.2
+              "term": "Raw HRRR Anchor",
+              "value": 40.7,
+              "weight": 1.0,
+              "contrib": 40.72
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 40.72,
-              "weight": 1.0112,
-              "contrib": 41.18
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 4.89,
+              "weight": 0.5,
+              "contrib": 2.44
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 4.26,
+              "weight": 0.5,
+              "contrib": 2.13
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.22,
+              "weight": 1.0,
+              "contrib": -0.22
             }
           ]
         },
@@ -22828,48 +22888,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 31.2,
-          "mos_f": 32.9,
-          "mos_eq_f": 32.9,
+          "mos_f": 32.1,
+          "mos_eq_f": 32.6,
           "used_raw_fallback": false,
-          "delta_f": 1.7,
+          "delta_f": 1.0,
           "holdout_mos_mae": 3.72,
           "holdout_raw_mae": 8.24,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -2.1443,
-              "contrib": -2.14
+              "term": "Raw HRRR Anchor",
+              "value": 31.2,
+              "weight": 1.0,
+              "contrib": 31.15
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.15,
-              "weight": 0.618,
-              "contrib": 19.25
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.29,
+              "weight": 0.5,
+              "contrib": 0.64
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 32.35,
-              "weight": 0.3115,
-              "contrib": 10.08
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.56,
+              "weight": 0.5,
+              "contrib": 0.78
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 36.15,
-              "weight": 0.1963,
-              "contrib": 7.1
-            },
-            {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -4.9333,
-              "contrib": -4.44
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 89.56,
-              "weight": 0.0338,
-              "contrib": 3.03
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": -0.47,
+              "weight": 1.0,
+              "contrib": -0.47
             }
           ]
         }
@@ -23725,42 +23773,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.9,
-          "mos_f": 35.5,
-          "mos_eq_f": 35.5,
+          "mos_f": 36.2,
+          "mos_eq_f": 36.4,
           "used_raw_fallback": false,
-          "delta_f": -2.4,
-          "holdout_mos_mae": 4.48,
+          "delta_f": -1.7,
+          "holdout_mos_mae": 4.62,
           "holdout_raw_mae": 4.79,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -2.8058,
-              "contrib": -2.81
+              "term": "Raw HRRR Anchor",
+              "value": 37.9,
+              "weight": 1.0,
+              "contrib": 37.92
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.92,
-              "weight": -0.0492,
-              "contrib": -1.87
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.1,
+              "weight": 0.5,
+              "contrib": -1.55
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 37.11,
-              "weight": 1.0134,
-              "contrib": 37.61
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.05,
+              "weight": 0.5,
+              "contrib": -0.02
             },
             {
-              "term": "hrrr_win_dpd",
-              "value": 1.74,
-              "weight": 0.7697,
-              "contrib": 1.34
-            },
-            {
-              "term": "hrrr_mcdc",
-              "value": 33.15,
-              "weight": 0.0383,
-              "contrib": 1.27
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.15,
+              "weight": 1.0,
+              "contrib": -0.15
             }
           ]
         },
@@ -23785,29 +23827,35 @@
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 43.7,
           "mos_f": 43.7,
-          "mos_eq_f": 46.8,
+          "mos_eq_f": 44.2,
           "used_raw_fallback": true,
           "delta_f": 0.0,
-          "holdout_mos_mae": 3.04,
+          "holdout_mos_mae": 2.48,
           "holdout_raw_mae": 2.19,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.9123,
-              "contrib": -4.91
+              "term": "Raw HRRR Anchor",
+              "value": 43.7,
+              "weight": 1.0,
+              "contrib": 43.68
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 43.68,
-              "weight": 1.0374,
-              "contrib": 45.31
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.52,
+              "weight": 0.5,
+              "contrib": 0.26
             },
             {
-              "term": "hrrr_lcdc",
-              "value": 90.18,
-              "weight": 0.0711,
-              "contrib": 6.41
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.46,
+              "weight": 0.5,
+              "contrib": 0.23
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.72,
+              "weight": 1.0,
+              "contrib": 0.72
             }
           ]
         },
@@ -23829,36 +23877,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 34.9,
-          "mos_f": 33.2,
-          "mos_eq_f": 33.2,
+          "mos_f": 34.4,
+          "mos_eq_f": 34.4,
           "used_raw_fallback": false,
-          "delta_f": -1.7,
-          "holdout_mos_mae": 4.72,
+          "delta_f": -0.5,
+          "holdout_mos_mae": 4.74,
           "holdout_raw_mae": 4.96,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 4.314,
-              "contrib": 4.31
+              "term": "Raw HRRR Anchor",
+              "value": 34.9,
+              "weight": 1.0,
+              "contrib": 34.86
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.86,
-              "weight": 0.6613,
-              "contrib": 23.06
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -0.1,
+              "weight": 0.5,
+              "contrib": -0.05
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 35.94,
-              "weight": 0.2385,
-              "contrib": 8.57
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.9,
+              "weight": 0.5,
+              "contrib": -0.45
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.034,
-              "contrib": -2.73
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.01,
+              "weight": 1.0,
+              "contrib": 0.01
             }
           ]
         }
@@ -24714,30 +24762,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 37.4,
-          "mos_f": 34.7,
-          "mos_eq_f": 34.7,
+          "mos_f": 35.2,
+          "mos_eq_f": 34.9,
           "used_raw_fallback": false,
-          "delta_f": -2.7,
-          "holdout_mos_mae": 2.15,
+          "delta_f": -2.2,
+          "holdout_mos_mae": 2.01,
           "holdout_raw_mae": 3.96,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.1875,
-              "contrib": -5.19
+              "term": "Raw HRRR Anchor",
+              "value": 37.4,
+              "weight": 1.0,
+              "contrib": 37.37
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.37,
-              "weight": 0.9534,
-              "contrib": 35.63
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.56,
+              "weight": 0.5,
+              "contrib": -1.78
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 37.61,
-              "weight": 0.1131,
-              "contrib": 4.25
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -1.36,
+              "weight": 0.5,
+              "contrib": -0.68
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.28,
+              "weight": 1.0,
+              "contrib": 0.28
             }
           ]
         },
@@ -24761,42 +24815,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 46.8,
-          "mos_f": 57.1,
-          "mos_eq_f": 57.1,
+          "mos_f": 56.2,
+          "mos_eq_f": 55.4,
           "used_raw_fallback": false,
-          "delta_f": 10.2,
-          "holdout_mos_mae": 4.02,
+          "delta_f": 9.3,
+          "holdout_mos_mae": 3.58,
           "holdout_raw_mae": 4.84,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -6.4577,
-              "contrib": -6.46
+              "term": "Raw HRRR Anchor",
+              "value": 46.8,
+              "weight": 1.0,
+              "contrib": 46.83
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 46.83,
-              "weight": 0.6833,
-              "contrib": 32.0
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 6.99,
+              "weight": 0.5,
+              "contrib": 3.49
             },
             {
-              "term": "norm_t",
-              "value": 55.92,
-              "weight": 0.378,
-              "contrib": 21.14
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 10.24,
+              "weight": 0.5,
+              "contrib": 5.12
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 8.95,
-              "weight": 0.2857,
-              "contrib": 2.56
-            },
-            {
-              "term": "hrrr_lcdc",
-              "value": 85.0,
-              "weight": 0.092,
-              "contrib": 7.82
+              "term": "Causal EWMA Drift (12d obs)",
+              "value": 0.73,
+              "weight": 1.0,
+              "contrib": 0.73
             }
           ]
         },
@@ -24818,36 +24866,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 34.4,
-          "mos_f": 30.5,
-          "mos_eq_f": 30.5,
+          "mos_f": 31.3,
+          "mos_eq_f": 31.0,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 2.58,
+          "delta_f": -3.1,
+          "holdout_mos_mae": 2.46,
           "holdout_raw_mae": 4.88,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -10.2005,
-              "contrib": -10.2
+              "term": "Raw HRRR Anchor",
+              "value": 34.4,
+              "weight": 1.0,
+              "contrib": 34.41
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.41,
-              "weight": 0.8837,
-              "contrib": 30.41
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.48,
+              "weight": 0.5,
+              "contrib": -1.74
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 86.73,
-              "weight": 0.0603,
-              "contrib": 5.23
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.29,
+              "weight": 0.5,
+              "contrib": -1.64
             },
             {
-              "term": "norm_t",
-              "value": 25.55,
-              "weight": 0.196,
-              "contrib": 5.01
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.27,
+              "weight": 1.0,
+              "contrib": 0.27
             }
           ]
         }
@@ -25703,30 +25751,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 34.4,
-          "mos_f": 32.9,
-          "mos_eq_f": 32.9,
+          "mos_f": 31.9,
+          "mos_eq_f": 31.7,
           "used_raw_fallback": false,
-          "delta_f": -1.5,
-          "holdout_mos_mae": 2.94,
+          "delta_f": -2.6,
+          "holdout_mos_mae": 2.73,
           "holdout_raw_mae": 4.4,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -8.4889,
-              "contrib": -8.49
+              "term": "Raw HRRR Anchor",
+              "value": 34.4,
+              "weight": 1.0,
+              "contrib": 34.43
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 34.43,
-              "weight": 1.0545,
-              "contrib": 36.31
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -3.02,
+              "weight": 0.5,
+              "contrib": -1.51
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 90.06,
-              "weight": 0.0562,
-              "contrib": 5.06
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -2.43,
+              "weight": 0.5,
+              "contrib": -1.22
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.15,
+              "weight": 1.0,
+              "contrib": 0.15
             }
           ]
         },
@@ -25750,36 +25804,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 50.3,
-          "mos_f": 51.9,
-          "mos_eq_f": 51.9,
+          "mos_f": 51.4,
+          "mos_eq_f": 51.5,
           "used_raw_fallback": false,
-          "delta_f": 1.7,
-          "holdout_mos_mae": 2.42,
+          "delta_f": 1.1,
+          "holdout_mos_mae": 2.25,
           "holdout_raw_mae": 2.9,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -1.7664,
-              "contrib": -1.77
+              "term": "Raw HRRR Anchor",
+              "value": 50.3,
+              "weight": 1.0,
+              "contrib": 50.28
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 50.28,
-              "weight": 1.0132,
-              "contrib": 50.95
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.7,
+              "weight": 0.5,
+              "contrib": 0.85
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 6.02,
-              "weight": 0.2304,
-              "contrib": 1.39
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.83,
+              "weight": 0.5,
+              "contrib": 0.41
             },
             {
-              "term": "hrrr_lcdc",
-              "value": 16.09,
-              "weight": 0.0859,
-              "contrib": 1.38
+              "term": "Causal EWMA Drift (12d obs)",
+              "value": -0.18,
+              "weight": 1.0,
+              "contrib": -0.18
             }
           ]
         },
@@ -25801,36 +25855,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 37.1,
-          "mos_f": 32.6,
-          "mos_eq_f": 32.6,
+          "mos_f": 33.3,
+          "mos_eq_f": 33.2,
           "used_raw_fallback": false,
-          "delta_f": -4.5,
-          "holdout_mos_mae": 3.07,
+          "delta_f": -3.8,
+          "holdout_mos_mae": 2.94,
           "holdout_raw_mae": 5.45,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -5.4024,
-              "contrib": -5.4
+              "term": "Raw HRRR Anchor",
+              "value": 37.1,
+              "weight": 1.0,
+              "contrib": 37.11
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 37.11,
-              "weight": 0.9494,
-              "contrib": 35.23
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -4.58,
+              "weight": 0.5,
+              "contrib": -2.29
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 86.62,
-              "weight": 0.0642,
-              "contrib": 5.56
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -3.24,
+              "weight": 0.5,
+              "contrib": -1.62
             },
             {
-              "term": "cos_doy_1",
-              "value": 0.9,
-              "weight": -3.1058,
-              "contrib": -2.79
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": 0.15,
+              "weight": 1.0,
+              "contrib": 0.15
             }
           ]
         }
@@ -26686,36 +26740,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 32.8,
-          "mos_f": 32.1,
-          "mos_eq_f": 32.1,
+          "mos_f": 30.8,
+          "mos_eq_f": 31.1,
           "used_raw_fallback": false,
-          "delta_f": -0.7,
-          "holdout_mos_mae": 3.07,
+          "delta_f": -2.0,
+          "holdout_mos_mae": 2.55,
           "holdout_raw_mae": 5.53,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -7.5421,
-              "contrib": -7.54
+              "term": "Raw HRRR Anchor",
+              "value": 32.8,
+              "weight": 1.0,
+              "contrib": 32.76
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.76,
-              "weight": 0.9032,
-              "contrib": 29.59
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -0.74,
+              "weight": 0.5,
+              "contrib": -0.37
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 21.4,
-              "weight": 0.2308,
-              "contrib": 4.94
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -2.65,
+              "weight": 0.5,
+              "contrib": -1.32
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 29.84,
-              "weight": 0.1709,
-              "contrib": 5.1
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": -0.25,
+              "weight": 1.0,
+              "contrib": -0.25
             }
           ]
         },
@@ -26739,30 +26793,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 48.1,
-          "mos_f": 49.9,
-          "mos_eq_f": 49.9,
+          "mos_f": 50.2,
+          "mos_eq_f": 50.1,
           "used_raw_fallback": false,
-          "delta_f": 1.8,
-          "holdout_mos_mae": 1.78,
+          "delta_f": 2.1,
+          "holdout_mos_mae": 1.65,
           "holdout_raw_mae": 2.03,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -1.6208,
-              "contrib": -1.62
+              "term": "Raw HRRR Anchor",
+              "value": 48.1,
+              "weight": 1.0,
+              "contrib": 48.07
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 48.07,
-              "weight": 1.0162,
-              "contrib": 48.85
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.61,
+              "weight": 0.5,
+              "contrib": 0.8
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 25.26,
-              "weight": 0.1048,
-              "contrib": 2.65
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.48,
+              "weight": 0.5,
+              "contrib": 1.24
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": 0.04,
+              "weight": 1.0,
+              "contrib": 0.04
             }
           ]
         },
@@ -26784,36 +26844,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 35.2,
-          "mos_f": 36.9,
-          "mos_eq_f": 36.9,
+          "mos_f": 35.2,
+          "mos_eq_f": 35.3,
           "used_raw_fallback": false,
-          "delta_f": 1.7,
-          "holdout_mos_mae": 3.07,
+          "delta_f": -0.0,
+          "holdout_mos_mae": 2.72,
           "holdout_raw_mae": 6.01,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -8.4076,
-              "contrib": -8.41
+              "term": "Raw HRRR Anchor",
+              "value": 35.2,
+              "weight": 1.0,
+              "contrib": 35.16
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 35.16,
-              "weight": 0.9255,
-              "contrib": 32.54
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": -0.42,
+              "weight": 0.5,
+              "contrib": -0.21
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 36.77,
-              "weight": 0.2126,
-              "contrib": 7.82
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.71,
+              "weight": 0.5,
+              "contrib": 0.36
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 32.39,
-              "weight": 0.1524,
-              "contrib": 4.94
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": -0.15,
+              "weight": 1.0,
+              "contrib": -0.15
             }
           ]
         }
@@ -27669,36 +27729,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 29.4,
-          "mos_f": 26.4,
-          "mos_eq_f": 26.4,
+          "mos_f": 29.4,
+          "mos_eq_f": 29.2,
           "used_raw_fallback": false,
-          "delta_f": -2.9,
-          "holdout_mos_mae": 2.75,
+          "delta_f": -0.0,
+          "holdout_mos_mae": 2.43,
           "holdout_raw_mae": 4.31,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.5385,
-              "contrib": -4.54
+              "term": "Raw HRRR Anchor",
+              "value": 29.4,
+              "weight": 1.0,
+              "contrib": 29.38
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 29.38,
-              "weight": 0.8603,
-              "contrib": 25.27
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.47,
+              "weight": 0.5,
+              "contrib": 0.23
             },
             {
-              "term": "hrrr_wspd10_kt",
-              "value": 2.86,
-              "weight": 0.512,
-              "contrib": 1.46
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.74,
+              "weight": 0.5,
+              "contrib": -0.37
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 25.05,
-              "weight": 0.1689,
-              "contrib": 4.23
+              "term": "Causal EWMA Drift (15d obs)",
+              "value": 0.11,
+              "weight": 1.0,
+              "contrib": 0.11
             }
           ]
         },
@@ -27722,24 +27782,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 41.6,
-          "mos_f": 43.8,
-          "mos_eq_f": 43.8,
+          "mos_f": 44.7,
+          "mos_eq_f": 44.8,
           "used_raw_fallback": false,
-          "delta_f": 2.2,
-          "holdout_mos_mae": 1.77,
+          "delta_f": 3.1,
+          "holdout_mos_mae": 1.62,
           "holdout_raw_mae": 2.01,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 4.3786,
-              "contrib": 4.38
+              "term": "Raw HRRR Anchor",
+              "value": 41.6,
+              "weight": 1.0,
+              "contrib": 41.55
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 41.55,
-              "weight": 0.9484,
-              "contrib": 39.41
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.86,
+              "weight": 0.5,
+              "contrib": 1.93
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.69,
+              "weight": 0.5,
+              "contrib": 1.34
+            },
+            {
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.15,
+              "weight": 1.0,
+              "contrib": -0.15
             }
           ]
         },
@@ -27761,36 +27833,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 30.8,
-          "mos_f": 33.0,
-          "mos_eq_f": 33.0,
+          "mos_f": 32.5,
+          "mos_eq_f": 32.3,
           "used_raw_fallback": false,
-          "delta_f": 2.2,
-          "holdout_mos_mae": 2.89,
+          "delta_f": 1.7,
+          "holdout_mos_mae": 2.68,
           "holdout_raw_mae": 4.6,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -12.5357,
-              "contrib": -12.54
+              "term": "Raw HRRR Anchor",
+              "value": 30.8,
+              "weight": 1.0,
+              "contrib": 30.81
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 30.81,
-              "weight": 1.062,
-              "contrib": 32.72
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 1.49,
+              "weight": 0.5,
+              "contrib": 0.75
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 34.28,
-              "weight": 0.1673,
-              "contrib": 5.74
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 1.47,
+              "weight": 0.5,
+              "contrib": 0.73
             },
             {
-              "term": "hrrr_win_rh",
-              "value": 83.41,
-              "weight": 0.0852,
-              "contrib": 7.1
+              "term": "Causal EWMA Drift (16d obs)",
+              "value": 0.22,
+              "weight": 1.0,
+              "contrib": 0.22
             }
           ]
         }
@@ -28647,35 +28719,35 @@
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 31.2,
           "mos_f": 31.1,
-          "mos_eq_f": 31.1,
+          "mos_eq_f": 31.4,
           "used_raw_fallback": false,
           "delta_f": -0.0,
-          "holdout_mos_mae": 2.34,
+          "holdout_mos_mae": 2.03,
           "holdout_raw_mae": 4.45,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -3.2738,
-              "contrib": -3.27
+              "term": "Raw HRRR Anchor",
+              "value": 31.2,
+              "weight": 1.0,
+              "contrib": 31.17
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 31.17,
-              "weight": 0.8429,
-              "contrib": 26.28
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.47,
+              "weight": 0.5,
+              "contrib": 0.23
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 22.24,
-              "weight": 0.1829,
-              "contrib": 4.07
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": -0.02,
+              "weight": 0.5,
+              "contrib": -0.01
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 28.87,
-              "weight": 0.1412,
-              "contrib": 4.08
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": -0.27,
+              "weight": 1.0,
+              "contrib": -0.27
             }
           ]
         },
@@ -28699,24 +28771,36 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Fri, Dec 04",
           "raw_hrrr_f": 38.9,
-          "mos_f": 40.0,
-          "mos_eq_f": 40.0,
+          "mos_f": 41.3,
+          "mos_eq_f": 41.5,
           "used_raw_fallback": false,
-          "delta_f": 1.2,
-          "holdout_mos_mae": 1.75,
+          "delta_f": 2.4,
+          "holdout_mos_mae": 1.56,
           "holdout_raw_mae": 1.78,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": 1.6293,
-              "contrib": 1.63
+              "term": "Raw HRRR Anchor",
+              "value": 38.9,
+              "weight": 1.0,
+              "contrib": 38.85
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 38.85,
-              "weight": 0.9883,
-              "contrib": 38.4
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 3.09,
+              "weight": 0.5,
+              "contrib": 1.55
+            },
+            {
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 2.28,
+              "weight": 0.5,
+              "contrib": 1.14
+            },
+            {
+              "term": "Causal EWMA Drift (13d obs)",
+              "value": -0.29,
+              "weight": 1.0,
+              "contrib": -0.29
             }
           ]
         },
@@ -28738,36 +28822,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Sat, Dec 05",
           "raw_hrrr_f": 32.9,
-          "mos_f": 34.5,
-          "mos_eq_f": 34.5,
+          "mos_f": 33.1,
+          "mos_eq_f": 33.1,
           "used_raw_fallback": false,
-          "delta_f": 1.7,
-          "holdout_mos_mae": 2.47,
+          "delta_f": 0.2,
+          "holdout_mos_mae": 2.27,
           "holdout_raw_mae": 4.7,
           "breakdown": [
             {
-              "term": "Intercept",
-              "value": 1.0,
-              "weight": -4.0202,
-              "contrib": -4.02
+              "term": "Raw HRRR Anchor",
+              "value": 32.9,
+              "weight": 1.0,
+              "contrib": 32.86
             },
             {
-              "term": "hrrr_ext_t",
-              "value": 32.86,
-              "weight": 0.8628,
-              "contrib": 28.35
+              "term": "Ridge Linear Residual (50% wt)",
+              "value": 0.04,
+              "weight": 0.5,
+              "contrib": 0.02
             },
             {
-              "term": "hrrr_wspd700_kt",
-              "value": 35.15,
-              "weight": 0.1721,
-              "contrib": 6.05
+              "term": "L1-GBDT Nonlinear Residual (50% wt)",
+              "value": 0.39,
+              "weight": 0.5,
+              "contrib": 0.19
             },
             {
-              "term": "hrrr_win_dp2m",
-              "value": 32.0,
-              "weight": 0.1299,
-              "contrib": 4.16
+              "term": "Causal EWMA Drift (14d obs)",
+              "value": -0.01,
+              "weight": 1.0,
+              "contrib": -0.01
             }
           ]
         }
