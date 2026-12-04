@@ -385,6 +385,7 @@ def fetch_synoptic_recent_obs_batch(session, stations: dict, syn_ids: list, star
       - Today's Morning Min (`00Z-18Z`) is held null until `now_utc >= 15:00Z` (8:00 AM MST).
       - Today's Afternoon Max (`12Z-06Z`) is held null until `now_utc >= 23:00Z` (4:00 PM MST),
         preventing 7 AM temperatures from corrupting Today's Max T verification!
+    Dynamically chunks station IDs to stay well below Synoptic's 100,000 station-hour limit.
     """
     obs_maps = {sid: {} for sid in syn_ids}
     start_str = start_dt.strftime("%Y%m%d") + "0000"
@@ -393,8 +394,11 @@ def fetch_synoptic_recent_obs_batch(session, stations: dict, syn_ids: list, star
     allow_today_min = (now_utc.date() > today_mst) or (now_utc.date() == today_mst and now_utc.hour >= 15)
     allow_today_max = (now_utc.date() > today_mst) or (now_utc.date() == today_mst and now_utc.hour >= 23)
 
-    for idx in range(0, len(syn_ids), 150):
-        chunk = syn_ids[idx : idx + 150]
+    total_hours = max(24, ((today_mst - start_dt).days + 1) * 24 + 6)
+    chunk_size = max(1, min(150, int(60000 // total_hours)))
+
+    for idx in range(0, len(syn_ids), chunk_size):
+        chunk = syn_ids[idx : idx + chunk_size]
         payload = synoptic_get_sequential(
             session, "stations/timeseries",
             {"stid": ",".join(chunk), "vars": "air_temp", "start": start_str, "end": end_str, "obtimezone": "UTC", "units": "english", "hfmetars": "1", "qc_checks": "synopticlabs", "restricted": "false"},
