@@ -2,7 +2,7 @@ name: Update Northern AZ HRRR MOS Forecasts
 
 on:
   schedule:
-    - cron: '45 1,7,13,19 * * *'
+    - cron: '52 1,7,13,19 * * *'
   workflow_dispatch:
     inputs:
       latest_only:
@@ -13,7 +13,7 @@ on:
       backfill_7d:
         description: 'Backfill missing synoptic runs from the past 7 days into verification_history.json before updating'
         required: true
-        default: false
+        default: true
         type: boolean
 
 permissions:
