@@ -1,16 +1,16 @@
 """
 update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
 1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
-2. Fetches the matching Northern AZ bounding-box slice of live GFS 0.25°, 51-mem IFS ENS,
+2. Fetches time-matched NBM CONUS 2.5km guidance (+1h cycle: 01Z, 07Z, 13Z, 19Z on AWS S3)
+   and live NWS CONUS NDFD MaxT/MinT/Temp grids from NOAA TGFTP for rolling 7-day verification.
+3. Fetches the matching Northern AZ bounding-box slice of live GFS 0.25°, 51-mem IFS ENS,
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
-3. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
+4. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
-4. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
+5. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
    before 23:00 UTC (4:00 PM MST) or Today's Morning Min before 15:00 UTC (8:00 AM MST).
-5. Supports `--latest-only` (fast rebuild of `docs/latest_forecasts.json` with 0 API/ML imports),
-   `--backfill-days N` (backfills missing past N days of synoptic runs into
-   `docs/verification_history.json` before running the current cycle), and `_output_mos_schema`
-   options `"original"`, `"super"`, `"hyper"`, and `"best_7d"`.
+6. Supports `--latest-only`, `--backfill-days N` (including historical NBM backfill),
+   and `_output_mos_schema` options `"original"`, `"super"`, `"hyper"`, and `"best_7d"`.
 """
 import argparse
 import json
@@ -38,7 +38,6 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str)
     if best_schema is not None:
         return best_schema
 
-    # Fallback: average across all available cycles if the active cycle has no verified MAE yet
     for sch, mkey in mae_keys:
         vals = [float(cv[mkey]) for cv in p7d.values() if isinstance(cv, dict) and cv.get(mkey) is not None]
         if vals:
@@ -55,7 +54,6 @@ def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) 
     if schema != "best_7d":
         return models.get(schema, {}).get("periods") or stn_src.get("periods", [])
 
-    # Build period-by-period using the strongest 7d+today method for each period's kind (min vs max)
     base_periods = models.get("hyper", {}).get("periods") or stn_src.get("periods", [])
     by_schema_key = {
         sch: {p["key"]: p for p in models.get(sch, {}).get("periods", [])}
@@ -202,6 +200,8 @@ ALL_OUT_JSON = "docs/all_forecasts.json"
 OUT_JSON = "docs/latest_forecasts.json"
 HIST_JSON = "docs/verification_history.json"
 
+NDFD_CONUS_BASE = "https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.conus/VP.001-003"
+
 HRRR_IDX_PATTERNS = {
     "tmp_2m":   ":TMP:2 m above ground:",
     "dpt_2m":   ":DPT:2 m above ground:",
@@ -259,6 +259,228 @@ def _to_f(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
     return arr * 9.0 / 5.0 + 32.0
 
 
+# ==============================================================================
+# NBM (AWS S3 CONUS 2.5km) & NWS NDFD (TGFTP CONUS 2.5km) BENCHMARK FETCHERS
+# ==============================================================================
+def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: dict) -> dict:
+    """Byte-range fetches NBM deterministic 2m temperature (excluding std dev / percentile records) for one lead hour."""
+    session = create_sync_session()
+    d_str, c_str, f_str = nbm_init.strftime("%Y%m%d"), f"{nbm_init.hour:02d}", f"{fhr:03d}"
+    base_url = f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d_str}/{c_str}/core/blend.t{c_str}z.core.f{f_str}.co.grib2"
+    try:
+        idx_resp = session.get(base_url + ".idx", timeout=12)
+        if idx_resp.status_code != 200:
+            return {}
+    except Exception:
+        return {}
+
+    records = []
+    for line in idx_resp.text.strip().splitlines():
+        parts = line.split(":")
+        if len(parts) >= 6:
+            try:
+                records.append((int(parts[1]), line))
+            except ValueError:
+                continue
+    records.sort(key=lambda x: x[0])
+
+    target_range = None
+    for i, (start_b, line) in enumerate(records):
+        if ":TMP:2 m above ground:" in line:
+            low = line.lower()
+            if any(x in low for x in ("std dev", "spread", "% level", "prob", "ens")):
+                continue
+            end_b = (records[i + 1][0] - 1) if (i + 1 < len(records)) else None
+            target_range = (start_b, end_b)
+            break
+    if target_range is None:
+        return {}
+
+    r_start, r_end = target_range
+    hdr = {"Range": f"bytes={r_start}-{r_end}" if r_end is not None else f"bytes={r_start}-"}
+    try:
+        r = session.get(base_url, headers=hdr, timeout=18)
+        if r.status_code not in (200, 206):
+            return {}
+        gid = eccodes.codes_new_from_message(r.content)
+        if gid is None:
+            return {}
+        try:
+            lats = eccodes.codes_get_array(gid, "latitudes")
+            lons = eccodes.codes_get_array(gid, "longitudes")
+            lons_180 = np.where(lons > 180.0, lons - 360.0, lons)
+            vals = eccodes.codes_get_values(gid)
+            out = {}
+            for sid, s in stations.items():
+                slat, slon = float(s["meta"]["lat"]), float(s["meta"]["lon"])
+                g_idx = int(np.argmin((lats - slat) ** 2 + ((lons_180 - slon) * math.cos(math.radians(slat))) ** 2))
+                kv = float(vals[g_idx])
+                if 180.0 <= kv <= 340.0:
+                    out[sid] = (kv - 273.15) * 9.0 / 5.0 + 32.0
+            return out
+        finally:
+            eccodes.codes_release(gid)
+    except Exception:
+        return {}
+
+
+def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict) -> dict:
+    """
+    Fetches the NBM run corresponding to the same operational window as the HRRR-MOS cycle:
+      - Primary: NBM +1h cycle (01Z for 00Z HRRR, 07Z for 06Z, 13Z for 12Z, 19Z for 18Z),
+        which ingests that HRRR run and posts around :40-:45 past the hour.
+      - Fallback: Same-hour NBM cycle (00Z, 06Z, 12Z, 18Z) if the +1h cycle hasn't posted yet.
+    Returns {sid: {p_key: temp_f}} across primary min_1 / max_1 windows.
+    """
+    sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
+    target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+    if not target_periods:
+        return {}
+
+    chosen_nbm_init, chosen_offset = None, None
+    for off_h in (1, 0):
+        cand_nbm = hrrr_init + datetime.timedelta(hours=off_h)
+        probe = _nbm_fetch_single_fhr_tmp(cand_nbm, max(1, 12 - off_h), stations)
+        if probe:
+            chosen_nbm_init, chosen_offset = cand_nbm, off_h
+            break
+
+    if chosen_nbm_init is None:
+        print(f"  [!] NBM guidance unavailable on AWS S3 for HRRR {hrrr_init.strftime('%Y-%m-%d %H:%MZ')}.")
+        return {}
+
+    needed_nbm_fhrs = sorted({
+        fh - chosen_offset
+        for eq in target_periods.values()
+        for fh in eq["fhrs"]
+        if (fh - chosen_offset) >= 1
+    })
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        fhr_map = dict(zip(needed_nbm_fhrs, pool.map(lambda nfh: _nbm_fetch_single_fhr_tmp(chosen_nbm_init, nfh, stations), needed_nbm_fhrs)))
+
+    nbm_out = {sid: {} for sid in stations}
+    for pk, eq in target_periods.items():
+        kind = eq["kind"]
+        nfhrs = [fh - chosen_offset for fh in eq["fhrs"] if (fh - chosen_offset) >= 1]
+        for sid in stations:
+            ts = [fhr_map.get(nfh, {}).get(sid) for nfh in nfhrs]
+            ts_valid = [v for v in ts if v is not None and np.isfinite(v)]
+            if len(ts_valid) >= max(3, len(nfhrs) // 2):
+                nbm_out[sid][pk] = round(float(min(ts_valid) if kind == "min" else max(ts_valid)), 1)
+
+    print(f"  [NBM] Matched NBM {chosen_nbm_init.strftime('%Y-%m-%d %H:%MZ')} (+{chosen_offset}h sync) for HRRR {hrrr_cyc}.")
+    return nbm_out
+
+
+def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
+    """Iterates all GRIB2 messages inside an NDFD binary file (skipping WMO headers cleanly)."""
+    results = []
+    grid_idx_map = None
+    pos = 0
+    n_len = len(buf)
+    while True:
+        idx = buf.find(b"GRIB", pos)
+        if idx < 0 or idx + 16 > n_len:
+            break
+        msg_len = int.from_bytes(buf[idx + 8 : idx + 16], "big")
+        if msg_len <= 16 or idx + msg_len > n_len:
+            pos = idx + 4
+            continue
+        msg_bytes = buf[idx : idx + msg_len]
+        pos = idx + msg_len
+
+        gid = eccodes.codes_new_from_message(msg_bytes)
+        if gid is None:
+            continue
+        try:
+            if grid_idx_map is None:
+                lats = eccodes.codes_get_array(gid, "latitudes")
+                lons = eccodes.codes_get_array(gid, "longitudes")
+                lons_180 = np.where(lons > 180.0, lons - 360.0, lons)
+                grid_idx_map = {
+                    sid: int(np.argmin((lats - float(s["meta"]["lat"])) ** 2 + ((lons_180 - float(s["meta"]["lon"])) * math.cos(math.radians(float(s["meta"]["lat"])))) ** 2))
+                    for sid, s in stations.items()
+                }
+
+            vdate = int(eccodes.codes_get(gid, "validityDate"))
+            vtime = int(eccodes.codes_get(gid, "validityTime"))
+            valid_utc = datetime.datetime.strptime(f"{vdate:08d}{vtime:04d}", "%Y%m%d%H%M")
+            vals = eccodes.codes_get_values(gid)
+
+            stn_temps = {}
+            for sid, g_idx in grid_idx_map.items():
+                kv = float(vals[g_idx])
+                if 180.0 <= kv <= 340.0:
+                    stn_temps[sid] = (kv - 273.15) * 9.0 / 5.0 + 32.0
+            if stn_temps:
+                results.append((valid_utc, stn_temps))
+        except Exception:
+            pass
+        finally:
+            eccodes.codes_release(gid)
+    return results
+
+
+def fetch_live_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict) -> dict:
+    """
+    Snapshots official live NWS CONUS NDFD MaxT (`ds.maxt.bin`), MinT (`ds.mint.bin`), and hourly/3-hourly
+    Temp (`ds.temp.bin`) grids from NOAA TGFTP at the exact runtime of this HRRR-MOS cycle.
+    Returns {sid: {p_key: temp_f}} for primary min_1 / max_1 windows.
+    """
+    sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
+    target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+    if not target_periods:
+        return {}
+
+    session = create_sync_session()
+    decoded = {}
+    for key, fname in (("max", "ds.maxt.bin"), ("min", "ds.mint.bin"), ("temp", "ds.temp.bin")):
+        try:
+            resp = session.get(f"{NDFD_CONUS_BASE}/{fname}", timeout=25)
+            if resp.status_code == 200 and len(resp.content) > 1000:
+                decoded[key] = _decode_grib2_messages_for_stations(resp.content, stations)
+        except Exception as exc:
+            print(f"  [!] Live NDFD {fname} skipped: {exc}")
+
+    if not decoded:
+        return {}
+
+    ndfd_out = {sid: {} for sid in stations}
+    for pk, eq in target_periods.items():
+        kind = eq["kind"]
+        verify_dt = get_verify_date_mst(hrrr_init, eq["fhrs"])
+        win_start_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][0] - 1)
+        win_end_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][-1] + 2)
+
+        # Match official NDFD MaxT/MinT ending valid date in MST (valid_utc - 7h)
+        matched_ext_msgs = [
+            stn_t for (v_utc, stn_t) in decoded.get(kind, [])
+            if (v_utc - datetime.timedelta(hours=7)).date() == verify_dt
+        ]
+        # Fallback to NDFD ds.temp.bin steps inside the target diurnal window if MaxT/MinT valid period already rolled past
+        matched_hr_msgs = [
+            stn_t for (v_utc, stn_t) in decoded.get("temp", [])
+            if win_start_u <= v_utc <= win_end_u
+        ]
+
+        for sid in stations:
+            vals_ext = [m[sid] for m in matched_ext_msgs if sid in m]
+            if vals_ext:
+                ndfd_out[sid][pk] = round(float(min(vals_ext) if kind == "min" else max(vals_ext)), 1)
+            else:
+                vals_hr = [m[sid] for m in matched_hr_msgs if sid in m]
+                if len(vals_hr) >= 2:
+                    ndfd_out[sid][pk] = round(float(min(vals_hr) if kind == "min" else max(vals_hr)), 1)
+
+    filled_cnt = sum(1 for s in ndfd_out.values() if s)
+    print(f"  [NDFD] Snapshotted live NWS NDFD guidance for {filled_cnt}/{len(stations)} stations ({hrrr_cyc} cycle sync).")
+    return ndfd_out
+
+
+# ==============================================================================
+# GLOBAL ENSEMBLES, CAUSAL MEMORY, AND OBSERVATIONS
+# ==============================================================================
 def fetch_live_global_ensembles(chosen_init: datetime.datetime, all_meta: dict) -> dict:
     """Fetches single-run Northern AZ slices of GFS 0.25°, 51-mem IFS ENS, and 31-mem GEFS ENS (~6s)."""
     live = {"gfs": None, "ifs": None, "gefs": None}
@@ -600,20 +822,26 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
         cyc_out = {
             "min": [], "max": [],
             "min_mos_mae": None, "min_raw_mae": None, "min_super_mae": None, "min_hyper_mae": None,
+            "min_nbm_mae": None, "min_ndfd_mae": None,
             "max_mos_mae": None, "max_raw_mae": None, "max_super_mae": None, "max_hyper_mae": None,
+            "max_nbm_mae": None, "max_ndfd_mae": None,
         }
         for kind in ("min", "max"):
-            e_mos, e_raw, e_sup, e_hyp = [], [], [], []
+            e_mos, e_raw, e_sup, e_hyp, e_nbm, e_ndfd = [], [], [], [], [], []
             for dt in eval_dates:
                 d_iso = dt.isoformat()
                 fcst = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind) or {}
                 obs_v = obs_map.get(d_iso, {}).get(kind)
-                mf, rf, sf, hf = fcst.get("mos_f"), fcst.get("raw_f"), fcst.get("super_mos_f"), fcst.get("hyper_mos_f")
+                mf, rf = fcst.get("mos_f"), fcst.get("raw_f")
+                sf, hf = fcst.get("super_mos_f"), fcst.get("hyper_mos_f")
+                nbmf, ndfdf = fcst.get("nbm_f"), fcst.get("ndfd_f")
                 if obs_v is not None:
                     if mf is not None: e_mos.append(abs(mf - obs_v))
                     if rf is not None: e_raw.append(abs(rf - obs_v))
                     if sf is not None: e_sup.append(abs(sf - obs_v))
                     if hf is not None: e_hyp.append(abs(hf - obs_v))
+                    if nbmf is not None: e_nbm.append(abs(nbmf - obs_v))
+                    if ndfdf is not None: e_ndfd.append(abs(ndfdf - obs_v))
                 cyc_out[kind].append({
                     "date": d_iso,
                     "label": f"Today {dt.strftime('%m/%d')}" if dt == today_mst else dt.strftime("%a %m/%d"),
@@ -621,12 +849,16 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
                     "mos_f": mf,
                     "super_mos_f": sf,
                     "hyper_mos_f": hf,
+                    "nbm_f": nbmf,
+                    "ndfd_f": ndfdf,
                     "raw_f": rf,
                 })
             if e_mos: cyc_out[f"{kind}_mos_mae"] = round(float(np.mean(e_mos)), 2)
             if e_raw: cyc_out[f"{kind}_raw_mae"] = round(float(np.mean(e_raw)), 2)
             if e_sup: cyc_out[f"{kind}_super_mae"] = round(float(np.mean(e_sup)), 2)
             if e_hyp: cyc_out[f"{kind}_hyper_mae"] = round(float(np.mean(e_hyp)), 2)
+            if e_nbm: cyc_out[f"{kind}_nbm_mae"] = round(float(np.mean(e_nbm)), 2)
+            if e_ndfd: cyc_out[f"{kind}_ndfd_mae"] = round(float(np.mean(e_ndfd)), 2)
         by_cycle[cyc] = cyc_out
     return by_cycle
 
@@ -676,7 +908,7 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
 
 
 def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: dict, hist_records: dict) -> bool:
-    """Returns True if >10% of stations are missing primary min_1/max_1 hyper_mos_f for this synoptic run."""
+    """Returns True if >10% of stations are missing primary min_1/max_1 hyper_mos_f or nbm_f for this synoptic run."""
     sample_eqs = next(iter(stations.values()))["cycles"][cyc]
     checks = []
     for p_key in ("min_1", "max_1"):
@@ -689,7 +921,11 @@ def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: 
     missing_stns = 0
     for sid in stations:
         stn_h = hist_records.get(sid, {})
-        if any(stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("hyper_mos_f") is None for v_iso, kind in checks):
+        if any(
+            (stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("hyper_mos_f") is None)
+            or (stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("nbm_f") is None)
+            for v_iso, kind in checks
+        ):
             missing_stns += 1
     return (missing_stns / max(len(stations), 1)) > 0.10
 
@@ -709,7 +945,7 @@ def evaluate_synoptic_run(
     today_mst: datetime.date,
     build_full_output: bool = True,
 ) -> dict:
-    """Fetches HRRR + global ensembles for one synoptic run, updates hist_records, and optionally returns all_stations_out."""
+    """Fetches HRRR + Global Ensembles + NBM (+ live NDFD on active run), updates hist_records, and optionally returns all_stations_out."""
     fhrs_to_fetch = list(range(1, 37))
     with ThreadPoolExecutor(max_workers=16) as pool:
         fhr_results = dict(zip(fhrs_to_fetch, pool.map(lambda fh: fetch_fhr_all_stations(run_init, fh, stations), fhrs_to_fetch)))
@@ -719,6 +955,9 @@ def evaluate_synoptic_run(
         return {}
 
     live_mm = fetch_live_global_ensembles(run_init, all_meta)
+    nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations)
+    # Only snapshot live NOAA TGFTP NDFD on the active operational cycle (TGFTP does not host historical NDFD runs)
+    ndfd_by_stn = fetch_live_ndfd_for_hrrr_run(run_init, run_cyc, stations) if build_full_output else {}
 
     var_arrays_by_stn = {}
     sample_cycle_eqs = next(iter(stations.values()))["cycles"][run_cyc]
@@ -911,12 +1150,17 @@ def evaluate_synoptic_run(
 
             cyc_slot = stn_hist.setdefault(v_iso, {}).setdefault(run_cyc, {})
             if p_key in ("min_1", "max_1") or kind not in cyc_slot:
+                prev_rec = cyc_slot.get(kind, {}) or {}
+                nbm_val = nbm_by_stn.get(sid, {}).get(p_key, prev_rec.get("nbm_f"))
+                ndfd_val = ndfd_by_stn.get(sid, {}).get(p_key, prev_rec.get("ndfd_f"))
                 cyc_slot[kind] = {
                     "mos_f": round(ols_active, 1),
                     "super_mos_f": round(super_active, 1),
                     "super_base_f": round(super_base, 2),
                     "hyper_mos_f": round(hyper_active, 1),
                     "hyper_base_f": round(hyper_base, 2),
+                    "nbm_f": nbm_val,
+                    "ndfd_f": ndfd_val,
                     "glob_f": round(s82_val, 2),
                     "raw_f": round(raw_val, 1),
                     "used_raw_fallback": ols_fb,
@@ -1001,7 +1245,6 @@ def main():
     if os.path.exists(reg_pkl):
         reg_hyper = pickle.load(open(reg_pkl, "rb")).get("regional", {})
 
-    # Pre-load station model bundles once into memory (fast for both normal runs and multi-day backfills)
     super_packs, hyper_packs = {}, {}
     for sid in stations:
         safe_sid = "".join(c for c in sid if c.isalnum() or c in ("_", "-"))
@@ -1010,7 +1253,6 @@ def main():
         super_packs[sid] = pickle.load(open(sp_path, "rb")) if os.path.exists(sp_path) else {}
         hyper_packs[sid] = pickle.load(open(hp_path, "rb")) if os.path.exists(hp_path) else {}
 
-    # Optional chronological backfill of missing synoptic runs from the past N days
     if args.backfill_days > 0:
         start_back = chosen_init - datetime.timedelta(days=args.backfill_days + 1)
         cand_inits = []
@@ -1024,7 +1266,7 @@ def main():
             for dt_i in cand_inits
             if is_cycle_missing_in_history(dt_i, f"{dt_i.hour:02d}Z", stations, hist_records)
         ]
-        print(f"Backfill requested ({args.backfill_days}d): {len(missing_runs)}/{len(cand_inits)} past synoptic cycles missing in history.")
+        print(f"Backfill requested ({args.backfill_days}d): {len(missing_runs)}/{len(cand_inits)} past synoptic cycles missing MOS or NBM in history.")
         for idx, (bf_init, bf_cyc) in enumerate(missing_runs, 1):
             print(f"  [Backfill {idx}/{len(missing_runs)}] Evaluating {bf_init.strftime('%Y-%m-%d %H:%MZ')} ({bf_cyc})...")
             evaluate_synoptic_run(
@@ -1032,7 +1274,7 @@ def main():
                 super_packs, hyper_packs, reg_hyper, az_tz, today_mst, build_full_output=False,
             )
 
-    print(f"Evaluating active HRRR + Global Ensemble cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})...")
+    print(f"Evaluating active HRRR + Global Ensemble + NBM + NDFD cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})...")
     all_stations_out = evaluate_synoptic_run(
         chosen_init, chosen_cyc, stations, all_meta, topo, obs_maps, hist_records,
         super_packs, hyper_packs, reg_hyper, az_tz, today_mst, build_full_output=True,
