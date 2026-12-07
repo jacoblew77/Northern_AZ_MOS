@@ -37,11 +37,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 31.7,
-          "mos_f": 27.7,
-          "mos_eq_f": 27.7,
+          "mos_f": 27.4,
+          "mos_eq_f": 27.4,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 2.45,
+          "delta_f": -4.2,
+          "holdout_mos_mae": 2.34,
           "holdout_raw_mae": 5.74,
           "breakdown": [
             {
@@ -51,19 +51,37 @@
               "contrib": 31.69
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.58,
-              "weight": 0.5,
-              "contrib": -3.29
+              "term": "Robust Ridge+Huber MOS",
+              "value": -6.21,
+              "weight": 0.188,
+              "contrib": -1.17
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -1.34,
-              "weight": 0.5,
-              "contrib": -0.67
+              "term": "LightGBM L1 Trees",
+              "value": -3.3,
+              "weight": 0.188,
+              "contrib": -0.62
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -2.48,
+              "weight": 0.343,
+              "contrib": -0.85
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -5.72,
+              "weight": 0.281,
+              "contrib": -1.6
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -2.07,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -90,11 +108,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 47.6,
-          "mos_f": 49.8,
-          "mos_eq_f": 49.8,
+          "mos_f": 50.6,
+          "mos_eq_f": 50.6,
           "used_raw_fallback": false,
-          "delta_f": 2.3,
-          "holdout_mos_mae": 1.78,
+          "delta_f": 3.1,
+          "holdout_mos_mae": 1.62,
           "holdout_raw_mae": 3.6,
           "breakdown": [
             {
@@ -104,19 +122,49 @@
               "contrib": 47.56
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.95,
-              "weight": 0.5,
-              "contrib": 1.48
+              "term": "Robust Ridge+Huber MOS",
+              "value": 3.47,
+              "weight": 0.4,
+              "contrib": 1.39
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.56,
-              "weight": 0.5,
-              "contrib": 0.78
+              "term": "LightGBM L1 Trees",
+              "value": 2.5,
+              "weight": 0.024,
+              "contrib": 0.06
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 2.49,
+              "weight": 0.166,
+              "contrib": 0.41
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 2.72,
+              "weight": 0.28,
+              "contrib": 0.76
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 2.08,
+              "weight": 0.046,
+              "contrib": 0.1
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.69,
+              "weight": 0.015,
+              "contrib": 0.04
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 4.45,
+              "weight": 0.069,
+              "contrib": 0.31
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -141,11 +189,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 30.8,
-          "mos_f": 27.0,
-          "mos_eq_f": 27.0,
+          "mos_f": 25.9,
+          "mos_eq_f": 25.9,
           "used_raw_fallback": false,
-          "delta_f": -3.8,
-          "holdout_mos_mae": 2.74,
+          "delta_f": -4.9,
+          "holdout_mos_mae": 2.62,
           "holdout_raw_mae": 6.43,
           "breakdown": [
             {
@@ -155,19 +203,37 @@
               "contrib": 30.82
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -3.46,
-              "weight": 0.5,
-              "contrib": -1.73
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.99,
+              "weight": 0.266,
+              "contrib": -1.32
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.18,
-              "weight": 0.5,
-              "contrib": -2.09
+              "term": "LightGBM L1 Trees",
+              "value": -4.59,
+              "weight": 0.277,
+              "contrib": -1.27
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -4.22,
+              "weight": 0.224,
+              "contrib": -0.95
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -5.95,
+              "weight": 0.234,
+              "contrib": -1.39
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -3.71,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -1026,11 +1092,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 28.3,
-          "mos_f": 23.5,
-          "mos_eq_f": 22.9,
+          "mos_f": 23.4,
+          "mos_eq_f": 22.8,
           "used_raw_fallback": false,
-          "delta_f": -4.8,
-          "holdout_mos_mae": 1.81,
+          "delta_f": -4.9,
+          "holdout_mos_mae": 1.8,
           "holdout_raw_mae": 3.98,
           "breakdown": [
             {
@@ -1040,22 +1106,40 @@
               "contrib": 28.3
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.67,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -5.13,
               "weight": 0.5,
-              "contrib": -2.83
+              "contrib": -2.56
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.17,
-              "weight": 0.5,
-              "contrib": -2.59
+              "term": "LightGBM L1 Trees",
+              "value": -4.49,
+              "weight": 0.166,
+              "contrib": -0.74
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.64,
+              "term": "CatBoost Symmetric L1",
+              "value": -5.12,
+              "weight": 0.067,
+              "contrib": -0.34
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -6.86,
+              "weight": 0.267,
+              "contrib": -1.83
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -7.64,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.58,
               "weight": 1.0,
-              "contrib": 0.64
+              "contrib": 0.58
             }
           ]
         },
@@ -1079,11 +1163,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 49.6,
-          "mos_f": 49.6,
-          "mos_eq_f": 49.8,
-          "used_raw_fallback": true,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 1.53,
+          "mos_f": 50.2,
+          "mos_eq_f": 50.0,
+          "used_raw_fallback": false,
+          "delta_f": 0.7,
+          "holdout_mos_mae": 1.19,
           "holdout_raw_mae": 1.47,
           "breakdown": [
             {
@@ -1093,22 +1177,52 @@
               "contrib": 49.59
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -0.01,
-              "weight": 0.5,
-              "contrib": -0.01
+              "term": "Robust Ridge+Huber MOS",
+              "value": 0.74,
+              "weight": 0.0,
+              "contrib": 0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.36,
-              "weight": 0.5,
-              "contrib": 0.18
+              "term": "LightGBM L1 Trees",
+              "value": 0.28,
+              "weight": 0.194,
+              "contrib": 0.05
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.47,
+              "term": "CatBoost Symmetric L1",
+              "value": 0.56,
+              "weight": 0.215,
+              "contrib": 0.12
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.19,
+              "weight": 0.346,
+              "contrib": 0.07
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.63,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 0.41,
+              "weight": 0.086,
+              "contrib": 0.04
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 0.66,
+              "weight": 0.16,
+              "contrib": 0.11
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.27,
               "weight": 1.0,
-              "contrib": 0.47
+              "contrib": 0.27
             }
           ]
         },
@@ -1130,11 +1244,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 27.1,
-          "mos_f": 22.2,
-          "mos_eq_f": 21.6,
+          "mos_f": 23.9,
+          "mos_eq_f": 23.4,
           "used_raw_fallback": false,
-          "delta_f": -5.0,
-          "holdout_mos_mae": 2.24,
+          "delta_f": -3.2,
+          "holdout_mos_mae": 2.04,
           "holdout_raw_mae": 4.89,
           "breakdown": [
             {
@@ -1144,22 +1258,40 @@
               "contrib": 27.12
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.43,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.82,
               "weight": 0.5,
-              "contrib": -2.72
+              "contrib": -1.91
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.56,
-              "weight": 0.5,
-              "contrib": -2.78
+              "term": "LightGBM L1 Trees",
+              "value": -3.83,
+              "weight": 0.26,
+              "contrib": -0.99
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.53,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.65,
+              "weight": 0.162,
+              "contrib": -0.59
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -3.36,
+              "weight": 0.078,
+              "contrib": -0.26
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -5.58,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.52,
               "weight": 1.0,
-              "contrib": 0.53
+              "contrib": 0.52
             }
           ]
         }
@@ -2015,36 +2147,48 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 38.8,
-          "mos_f": 30.3,
-          "mos_eq_f": 30.7,
+          "mos_f": 30.0,
+          "mos_eq_f": 30.0,
           "used_raw_fallback": false,
-          "delta_f": -8.4,
-          "holdout_mos_mae": 3.14,
+          "delta_f": -8.7,
+          "holdout_mos_mae": 3.34,
           "holdout_raw_mae": 10.83,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 38.8,
-              "weight": 1.0,
-              "contrib": 38.75
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -16.6716,
+              "contrib": -16.67
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -7.8,
-              "weight": 0.5,
-              "contrib": -3.9
+              "term": "hrrr_ext_t",
+              "value": 38.75,
+              "weight": -0.5536,
+              "contrib": -21.45
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -8.23,
-              "weight": 0.5,
-              "contrib": -4.12
+              "term": "hrrr_win_dp2m",
+              "value": 27.41,
+              "weight": 1.3023,
+              "contrib": 35.7
             },
             {
-              "term": "Causal EWMA Drift (17d obs)",
-              "value": -0.39,
-              "weight": 1.0,
-              "contrib": -0.39
+              "term": "norm_t",
+              "value": 33.6,
+              "weight": 0.2954,
+              "contrib": 9.93
+            },
+            {
+              "term": "hrrr_win_dpd",
+              "value": 11.91,
+              "weight": 1.2369,
+              "contrib": 14.73
+            },
+            {
+              "term": "hrrr_win_rh",
+              "value": 53.55,
+              "weight": 0.1457,
+              "contrib": 7.8
             }
           ]
         },
@@ -2068,36 +2212,42 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 52.4,
-          "mos_f": 53.2,
-          "mos_eq_f": 52.9,
+          "mos_f": 54.8,
+          "mos_eq_f": 54.8,
           "used_raw_fallback": false,
-          "delta_f": 0.8,
-          "holdout_mos_mae": 3.88,
+          "delta_f": 2.4,
+          "holdout_mos_mae": 4.26,
           "holdout_raw_mae": 5.18,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -4.5186,
+              "contrib": -4.52
+            },
+            {
+              "term": "hrrr_ext_t",
               "value": 52.4,
-              "weight": 1.0,
-              "contrib": 52.4
+              "weight": 0.7658,
+              "contrib": 40.12
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.86,
-              "weight": 0.5,
-              "contrib": 0.93
+              "term": "norm_t",
+              "value": 62.27,
+              "weight": 0.266,
+              "contrib": 16.57
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -0.9,
-              "weight": 0.5,
-              "contrib": -0.45
+              "term": "hrrr_lcdc",
+              "value": 0.09,
+              "weight": 0.0791,
+              "contrib": 0.01
             },
             {
-              "term": "Causal EWMA Drift (17d obs)",
-              "value": 0.29,
-              "weight": 1.0,
-              "contrib": 0.29
+              "term": "hrrr_wspd10_kt",
+              "value": 9.17,
+              "weight": 0.2902,
+              "contrib": 2.66
             }
           ]
         },
@@ -2119,36 +2269,48 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 37.6,
-          "mos_f": 29.6,
-          "mos_eq_f": 29.9,
+          "mos_f": 31.5,
+          "mos_eq_f": 31.5,
           "used_raw_fallback": false,
-          "delta_f": -8.0,
-          "holdout_mos_mae": 3.2,
+          "delta_f": -6.0,
+          "holdout_mos_mae": 3.42,
           "holdout_raw_mae": 11.4,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 37.6,
-              "weight": 1.0,
-              "contrib": 37.57
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -17.1325,
+              "contrib": -17.13
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.84,
-              "weight": 0.5,
-              "contrib": -3.42
+              "term": "hrrr_ext_t",
+              "value": 37.57,
+              "weight": -0.7637,
+              "contrib": -28.69
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -8.51,
-              "weight": 0.5,
-              "contrib": -4.25
+              "term": "hrrr_win_dp2m",
+              "value": 27.52,
+              "weight": 1.465,
+              "contrib": 40.32
             },
             {
-              "term": "Causal EWMA Drift (18d obs)",
-              "value": -0.33,
-              "weight": 1.0,
-              "contrib": -0.33
+              "term": "norm_t",
+              "value": 33.35,
+              "weight": 0.3608,
+              "contrib": 12.03
+            },
+            {
+              "term": "hrrr_win_dpd",
+              "value": 12.47,
+              "weight": 1.4144,
+              "contrib": 17.64
+            },
+            {
+              "term": "hrrr_win_rh",
+              "value": 52.78,
+              "weight": 0.1398,
+              "contrib": 7.38
             }
           ]
         }
@@ -3004,11 +3166,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 20.3,
-          "mos_f": 15.3,
-          "mos_eq_f": 15.3,
+          "mos_f": 16.1,
+          "mos_eq_f": 16.1,
           "used_raw_fallback": false,
-          "delta_f": -5.1,
-          "holdout_mos_mae": 2.97,
+          "delta_f": -4.2,
+          "holdout_mos_mae": 2.83,
           "holdout_raw_mae": 7.48,
           "breakdown": [
             {
@@ -3018,19 +3180,37 @@
               "contrib": 20.31
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.07,
-              "weight": 0.5,
-              "contrib": -2.54
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.74,
+              "weight": 0.001,
+              "contrib": -0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.04,
-              "weight": 0.5,
-              "contrib": -2.52
+              "term": "LightGBM L1 Trees",
+              "value": -5.14,
+              "weight": 0.277,
+              "contrib": -1.42
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -3.66,
+              "weight": 0.462,
+              "contrib": -1.69
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.21,
+              "weight": 0.261,
+              "contrib": -1.1
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.27,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -3057,11 +3237,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 30.4,
-          "mos_f": 29.1,
-          "mos_eq_f": 29.1,
+          "mos_f": 28.0,
+          "mos_eq_f": 28.0,
           "used_raw_fallback": false,
-          "delta_f": -1.3,
-          "holdout_mos_mae": 2.05,
+          "delta_f": -2.4,
+          "holdout_mos_mae": 1.67,
           "holdout_raw_mae": 2.69,
           "breakdown": [
             {
@@ -3071,19 +3251,49 @@
               "contrib": 30.4
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -0.53,
-              "weight": 0.5,
-              "contrib": -0.27
+              "term": "Robust Ridge+Huber MOS",
+              "value": -0.82,
+              "weight": 0.053,
+              "contrib": -0.04
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -2.15,
-              "weight": 0.5,
-              "contrib": -1.07
+              "term": "LightGBM L1 Trees",
+              "value": -2.65,
+              "weight": 0.179,
+              "contrib": -0.47
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -2.63,
+              "weight": 0.404,
+              "contrib": -1.06
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -2.34,
+              "weight": 0.06,
+              "contrib": -0.14
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -3.04,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": -2.3,
+              "weight": 0.081,
+              "contrib": -0.19
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": -2.18,
+              "weight": 0.222,
+              "contrib": -0.48
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -3108,11 +3318,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 20.0,
-          "mos_f": 16.4,
-          "mos_eq_f": 16.4,
+          "mos_f": 16.2,
+          "mos_eq_f": 16.2,
           "used_raw_fallback": false,
-          "delta_f": -3.7,
-          "holdout_mos_mae": 3.19,
+          "delta_f": -3.8,
+          "holdout_mos_mae": 3.06,
           "holdout_raw_mae": 8.08,
           "breakdown": [
             {
@@ -3122,19 +3332,37 @@
               "contrib": 20.04
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.86,
-              "weight": 0.5,
-              "contrib": -1.43
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.07,
+              "weight": 0.086,
+              "contrib": -0.35
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.48,
-              "weight": 0.5,
-              "contrib": -2.24
+              "term": "LightGBM L1 Trees",
+              "value": -2.77,
+              "weight": 0.055,
+              "contrib": -0.15
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -2.58,
+              "weight": 0.359,
+              "contrib": -0.93
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.72,
+              "weight": 0.5,
+              "contrib": -2.36
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -10.33,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -3993,11 +4221,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 38.5,
-          "mos_f": 38.0,
-          "mos_eq_f": 38.0,
+          "mos_f": 37.6,
+          "mos_eq_f": 37.6,
           "used_raw_fallback": false,
-          "delta_f": -0.6,
-          "holdout_mos_mae": 3.51,
+          "delta_f": -0.9,
+          "holdout_mos_mae": 3.68,
           "holdout_raw_mae": 5.02,
           "breakdown": [
             {
@@ -4007,19 +4235,37 @@
               "contrib": 38.54
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -0.63,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -2.44,
               "weight": 0.5,
-              "contrib": -0.31
+              "contrib": -1.22
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -0.48,
+              "term": "LightGBM L1 Trees",
+              "value": 0.65,
               "weight": 0.5,
-              "contrib": -0.24
+              "contrib": 0.32
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 0.59,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -1.59,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.39,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -4050,7 +4296,7 @@
           "mos_eq_f": 59.1,
           "used_raw_fallback": false,
           "delta_f": 4.5,
-          "holdout_mos_mae": 2.2,
+          "holdout_mos_mae": 2.0,
           "holdout_raw_mae": 5.47,
           "breakdown": [
             {
@@ -4060,19 +4306,49 @@
               "contrib": 54.58
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 3.74,
-              "weight": 0.5,
-              "contrib": 1.87
+              "term": "Robust Ridge+Huber MOS",
+              "value": 3.4,
+              "weight": 0.224,
+              "contrib": 0.76
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 5.24,
-              "weight": 0.5,
-              "contrib": 2.62
+              "term": "LightGBM L1 Trees",
+              "value": 5.66,
+              "weight": 0.275,
+              "contrib": 1.56
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 4.58,
+              "weight": 0.03,
+              "contrib": 0.14
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.17,
+              "weight": 0.133,
+              "contrib": 0.16
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 4.03,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 5.84,
+              "weight": 0.187,
+              "contrib": 1.09
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 5.17,
+              "weight": 0.151,
+              "contrib": 0.78
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -4097,11 +4373,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 39.0,
-          "mos_f": 36.0,
-          "mos_eq_f": 36.0,
+          "mos_f": 35.7,
+          "mos_eq_f": 35.7,
           "used_raw_fallback": false,
-          "delta_f": -3.1,
-          "holdout_mos_mae": 3.48,
+          "delta_f": -3.3,
+          "holdout_mos_mae": 3.58,
           "holdout_raw_mae": 5.55,
           "breakdown": [
             {
@@ -4111,19 +4387,37 @@
               "contrib": 39.03
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -3.55,
-              "weight": 0.5,
-              "contrib": -1.78
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.58,
+              "weight": 0.265,
+              "contrib": -1.21
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -2.6,
+              "term": "LightGBM L1 Trees",
+              "value": -3.18,
               "weight": 0.5,
-              "contrib": -1.3
+              "contrib": -1.59
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -2.2,
+              "weight": 0.211,
+              "contrib": -0.46
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -2.24,
+              "weight": 0.024,
+              "contrib": -0.05
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -2.98,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -4982,11 +5276,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 25.5,
-          "mos_f": 19.1,
-          "mos_eq_f": 18.5,
+          "mos_f": 20.1,
+          "mos_eq_f": 20.2,
           "used_raw_fallback": false,
-          "delta_f": -6.4,
-          "holdout_mos_mae": 2.79,
+          "delta_f": -5.4,
+          "holdout_mos_mae": 2.59,
           "holdout_raw_mae": 8.93,
           "breakdown": [
             {
@@ -4996,22 +5290,40 @@
               "contrib": 25.49
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -7.61,
-              "weight": 0.5,
-              "contrib": -3.8
+              "term": "Robust Ridge+Huber MOS",
+              "value": -5.97,
+              "weight": 0.171,
+              "contrib": -1.02
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -6.3,
-              "weight": 0.5,
-              "contrib": -3.15
+              "term": "LightGBM L1 Trees",
+              "value": -3.77,
+              "weight": 0.001,
+              "contrib": -0.0
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.59,
+              "term": "CatBoost Symmetric L1",
+              "value": -5.6,
+              "weight": 0.457,
+              "contrib": -2.56
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.47,
+              "weight": 0.371,
+              "contrib": -1.66
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -5.48,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.12,
               "weight": 1.0,
-              "contrib": 0.59
+              "contrib": -0.12
             }
           ]
         },
@@ -5035,11 +5347,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 38.7,
-          "mos_f": 39.4,
-          "mos_eq_f": 39.4,
+          "mos_f": 38.9,
+          "mos_eq_f": 38.6,
           "used_raw_fallback": false,
-          "delta_f": 0.7,
-          "holdout_mos_mae": 1.88,
+          "delta_f": 0.1,
+          "holdout_mos_mae": 1.51,
           "holdout_raw_mae": 2.12,
           "breakdown": [
             {
@@ -5049,22 +5361,52 @@
               "contrib": 38.72
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
+              "term": "Robust Ridge+Huber MOS",
+              "value": 0.05,
+              "weight": 0.075,
+              "contrib": 0.0
+            },
+            {
+              "term": "LightGBM L1 Trees",
+              "value": -0.59,
+              "weight": 0.262,
+              "contrib": -0.15
+            },
+            {
+              "term": "CatBoost Symmetric L1",
+              "value": -0.03,
+              "weight": 0.19,
+              "contrib": -0.01
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.01,
+              "weight": 0.176,
+              "contrib": 0.18
+            },
+            {
+              "term": "Historical Analog Twin",
               "value": 0.72,
-              "weight": 0.5,
-              "contrib": 0.36
+              "weight": 0.0,
+              "contrib": 0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.59,
-              "weight": 0.5,
-              "contrib": 0.29
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": -0.49,
+              "weight": 0.185,
+              "contrib": -0.09
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.01,
+              "term": "82-Member Global Peer MOS",
+              "value": -0.05,
+              "weight": 0.112,
+              "contrib": -0.01
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.22,
               "weight": 1.0,
-              "contrib": 0.01
+              "contrib": 0.22
             }
           ]
         },
@@ -5086,11 +5428,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 25.3,
-          "mos_f": 10.9,
-          "mos_eq_f": 10.2,
+          "mos_f": 12.5,
+          "mos_eq_f": 12.4,
           "used_raw_fallback": false,
-          "delta_f": -14.5,
-          "holdout_mos_mae": 3.16,
+          "delta_f": -12.9,
+          "holdout_mos_mae": 2.82,
           "holdout_raw_mae": 9.85,
           "breakdown": [
             {
@@ -5100,22 +5442,40 @@
               "contrib": 25.32
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -14.18,
-              "weight": 0.5,
-              "contrib": -7.09
+              "term": "Robust Ridge+Huber MOS",
+              "value": -13.39,
+              "weight": 0.398,
+              "contrib": -5.32
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -16.02,
-              "weight": 0.5,
-              "contrib": -8.01
+              "term": "LightGBM L1 Trees",
+              "value": -12.58,
+              "weight": 0.037,
+              "contrib": -0.46
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.64,
+              "term": "CatBoost Symmetric L1",
+              "value": -13.63,
+              "weight": 0.182,
+              "contrib": -2.48
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -12.05,
+              "weight": 0.384,
+              "contrib": -4.63
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -16.38,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.02,
               "weight": 1.0,
-              "contrib": 0.64
+              "contrib": 0.02
             }
           ]
         }
@@ -5971,36 +6331,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 30.0,
-          "mos_f": 24.5,
-          "mos_eq_f": 24.7,
+          "mos_f": 24.4,
+          "mos_eq_f": 24.4,
           "used_raw_fallback": false,
           "delta_f": -5.6,
-          "holdout_mos_mae": 3.21,
+          "holdout_mos_mae": 3.55,
           "holdout_raw_mae": 6.37,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 30.0,
-              "weight": 1.0,
-              "contrib": 30.01
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -5.5834,
+              "contrib": -5.58
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.43,
-              "weight": 0.5,
-              "contrib": -2.72
+              "term": "hrrr_ext_t",
+              "value": 30.01,
+              "weight": 0.8008,
+              "contrib": 24.03
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.09,
-              "weight": 0.5,
-              "contrib": -2.55
+              "term": "hrrr_win_dp2m",
+              "value": 21.82,
+              "weight": 0.229,
+              "contrib": 5.0
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.29,
-              "weight": 1.0,
-              "contrib": -0.29
+              "term": "hrrr_wspd700_kt",
+              "value": 6.23,
+              "weight": 0.1508,
+              "contrib": 0.94
             }
           ]
         },
@@ -6024,11 +6384,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 38.9,
-          "mos_f": 44.1,
-          "mos_eq_f": 44.7,
+          "mos_f": 43.1,
+          "mos_eq_f": 43.4,
           "used_raw_fallback": false,
-          "delta_f": 5.2,
-          "holdout_mos_mae": 2.41,
+          "delta_f": 4.2,
+          "holdout_mos_mae": 2.24,
           "holdout_raw_mae": 3.7,
           "breakdown": [
             {
@@ -6038,22 +6398,52 @@
               "contrib": 38.95
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 5.95,
-              "weight": 0.5,
-              "contrib": 2.98
+              "term": "Robust Ridge+Huber MOS",
+              "value": 5.49,
+              "weight": 0.314,
+              "contrib": 1.73
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 5.61,
-              "weight": 0.5,
-              "contrib": 2.81
+              "term": "LightGBM L1 Trees",
+              "value": 5.83,
+              "weight": 0.04,
+              "contrib": 0.23
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.63,
+              "term": "CatBoost Symmetric L1",
+              "value": 5.47,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 4.38,
+              "weight": 0.328,
+              "contrib": 1.43
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 1.63,
+              "weight": 0.201,
+              "contrib": 0.33
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 6.09,
+              "weight": 0.107,
+              "contrib": 0.65
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 7.92,
+              "weight": 0.011,
+              "contrib": 0.08
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.29,
               "weight": 1.0,
-              "contrib": -0.63
+              "contrib": -0.29
             }
           ]
         },
@@ -6075,36 +6465,42 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 25.9,
-          "mos_f": 18.7,
-          "mos_eq_f": 19.0,
+          "mos_f": 20.7,
+          "mos_eq_f": 20.7,
           "used_raw_fallback": false,
-          "delta_f": -7.2,
-          "holdout_mos_mae": 3.34,
+          "delta_f": -5.2,
+          "holdout_mos_mae": 3.73,
           "holdout_raw_mae": 6.79,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 25.9,
-              "weight": 1.0,
-              "contrib": 25.89
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -14.162,
+              "contrib": -14.16
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.03,
-              "weight": 0.5,
-              "contrib": -3.01
+              "term": "hrrr_ext_t",
+              "value": 25.89,
+              "weight": 0.8528,
+              "contrib": 22.08
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -7.82,
-              "weight": 0.5,
-              "contrib": -3.91
+              "term": "hrrr_win_rh",
+              "value": 65.52,
+              "weight": 0.1046,
+              "contrib": 6.85
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.29,
-              "weight": 1.0,
-              "contrib": -0.29
+              "term": "hrrr_wspd700_kt",
+              "value": 7.74,
+              "weight": 0.12,
+              "contrib": 0.93
+            },
+            {
+              "term": "norm_t",
+              "value": 25.34,
+              "weight": 0.1963,
+              "contrib": 4.97
             }
           ]
         }
@@ -7013,11 +7409,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 35.8,
-          "mos_f": 39.8,
-          "mos_eq_f": 39.6,
+          "mos_f": 38.4,
+          "mos_eq_f": 38.0,
           "used_raw_fallback": false,
-          "delta_f": 4.0,
-          "holdout_mos_mae": 1.89,
+          "delta_f": 2.6,
+          "holdout_mos_mae": 1.54,
           "holdout_raw_mae": 2.28,
           "breakdown": [
             {
@@ -7027,22 +7423,52 @@
               "contrib": 35.8
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 4.38,
-              "weight": 0.5,
-              "contrib": 2.19
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.71,
+              "weight": 0.245,
+              "contrib": 0.67
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 3.18,
-              "weight": 0.5,
-              "contrib": 1.59
+              "term": "LightGBM L1 Trees",
+              "value": 2.81,
+              "weight": 0.099,
+              "contrib": 0.28
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.23,
+              "term": "CatBoost Symmetric L1",
+              "value": 2.79,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.88,
+              "weight": 0.364,
+              "contrib": 0.69
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 1.01,
+              "weight": 0.168,
+              "contrib": 0.17
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 3.0,
+              "weight": 0.082,
+              "contrib": 0.25
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.61,
+              "weight": 0.041,
+              "contrib": 0.15
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.36,
               "weight": 1.0,
-              "contrib": 0.23
+              "contrib": 0.36
             }
           ]
         },
@@ -8002,11 +8428,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 55.3,
-          "mos_f": 56.6,
-          "mos_eq_f": 56.4,
+          "mos_f": 56.8,
+          "mos_eq_f": 56.7,
           "used_raw_fallback": false,
-          "delta_f": 1.4,
-          "holdout_mos_mae": 1.67,
+          "delta_f": 1.5,
+          "holdout_mos_mae": 1.47,
           "holdout_raw_mae": 2.13,
           "breakdown": [
             {
@@ -8016,22 +8442,52 @@
               "contrib": 55.26
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 0.73,
-              "weight": 0.5,
-              "contrib": 0.36
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.29,
+              "weight": 0.16,
+              "contrib": 0.37
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.57,
-              "weight": 0.5,
-              "contrib": 0.79
+              "term": "LightGBM L1 Trees",
+              "value": 1.84,
+              "weight": 0.2,
+              "contrib": 0.37
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.24,
+              "term": "CatBoost Symmetric L1",
+              "value": 0.75,
+              "weight": 0.22,
+              "contrib": 0.16
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.16,
+              "weight": 0.16,
+              "contrib": 0.19
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.08,
+              "weight": 0.03,
+              "contrib": -0.03
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 1.68,
+              "weight": 0.15,
+              "contrib": 0.25
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 1.94,
+              "weight": 0.08,
+              "contrib": 0.16
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.09,
               "weight": 1.0,
-              "contrib": 0.24
+              "contrib": 0.09
             }
           ]
         },
@@ -8938,11 +9394,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 34.9,
-          "mos_f": 26.8,
-          "mos_eq_f": 27.0,
+          "mos_f": 25.9,
+          "mos_eq_f": 26.0,
           "used_raw_fallback": false,
-          "delta_f": -8.1,
-          "holdout_mos_mae": 2.3,
+          "delta_f": -9.1,
+          "holdout_mos_mae": 2.22,
           "holdout_raw_mae": 8.6,
           "breakdown": [
             {
@@ -8952,22 +9408,40 @@
               "contrib": 34.94
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -8.29,
-              "weight": 0.5,
-              "contrib": -4.14
+              "term": "Robust Ridge+Huber MOS",
+              "value": -8.9,
+              "weight": 0.298,
+              "contrib": -2.65
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -7.67,
-              "weight": 0.5,
-              "contrib": -3.84
+              "term": "LightGBM L1 Trees",
+              "value": -9.41,
+              "weight": 0.248,
+              "contrib": -2.33
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.16,
+              "term": "CatBoost Symmetric L1",
+              "value": -9.43,
+              "weight": 0.199,
+              "contrib": -1.88
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -8.18,
+              "weight": 0.255,
+              "contrib": -2.08
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -9.86,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.13,
               "weight": 1.0,
-              "contrib": -0.16
+              "contrib": -0.13
             }
           ]
         },
@@ -8991,11 +9465,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 57.8,
-          "mos_f": 59.7,
-          "mos_eq_f": 59.5,
+          "mos_f": 60.0,
+          "mos_eq_f": 60.2,
           "used_raw_fallback": false,
-          "delta_f": 1.9,
-          "holdout_mos_mae": 1.62,
+          "delta_f": 2.2,
+          "holdout_mos_mae": 1.54,
           "holdout_raw_mae": 2.39,
           "breakdown": [
             {
@@ -9005,22 +9479,52 @@
               "contrib": 57.8
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.28,
-              "weight": 0.5,
-              "contrib": 0.64
+              "term": "Robust Ridge+Huber MOS",
+              "value": 4.18,
+              "weight": 0.12,
+              "contrib": 0.5
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 2.17,
-              "weight": 0.5,
-              "contrib": 1.08
+              "term": "LightGBM L1 Trees",
+              "value": 2.64,
+              "weight": 0.203,
+              "contrib": 0.54
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.19,
+              "term": "CatBoost Symmetric L1",
+              "value": 2.31,
+              "weight": 0.216,
+              "contrib": 0.5
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.69,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.18,
+              "weight": 0.248,
+              "contrib": 0.04
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.72,
+              "weight": 0.108,
+              "contrib": 0.29
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 5.22,
+              "weight": 0.104,
+              "contrib": 0.55
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.2,
               "weight": 1.0,
-              "contrib": 0.19
+              "contrib": -0.2
             }
           ]
         },
@@ -9042,11 +9546,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 39.6,
-          "mos_f": 31.5,
-          "mos_eq_f": 31.5,
+          "mos_f": 29.9,
+          "mos_eq_f": 29.9,
           "used_raw_fallback": false,
-          "delta_f": -8.1,
-          "holdout_mos_mae": 2.54,
+          "delta_f": -9.7,
+          "holdout_mos_mae": 2.68,
           "holdout_raw_mae": 10.04,
           "breakdown": [
             {
@@ -9056,22 +9560,40 @@
               "contrib": 39.61
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -9.77,
-              "weight": 0.5,
-              "contrib": -4.88
+              "term": "Robust Ridge+Huber MOS",
+              "value": -10.85,
+              "weight": 0.242,
+              "contrib": -2.62
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -6.36,
-              "weight": 0.5,
-              "contrib": -3.18
+              "term": "LightGBM L1 Trees",
+              "value": -8.85,
+              "weight": 0.029,
+              "contrib": -0.26
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": -0.08,
+              "term": "CatBoost Symmetric L1",
+              "value": -8.5,
+              "weight": 0.31,
+              "contrib": -2.64
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -9.91,
+              "weight": 0.419,
+              "contrib": -4.15
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -9.88,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": -0.07,
               "weight": 1.0,
-              "contrib": -0.08
+              "contrib": -0.07
             }
           ]
         }
@@ -9927,11 +10449,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 36.6,
-          "mos_f": 32.2,
-          "mos_eq_f": 32.2,
+          "mos_f": 31.9,
+          "mos_eq_f": 31.9,
           "used_raw_fallback": false,
-          "delta_f": -4.4,
-          "holdout_mos_mae": 1.98,
+          "delta_f": -4.7,
+          "holdout_mos_mae": 2.02,
           "holdout_raw_mae": 6.05,
           "breakdown": [
             {
@@ -9941,19 +10463,37 @@
               "contrib": 36.63
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.3,
-              "weight": 0.5,
-              "contrib": -2.15
+              "term": "Robust Ridge+Huber MOS",
+              "value": -5.17,
+              "weight": 0.026,
+              "contrib": -0.13
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.46,
-              "weight": 0.5,
-              "contrib": -2.23
+              "term": "LightGBM L1 Trees",
+              "value": -4.42,
+              "weight": 0.321,
+              "contrib": -1.42
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -5.03,
+              "weight": 0.176,
+              "contrib": -0.89
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.69,
+              "weight": 0.477,
+              "contrib": -2.24
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -6.29,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -9980,11 +10520,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 53.2,
-          "mos_f": 56.1,
-          "mos_eq_f": 56.1,
+          "mos_f": 56.3,
+          "mos_eq_f": 56.3,
           "used_raw_fallback": false,
-          "delta_f": 2.8,
-          "holdout_mos_mae": 1.76,
+          "delta_f": 3.0,
+          "holdout_mos_mae": 1.63,
           "holdout_raw_mae": 3.0,
           "breakdown": [
             {
@@ -9994,19 +10534,49 @@
               "contrib": 53.23
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.63,
-              "weight": 0.5,
-              "contrib": 1.31
+              "term": "Robust Ridge+Huber MOS",
+              "value": 3.29,
+              "weight": 0.115,
+              "contrib": 0.38
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 3.06,
-              "weight": 0.5,
-              "contrib": 1.53
+              "term": "LightGBM L1 Trees",
+              "value": 2.99,
+              "weight": 0.188,
+              "contrib": 0.56
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 3.73,
+              "weight": 0.062,
+              "contrib": 0.23
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 2.95,
+              "weight": 0.242,
+              "contrib": 0.71
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 2.17,
+              "weight": 0.119,
+              "contrib": 0.26
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.95,
+              "weight": 0.145,
+              "contrib": 0.43
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.59,
+              "weight": 0.13,
+              "contrib": 0.47
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -10031,11 +10601,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 38.4,
-          "mos_f": 34.3,
-          "mos_eq_f": 34.3,
+          "mos_f": 34.0,
+          "mos_eq_f": 34.0,
           "used_raw_fallback": false,
-          "delta_f": -4.1,
-          "holdout_mos_mae": 2.15,
+          "delta_f": -4.3,
+          "holdout_mos_mae": 2.19,
           "holdout_raw_mae": 6.81,
           "breakdown": [
             {
@@ -10045,19 +10615,37 @@
               "contrib": 38.37
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.47,
-              "weight": 0.5,
-              "contrib": -2.23
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.64,
+              "weight": 0.301,
+              "contrib": -1.4
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.65,
-              "weight": 0.5,
-              "contrib": -1.83
+              "term": "LightGBM L1 Trees",
+              "value": -5.36,
+              "weight": 0.022,
+              "contrib": -0.12
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -5.11,
+              "weight": 0.216,
+              "contrib": -1.11
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -3.74,
+              "weight": 0.46,
+              "contrib": -1.72
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -5.2,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -11905,11 +12493,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 25.5,
-          "mos_f": 23.6,
-          "mos_eq_f": 22.9,
+          "mos_f": 24.4,
+          "mos_eq_f": 24.1,
           "used_raw_fallback": false,
-          "delta_f": -1.9,
-          "holdout_mos_mae": 2.26,
+          "delta_f": -1.1,
+          "holdout_mos_mae": 2.21,
           "holdout_raw_mae": 3.11,
           "breakdown": [
             {
@@ -11919,22 +12507,40 @@
               "contrib": 25.49
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.31,
-              "weight": 0.5,
-              "contrib": -1.15
+              "term": "Robust Ridge+Huber MOS",
+              "value": -1.33,
+              "weight": 0.245,
+              "contrib": -0.33
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -2.86,
-              "weight": 0.5,
-              "contrib": -1.43
+              "term": "LightGBM L1 Trees",
+              "value": -1.72,
+              "weight": 0.447,
+              "contrib": -0.77
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.7,
+              "term": "CatBoost Symmetric L1",
+              "value": -1.19,
+              "weight": 0.048,
+              "contrib": -0.06
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -1.0,
+              "weight": 0.26,
+              "contrib": -0.26
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.9,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.33,
               "weight": 1.0,
-              "contrib": 0.7
+              "contrib": 0.33
             }
           ]
         },
@@ -11958,11 +12564,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 46.7,
-          "mos_f": 48.3,
-          "mos_eq_f": 48.1,
+          "mos_f": 46.4,
+          "mos_eq_f": 46.4,
           "used_raw_fallback": false,
-          "delta_f": 1.6,
-          "holdout_mos_mae": 3.42,
+          "delta_f": -0.3,
+          "holdout_mos_mae": 3.17,
           "holdout_raw_mae": 4.2,
           "breakdown": [
             {
@@ -11972,22 +12578,52 @@
               "contrib": 46.66
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.82,
-              "weight": 0.5,
-              "contrib": 0.91
+              "term": "Robust Ridge+Huber MOS",
+              "value": -1.66,
+              "weight": 0.233,
+              "contrib": -0.39
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.1,
-              "weight": 0.5,
-              "contrib": 0.55
+              "term": "LightGBM L1 Trees",
+              "value": -0.8,
+              "weight": 0.039,
+              "contrib": -0.03
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.14,
+              "term": "CatBoost Symmetric L1",
+              "value": -0.37,
+              "weight": 0.165,
+              "contrib": -0.06
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.51,
+              "weight": 0.323,
+              "contrib": 0.17
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.0,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": -0.38,
+              "weight": 0.035,
+              "contrib": -0.01
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 0.44,
+              "weight": 0.205,
+              "contrib": 0.09
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.02,
               "weight": 1.0,
-              "contrib": 0.14
+              "contrib": -0.02
             }
           ]
         },
@@ -12009,11 +12645,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 28.7,
-          "mos_f": 24.4,
-          "mos_eq_f": 23.6,
+          "mos_f": 25.8,
+          "mos_eq_f": 25.5,
           "used_raw_fallback": false,
-          "delta_f": -4.3,
-          "holdout_mos_mae": 2.5,
+          "delta_f": -2.9,
+          "holdout_mos_mae": 2.43,
           "holdout_raw_mae": 4.06,
           "breakdown": [
             {
@@ -12023,22 +12659,40 @@
               "contrib": 28.7
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.7,
-              "weight": 0.5,
-              "contrib": -2.35
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.16,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.42,
+              "term": "LightGBM L1 Trees",
+              "value": -3.38,
               "weight": 0.5,
-              "contrib": -2.71
+              "contrib": -1.69
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.74,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.13,
+              "weight": 0.278,
+              "contrib": -0.87
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -3.04,
+              "weight": 0.222,
+              "contrib": -0.67
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -3.68,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.37,
               "weight": 1.0,
-              "contrib": 0.74
+              "contrib": 0.37
             }
           ]
         }
@@ -12894,11 +13548,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 24.6,
-          "mos_f": 20.0,
-          "mos_eq_f": 20.0,
+          "mos_f": 18.3,
+          "mos_eq_f": 18.4,
           "used_raw_fallback": false,
-          "delta_f": -4.6,
-          "holdout_mos_mae": 2.52,
+          "delta_f": -6.3,
+          "holdout_mos_mae": 2.27,
           "holdout_raw_mae": 5.83,
           "breakdown": [
             {
@@ -12908,22 +13562,40 @@
               "contrib": 24.59
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.47,
-              "weight": 0.5,
-              "contrib": -2.23
+              "term": "Robust Ridge+Huber MOS",
+              "value": -6.15,
+              "weight": 0.27,
+              "contrib": -1.66
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.63,
-              "weight": 0.5,
-              "contrib": -2.32
+              "term": "LightGBM L1 Trees",
+              "value": -6.02,
+              "weight": 0.048,
+              "contrib": -0.29
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.0,
-              "weight": 1.0,
+              "term": "CatBoost Symmetric L1",
+              "value": -4.64,
+              "weight": 0.182,
+              "contrib": -0.84
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -6.86,
+              "weight": 0.5,
+              "contrib": -3.43
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -6.71,
+              "weight": 0.0,
               "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.06,
+              "weight": 1.0,
+              "contrib": -0.06
             }
           ]
         },
@@ -12947,11 +13619,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 35.9,
-          "mos_f": 37.9,
-          "mos_eq_f": 37.8,
+          "mos_f": 38.4,
+          "mos_eq_f": 38.5,
           "used_raw_fallback": false,
-          "delta_f": 2.0,
-          "holdout_mos_mae": 1.66,
+          "delta_f": 2.5,
+          "holdout_mos_mae": 1.42,
           "holdout_raw_mae": 1.89,
           "breakdown": [
             {
@@ -12961,22 +13633,52 @@
               "contrib": 35.91
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.38,
-              "weight": 0.5,
-              "contrib": 1.19
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.94,
+              "weight": 0.321,
+              "contrib": 0.94
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.47,
-              "weight": 0.5,
-              "contrib": 0.74
+              "term": "LightGBM L1 Trees",
+              "value": 3.04,
+              "weight": 0.139,
+              "contrib": 0.42
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.09,
+              "term": "CatBoost Symmetric L1",
+              "value": 3.05,
+              "weight": 0.144,
+              "contrib": 0.44
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.57,
+              "weight": 0.295,
+              "contrib": 0.46
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.72,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.9,
+              "weight": 0.1,
+              "contrib": 0.29
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.37,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.06,
               "weight": 1.0,
-              "contrib": 0.09
+              "contrib": -0.06
             }
           ]
         },
@@ -12998,11 +13700,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 30.0,
-          "mos_f": 22.5,
-          "mos_eq_f": 22.6,
+          "mos_f": 21.0,
+          "mos_eq_f": 21.1,
           "used_raw_fallback": false,
-          "delta_f": -7.6,
-          "holdout_mos_mae": 2.9,
+          "delta_f": -9.0,
+          "holdout_mos_mae": 2.81,
           "holdout_raw_mae": 6.46,
           "breakdown": [
             {
@@ -13012,22 +13714,40 @@
               "contrib": 30.05
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.53,
-              "weight": 0.5,
-              "contrib": -3.26
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.34,
+              "weight": 0.442,
+              "contrib": -4.13
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -8.31,
-              "weight": 0.5,
-              "contrib": -4.15
+              "term": "LightGBM L1 Trees",
+              "value": -6.65,
+              "weight": 0.058,
+              "contrib": -0.38
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": -0.17,
+              "term": "CatBoost Symmetric L1",
+              "value": -6.57,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -8.94,
+              "weight": 0.5,
+              "contrib": -4.47
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.65,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": -0.06,
               "weight": 1.0,
-              "contrib": -0.17
+              "contrib": -0.06
             }
           ]
         }
@@ -13883,11 +14603,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 24.7,
-          "mos_f": 20.6,
-          "mos_eq_f": 20.6,
+          "mos_f": 18.0,
+          "mos_eq_f": 18.0,
           "used_raw_fallback": false,
-          "delta_f": -4.1,
-          "holdout_mos_mae": 3.04,
+          "delta_f": -6.7,
+          "holdout_mos_mae": 2.87,
           "holdout_raw_mae": 7.26,
           "breakdown": [
             {
@@ -13897,19 +14617,37 @@
               "contrib": 24.7
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.87,
-              "weight": 0.5,
-              "contrib": -2.44
+              "term": "Robust Ridge+Huber MOS",
+              "value": -6.36,
+              "weight": 0.068,
+              "contrib": -0.43
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.35,
-              "weight": 0.5,
-              "contrib": -1.68
+              "term": "LightGBM L1 Trees",
+              "value": -6.74,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -6.08,
+              "weight": 0.381,
+              "contrib": -2.32
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -6.43,
+              "weight": 0.31,
+              "contrib": -1.99
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.33,
+              "weight": 0.24,
+              "contrib": -2.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -13936,11 +14674,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 33.6,
-          "mos_f": 35.4,
-          "mos_eq_f": 35.4,
+          "mos_f": 36.9,
+          "mos_eq_f": 36.9,
           "used_raw_fallback": false,
-          "delta_f": 1.8,
-          "holdout_mos_mae": 1.64,
+          "delta_f": 3.3,
+          "holdout_mos_mae": 1.75,
           "holdout_raw_mae": 1.83,
           "breakdown": [
             {
@@ -13950,19 +14688,49 @@
               "contrib": 33.61
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.2,
-              "weight": 0.5,
-              "contrib": 1.1
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.79,
+              "weight": 0.334,
+              "contrib": 0.93
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.46,
-              "weight": 0.5,
-              "contrib": 0.73
+              "term": "LightGBM L1 Trees",
+              "value": 2.64,
+              "weight": 0.129,
+              "contrib": 0.34
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 2.7,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.44,
+              "weight": 0.044,
+              "contrib": 0.06
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.1,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.8,
+              "weight": 0.016,
+              "contrib": 0.05
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.99,
+              "weight": 0.477,
+              "contrib": 1.9
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -13987,11 +14755,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 28.1,
-          "mos_f": 22.7,
-          "mos_eq_f": 22.7,
+          "mos_f": 20.4,
+          "mos_eq_f": 20.4,
           "used_raw_fallback": false,
-          "delta_f": -5.5,
-          "holdout_mos_mae": 3.31,
+          "delta_f": -7.7,
+          "holdout_mos_mae": 3.02,
           "holdout_raw_mae": 7.83,
           "breakdown": [
             {
@@ -14001,19 +14769,37 @@
               "contrib": 28.14
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.97,
-              "weight": 0.5,
-              "contrib": -2.99
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.85,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.96,
-              "weight": 0.5,
-              "contrib": -2.48
+              "term": "LightGBM L1 Trees",
+              "value": -6.96,
+              "weight": 0.155,
+              "contrib": -1.08
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -8.58,
+              "weight": 0.5,
+              "contrib": -4.29
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -7.36,
+              "weight": 0.196,
+              "contrib": -1.44
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -6.19,
+              "weight": 0.149,
+              "contrib": -0.92
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -14872,11 +15658,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 34.2,
-          "mos_f": 25.8,
-          "mos_eq_f": 25.3,
+          "mos_f": 24.8,
+          "mos_eq_f": 25.0,
           "used_raw_fallback": false,
-          "delta_f": -8.4,
-          "holdout_mos_mae": 2.16,
+          "delta_f": -9.3,
+          "holdout_mos_mae": 2.08,
           "holdout_raw_mae": 8.52,
           "breakdown": [
             {
@@ -14886,22 +15672,40 @@
               "contrib": 34.15
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -9.01,
-              "weight": 0.5,
-              "contrib": -4.5
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.33,
+              "weight": 0.474,
+              "contrib": -4.43
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -8.77,
-              "weight": 0.5,
-              "contrib": -4.38
+              "term": "LightGBM L1 Trees",
+              "value": -7.74,
+              "weight": 0.158,
+              "contrib": -1.22
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.51,
+              "term": "CatBoost Symmetric L1",
+              "value": -7.7,
+              "weight": 0.1,
+              "contrib": -0.77
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -10.33,
+              "weight": 0.267,
+              "contrib": -2.76
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -12.94,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.12,
               "weight": 1.0,
-              "contrib": 0.51
+              "contrib": -0.12
             }
           ]
         },
@@ -14976,11 +15780,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 33.9,
-          "mos_f": 29.9,
-          "mos_eq_f": 29.1,
+          "mos_f": 30.0,
+          "mos_eq_f": 29.7,
           "used_raw_fallback": false,
           "delta_f": -3.9,
-          "holdout_mos_mae": 2.47,
+          "holdout_mos_mae": 2.44,
           "holdout_raw_mae": 9.15,
           "breakdown": [
             {
@@ -14990,22 +15794,40 @@
               "contrib": 33.87
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.67,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.99,
               "weight": 0.5,
-              "contrib": -2.84
+              "contrib": -1.99
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.81,
-              "weight": 0.5,
-              "contrib": -1.9
+              "term": "LightGBM L1 Trees",
+              "value": -3.82,
+              "weight": 0.097,
+              "contrib": -0.37
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.82,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.33,
+              "weight": 0.17,
+              "contrib": -0.57
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -5.23,
+              "weight": 0.233,
+              "contrib": -1.22
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -9.01,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.24,
               "weight": 1.0,
-              "contrib": 0.82
+              "contrib": 0.24
             }
           ]
         }
@@ -15861,11 +16683,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 33.9,
-          "mos_f": 24.2,
-          "mos_eq_f": 24.2,
+          "mos_f": 23.7,
+          "mos_eq_f": 23.7,
           "used_raw_fallback": false,
-          "delta_f": -9.7,
-          "holdout_mos_mae": 3.39,
+          "delta_f": -10.3,
+          "holdout_mos_mae": 3.51,
           "holdout_raw_mae": 12.88,
           "breakdown": [
             {
@@ -15875,19 +16697,37 @@
               "contrib": 33.93
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -8.61,
-              "weight": 0.5,
-              "contrib": -4.3
+              "term": "Robust Ridge+Huber MOS",
+              "value": -11.25,
+              "weight": 0.346,
+              "contrib": -3.89
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -10.78,
-              "weight": 0.5,
-              "contrib": -5.39
+              "term": "LightGBM L1 Trees",
+              "value": -10.45,
+              "weight": 0.22,
+              "contrib": -2.29
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -11.0,
+              "weight": 0.056,
+              "contrib": -0.62
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -9.16,
+              "weight": 0.378,
+              "contrib": -3.46
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -10.93,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -15914,11 +16754,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 48.5,
-          "mos_f": 50.7,
-          "mos_eq_f": 50.7,
+          "mos_f": 50.0,
+          "mos_eq_f": 50.0,
           "used_raw_fallback": false,
-          "delta_f": 2.3,
-          "holdout_mos_mae": 3.6,
+          "delta_f": 1.6,
+          "holdout_mos_mae": 3.52,
           "holdout_raw_mae": 3.66,
           "breakdown": [
             {
@@ -15928,19 +16768,49 @@
               "contrib": 48.46
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.66,
-              "weight": 0.5,
-              "contrib": 1.33
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.03,
+              "weight": 0.0,
+              "contrib": 0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.88,
-              "weight": 0.5,
-              "contrib": 0.94
+              "term": "LightGBM L1 Trees",
+              "value": 1.61,
+              "weight": 0.208,
+              "contrib": 0.33
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 2.33,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.54,
+              "weight": 0.435,
+              "contrib": 0.67
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.21,
+              "weight": 0.104,
+              "contrib": -0.02
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 1.59,
+              "weight": 0.049,
+              "contrib": 0.08
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 2.58,
+              "weight": 0.204,
+              "contrib": 0.53
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -15965,11 +16835,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 34.3,
-          "mos_f": 24.1,
-          "mos_eq_f": 24.1,
+          "mos_f": 24.6,
+          "mos_eq_f": 24.6,
           "used_raw_fallback": false,
-          "delta_f": -10.3,
-          "holdout_mos_mae": 3.55,
+          "delta_f": -9.7,
+          "holdout_mos_mae": 3.48,
           "holdout_raw_mae": 13.34,
           "breakdown": [
             {
@@ -15979,19 +16849,37 @@
               "contrib": 34.32
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -9.26,
-              "weight": 0.5,
-              "contrib": -4.63
+              "term": "Robust Ridge+Huber MOS",
+              "value": -10.93,
+              "weight": 0.262,
+              "contrib": -2.86
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -11.24,
-              "weight": 0.5,
-              "contrib": -5.62
+              "term": "LightGBM L1 Trees",
+              "value": -10.05,
+              "weight": 0.165,
+              "contrib": -1.65
             },
             {
-              "term": "Causal EWMA Drift (0d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": -10.16,
+              "weight": 0.297,
+              "contrib": -3.02
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -7.83,
+              "weight": 0.276,
+              "contrib": -2.16
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -9.71,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (0d obs)",
               "value": 0.0,
               "weight": 1.0,
               "contrib": 0.0
@@ -16850,36 +17738,30 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 19.5,
-          "mos_f": 19.7,
-          "mos_eq_f": 19.7,
+          "mos_f": 20.1,
+          "mos_eq_f": 20.1,
           "used_raw_fallback": false,
-          "delta_f": 0.2,
-          "holdout_mos_mae": 2.32,
+          "delta_f": 0.6,
+          "holdout_mos_mae": 2.72,
           "holdout_raw_mae": 2.91,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 19.5,
-              "weight": 1.0,
-              "contrib": 19.53
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": 0.8958,
+              "contrib": 0.9
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 0.4,
-              "weight": 0.5,
-              "contrib": 0.2
+              "term": "hrrr_ext_t",
+              "value": 19.53,
+              "weight": 0.9755,
+              "contrib": 19.05
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.02,
-              "weight": 0.5,
-              "contrib": 0.01
-            },
-            {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.01,
-              "weight": 1.0,
-              "contrib": 0.01
+              "term": "hrrr_v10_kt",
+              "value": -0.47,
+              "weight": -0.3802,
+              "contrib": 0.18
             }
           ]
         },
@@ -16903,11 +17785,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 35.6,
-          "mos_f": 35.7,
-          "mos_eq_f": 35.2,
+          "mos_f": 36.5,
+          "mos_eq_f": 36.1,
           "used_raw_fallback": false,
-          "delta_f": 0.1,
-          "holdout_mos_mae": 3.35,
+          "delta_f": 0.9,
+          "holdout_mos_mae": 2.9,
           "holdout_raw_mae": 3.98,
           "breakdown": [
             {
@@ -16917,22 +17799,52 @@
               "contrib": 35.57
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
+              "term": "Robust Ridge+Huber MOS",
+              "value": -0.79,
+              "weight": 0.357,
+              "contrib": -0.28
+            },
+            {
+              "term": "LightGBM L1 Trees",
+              "value": -0.23,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "CatBoost Symmetric L1",
+              "value": 1.18,
+              "weight": 0.188,
+              "contrib": 0.22
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.49,
+              "weight": 0.313,
+              "contrib": 0.47
+            },
+            {
+              "term": "Historical Analog Twin",
               "value": -0.99,
-              "weight": 0.5,
-              "contrib": -0.5
+              "weight": 0.017,
+              "contrib": -0.02
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.17,
-              "weight": 0.5,
-              "contrib": 0.08
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 0.31,
+              "weight": 0.0,
+              "contrib": 0.0
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.56,
+              "term": "82-Member Global Peer MOS",
+              "value": 0.75,
+              "weight": 0.125,
+              "contrib": 0.09
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.4,
               "weight": 1.0,
-              "contrib": 0.56
+              "contrib": 0.4
             }
           ]
         },
@@ -16954,36 +17866,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 17.8,
-          "mos_f": 19.4,
-          "mos_eq_f": 19.4,
+          "mos_f": 19.3,
+          "mos_eq_f": 19.3,
           "used_raw_fallback": false,
-          "delta_f": 1.6,
-          "holdout_mos_mae": 2.55,
+          "delta_f": 1.5,
+          "holdout_mos_mae": 2.78,
           "holdout_raw_mae": 3.33,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 17.8,
-              "weight": 1.0,
-              "contrib": 17.79
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -1.4611,
+              "contrib": -1.46
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.98,
-              "weight": 0.5,
-              "contrib": 0.99
+              "term": "hrrr_ext_t",
+              "value": 17.79,
+              "weight": 0.8215,
+              "contrib": 14.61
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.24,
-              "weight": 0.5,
-              "contrib": 0.62
+              "term": "hrrr_v10_kt",
+              "value": -2.87,
+              "weight": -0.3086,
+              "contrib": 0.89
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.01,
-              "weight": 1.0,
-              "contrib": 0.01
+              "term": "norm_t",
+              "value": 27.02,
+              "weight": 0.1953,
+              "contrib": 5.28
             }
           ]
         }
@@ -17839,36 +18751,36 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 24.8,
-          "mos_f": 20.0,
-          "mos_eq_f": 19.7,
+          "mos_f": 21.6,
+          "mos_eq_f": 21.6,
           "used_raw_fallback": false,
-          "delta_f": -4.9,
-          "holdout_mos_mae": 2.4,
+          "delta_f": -3.2,
+          "holdout_mos_mae": 2.55,
           "holdout_raw_mae": 3.47,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 24.8,
-              "weight": 1.0,
-              "contrib": 24.84
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -6.1664,
+              "contrib": -6.17
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.27,
-              "weight": 0.5,
-              "contrib": -3.14
+              "term": "hrrr_ext_t",
+              "value": 24.84,
+              "weight": 0.9642,
+              "contrib": 23.95
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.01,
-              "weight": 0.5,
-              "contrib": -2.0
+              "term": "hrrr_win_dp2m",
+              "value": 21.21,
+              "weight": 0.1277,
+              "contrib": 2.71
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.27,
-              "weight": 1.0,
-              "contrib": 0.27
+              "term": "hrrr_wspd700_kt",
+              "value": 10.57,
+              "weight": 0.1067,
+              "contrib": 1.13
             }
           ]
         },
@@ -17892,11 +18804,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 46.5,
-          "mos_f": 47.8,
-          "mos_eq_f": 48.0,
+          "mos_f": 47.6,
+          "mos_eq_f": 47.8,
           "used_raw_fallback": false,
-          "delta_f": 1.2,
-          "holdout_mos_mae": 1.44,
+          "delta_f": 1.0,
+          "holdout_mos_mae": 1.26,
           "holdout_raw_mae": 2.83,
           "breakdown": [
             {
@@ -17906,22 +18818,52 @@
               "contrib": 46.55
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 0.95,
-              "weight": 0.5,
-              "contrib": 0.48
+              "term": "Robust Ridge+Huber MOS",
+              "value": 1.32,
+              "weight": 0.074,
+              "contrib": 0.1
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.9,
-              "weight": 0.5,
-              "contrib": 0.95
+              "term": "LightGBM L1 Trees",
+              "value": 1.67,
+              "weight": 0.148,
+              "contrib": 0.25
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.18,
+              "term": "CatBoost Symmetric L1",
+              "value": 1.5,
+              "weight": 0.069,
+              "contrib": 0.1
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.08,
+              "weight": 0.46,
+              "contrib": 0.5
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.62,
+              "weight": 0.067,
+              "contrib": 0.04
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 1.62,
+              "weight": 0.159,
+              "contrib": 0.26
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 1.61,
+              "weight": 0.022,
+              "contrib": 0.04
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.25,
               "weight": 1.0,
-              "contrib": -0.18
+              "contrib": -0.25
             }
           ]
         },
@@ -17943,36 +18885,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 24.9,
-          "mos_f": 19.2,
-          "mos_eq_f": 18.7,
+          "mos_f": 20.0,
+          "mos_eq_f": 20.0,
           "used_raw_fallback": false,
-          "delta_f": -5.7,
-          "holdout_mos_mae": 2.89,
+          "delta_f": -4.9,
+          "holdout_mos_mae": 2.93,
           "holdout_raw_mae": 4.18,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 24.9,
-              "weight": 1.0,
-              "contrib": 24.87
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -7.802,
+              "contrib": -7.8
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -6.49,
-              "weight": 0.5,
-              "contrib": -3.25
+              "term": "hrrr_ext_t",
+              "value": 24.87,
+              "weight": 0.988,
+              "contrib": 24.58
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.83,
-              "weight": 0.5,
-              "contrib": -2.92
+              "term": "hrrr_win_dp2m",
+              "value": 20.56,
+              "weight": 0.1148,
+              "contrib": 2.36
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.48,
-              "weight": 1.0,
-              "contrib": 0.48
+              "term": "hrrr_wspd700_kt",
+              "value": 8.76,
+              "weight": 0.0997,
+              "contrib": 0.87
             }
           ]
         }
@@ -18828,11 +19770,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 26.6,
-          "mos_f": 20.9,
-          "mos_eq_f": 21.0,
+          "mos_f": 20.0,
+          "mos_eq_f": 19.8,
           "used_raw_fallback": false,
-          "delta_f": -5.7,
-          "holdout_mos_mae": 2.9,
+          "delta_f": -6.7,
+          "holdout_mos_mae": 2.5,
           "holdout_raw_mae": 6.52,
           "breakdown": [
             {
@@ -18842,22 +19784,40 @@
               "contrib": 26.61
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.29,
-              "weight": 0.5,
-              "contrib": -2.64
+              "term": "Robust Ridge+Huber MOS",
+              "value": -6.01,
+              "weight": 0.358,
+              "contrib": -2.15
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.94,
-              "weight": 0.5,
-              "contrib": -2.97
+              "term": "LightGBM L1 Trees",
+              "value": -5.77,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.05,
+              "term": "CatBoost Symmetric L1",
+              "value": -5.39,
+              "weight": 0.149,
+              "contrib": -0.8
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -7.68,
+              "weight": 0.417,
+              "contrib": -3.2
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.18,
+              "weight": 0.076,
+              "contrib": -0.62
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.12,
               "weight": 1.0,
-              "contrib": -0.05
+              "contrib": 0.12
             }
           ]
         },
@@ -18881,11 +19841,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 39.6,
-          "mos_f": 42.5,
-          "mos_eq_f": 42.5,
+          "mos_f": 42.2,
+          "mos_eq_f": 42.2,
           "used_raw_fallback": false,
-          "delta_f": 2.9,
-          "holdout_mos_mae": 2.13,
+          "delta_f": 2.6,
+          "holdout_mos_mae": 2.11,
           "holdout_raw_mae": 2.18,
           "breakdown": [
             {
@@ -18895,22 +19855,52 @@
               "contrib": 39.57
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.99,
-              "weight": 0.5,
-              "contrib": 1.5
+              "term": "Robust Ridge+Huber MOS",
+              "value": 3.01,
+              "weight": 0.17,
+              "contrib": 0.51
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 2.86,
-              "weight": 0.5,
-              "contrib": 1.43
+              "term": "LightGBM L1 Trees",
+              "value": 1.85,
+              "weight": 0.075,
+              "contrib": 0.14
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.04,
+              "term": "CatBoost Symmetric L1",
+              "value": 2.84,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 2.84,
+              "weight": 0.323,
+              "contrib": 0.92
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 1.92,
+              "weight": 0.136,
+              "contrib": 0.26
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.19,
+              "weight": 0.073,
+              "contrib": 0.16
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.01,
+              "weight": 0.223,
+              "contrib": 0.67
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": -0.06,
               "weight": 1.0,
-              "contrib": -0.04
+              "contrib": -0.06
             }
           ]
         },
@@ -18932,11 +19922,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 29.0,
-          "mos_f": 21.7,
-          "mos_eq_f": 21.7,
+          "mos_f": 20.2,
+          "mos_eq_f": 20.1,
           "used_raw_fallback": false,
-          "delta_f": -7.3,
-          "holdout_mos_mae": 3.01,
+          "delta_f": -8.8,
+          "holdout_mos_mae": 2.55,
           "holdout_raw_mae": 7.11,
           "breakdown": [
             {
@@ -18946,22 +19936,40 @@
               "contrib": 29.02
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -7.69,
-              "weight": 0.5,
-              "contrib": -3.84
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.18,
+              "weight": 0.196,
+              "contrib": -1.8
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -6.85,
-              "weight": 0.5,
-              "contrib": -3.43
+              "term": "LightGBM L1 Trees",
+              "value": -7.57,
+              "weight": 0.231,
+              "contrib": -1.75
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.05,
+              "term": "CatBoost Symmetric L1",
+              "value": -8.07,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -9.53,
+              "weight": 0.5,
+              "contrib": -4.77
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.59,
+              "weight": 0.073,
+              "contrib": -0.63
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.12,
               "weight": 1.0,
-              "contrib": -0.05
+              "contrib": 0.12
             }
           ]
         }
@@ -19870,11 +20878,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 40.2,
-          "mos_f": 42.3,
-          "mos_eq_f": 41.9,
+          "mos_f": 43.1,
+          "mos_eq_f": 42.9,
           "used_raw_fallback": false,
-          "delta_f": 2.1,
-          "holdout_mos_mae": 1.56,
+          "delta_f": 2.9,
+          "holdout_mos_mae": 1.34,
           "holdout_raw_mae": 1.65,
           "breakdown": [
             {
@@ -19884,22 +20892,52 @@
               "contrib": 40.25
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.4,
-              "weight": 0.5,
-              "contrib": 1.2
+              "term": "Robust Ridge+Huber MOS",
+              "value": 3.41,
+              "weight": 0.097,
+              "contrib": 0.33
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.83,
-              "weight": 0.5,
-              "contrib": 0.42
+              "term": "LightGBM L1 Trees",
+              "value": 3.02,
+              "weight": 0.07,
+              "contrib": 0.21
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.44,
+              "term": "CatBoost Symmetric L1",
+              "value": 2.24,
+              "weight": 0.246,
+              "contrib": 0.55
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 2.66,
+              "weight": 0.436,
+              "contrib": 1.16
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.36,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 2.85,
+              "weight": 0.152,
+              "contrib": 0.43
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.83,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.21,
               "weight": 1.0,
-              "contrib": 0.44
+              "contrib": 0.21
             }
           ]
         },
@@ -20806,11 +21844,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 27.8,
-          "mos_f": 25.1,
-          "mos_eq_f": 25.3,
+          "mos_f": 26.9,
+          "mos_eq_f": 26.9,
           "used_raw_fallback": false,
-          "delta_f": -2.7,
-          "holdout_mos_mae": 2.94,
+          "delta_f": -0.9,
+          "holdout_mos_mae": 2.97,
           "holdout_raw_mae": 4.03,
           "breakdown": [
             {
@@ -20820,22 +21858,40 @@
               "contrib": 27.77
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.35,
-              "weight": 0.5,
-              "contrib": -1.17
+              "term": "Robust Ridge+Huber MOS",
+              "value": -0.23,
+              "weight": 0.046,
+              "contrib": -0.01
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -2.68,
-              "weight": 0.5,
-              "contrib": -1.34
+              "term": "LightGBM L1 Trees",
+              "value": -0.94,
+              "weight": 0.032,
+              "contrib": -0.03
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.14,
+              "term": "CatBoost Symmetric L1",
+              "value": -0.67,
+              "weight": 0.02,
+              "contrib": -0.01
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -0.79,
+              "weight": 0.5,
+              "contrib": -0.4
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.16,
+              "weight": 0.402,
+              "contrib": -0.47
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.0,
               "weight": 1.0,
-              "contrib": -0.14
+              "contrib": 0.0
             }
           ]
         },
@@ -20859,11 +21915,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 40.7,
-          "mos_f": 44.1,
-          "mos_eq_f": 44.2,
+          "mos_f": 45.1,
+          "mos_eq_f": 45.1,
           "used_raw_fallback": false,
-          "delta_f": 3.4,
-          "holdout_mos_mae": 2.7,
+          "delta_f": 4.4,
+          "holdout_mos_mae": 2.51,
           "holdout_raw_mae": 3.52,
           "breakdown": [
             {
@@ -20873,22 +21929,52 @@
               "contrib": 40.7
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 4.21,
-              "weight": 0.5,
-              "contrib": 2.11
+              "term": "Robust Ridge+Huber MOS",
+              "value": 5.33,
+              "weight": 0.138,
+              "contrib": 0.73
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 2.74,
-              "weight": 0.5,
-              "contrib": 1.37
+              "term": "LightGBM L1 Trees",
+              "value": 3.86,
+              "weight": 0.27,
+              "contrib": 1.04
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.11,
+              "term": "CatBoost Symmetric L1",
+              "value": 3.48,
+              "weight": 0.418,
+              "contrib": 1.45
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 5.44,
+              "weight": 0.076,
+              "contrib": 0.41
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.7,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 4.44,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 7.92,
+              "weight": 0.099,
+              "contrib": 0.78
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": -0.0,
               "weight": 1.0,
-              "contrib": -0.11
+              "contrib": -0.0
             }
           ]
         },
@@ -20910,11 +21996,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 27.5,
-          "mos_f": 23.5,
-          "mos_eq_f": 23.6,
+          "mos_f": 23.2,
+          "mos_eq_f": 23.2,
           "used_raw_fallback": false,
-          "delta_f": -4.0,
-          "holdout_mos_mae": 3.3,
+          "delta_f": -4.3,
+          "holdout_mos_mae": 3.18,
           "holdout_raw_mae": 5.07,
           "breakdown": [
             {
@@ -20924,22 +22010,40 @@
               "contrib": 27.46
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.41,
-              "weight": 0.5,
-              "contrib": -2.2
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.17,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.35,
-              "weight": 0.5,
-              "contrib": -1.67
+              "term": "LightGBM L1 Trees",
+              "value": -5.2,
+              "weight": 0.011,
+              "contrib": -0.05
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": -0.13,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.42,
+              "weight": 0.213,
+              "contrib": -0.73
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -3.61,
+              "weight": 0.5,
+              "contrib": -1.81
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -6.21,
+              "weight": 0.276,
+              "contrib": -1.72
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.0,
               "weight": 1.0,
-              "contrib": -0.13
+              "contrib": 0.0
             }
           ]
         }
@@ -21795,11 +22899,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 27.5,
-          "mos_f": 20.1,
-          "mos_eq_f": 19.4,
+          "mos_f": 20.2,
+          "mos_eq_f": 19.8,
           "used_raw_fallback": false,
-          "delta_f": -7.4,
-          "holdout_mos_mae": 3.51,
+          "delta_f": -7.3,
+          "holdout_mos_mae": 3.32,
           "holdout_raw_mae": 6.95,
           "breakdown": [
             {
@@ -21809,22 +22913,40 @@
               "contrib": 27.54
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -8.32,
-              "weight": 0.5,
-              "contrib": -4.16
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.12,
+              "weight": 0.453,
+              "contrib": -4.13
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -7.98,
-              "weight": 0.5,
-              "contrib": -3.99
+              "term": "LightGBM L1 Trees",
+              "value": -7.31,
+              "weight": 0.01,
+              "contrib": -0.07
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.75,
+              "term": "CatBoost Symmetric L1",
+              "value": -6.94,
+              "weight": 0.037,
+              "contrib": -0.26
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -6.61,
+              "weight": 0.5,
+              "contrib": -3.3
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -6.65,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.43,
               "weight": 1.0,
-              "contrib": 0.75
+              "contrib": 0.43
             }
           ]
         },
@@ -21848,11 +22970,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 42.7,
-          "mos_f": 43.7,
-          "mos_eq_f": 43.5,
+          "mos_f": 43.0,
+          "mos_eq_f": 43.1,
           "used_raw_fallback": false,
-          "delta_f": 1.0,
-          "holdout_mos_mae": 2.69,
+          "delta_f": 0.3,
+          "holdout_mos_mae": 2.38,
           "holdout_raw_mae": 3.88,
           "breakdown": [
             {
@@ -21862,22 +22984,52 @@
               "contrib": 42.72
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.08,
-              "weight": 0.5,
-              "contrib": 0.54
+              "term": "Robust Ridge+Huber MOS",
+              "value": 0.52,
+              "weight": 0.0,
+              "contrib": 0.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.55,
-              "weight": 0.5,
-              "contrib": 0.27
+              "term": "LightGBM L1 Trees",
+              "value": 0.58,
+              "weight": 0.071,
+              "contrib": 0.04
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.21,
+              "term": "CatBoost Symmetric L1",
+              "value": 0.98,
+              "weight": 0.235,
+              "contrib": 0.23
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.24,
+              "weight": 0.446,
+              "contrib": 0.11
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.83,
+              "weight": 0.106,
+              "contrib": -0.2
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 0.3,
+              "weight": 0.004,
+              "contrib": 0.0
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 1.14,
+              "weight": 0.137,
+              "contrib": 0.16
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": -0.06,
               "weight": 1.0,
-              "contrib": 0.21
+              "contrib": -0.06
             }
           ]
         },
@@ -21899,11 +23051,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 27.0,
-          "mos_f": 20.3,
-          "mos_eq_f": 19.6,
+          "mos_f": 20.5,
+          "mos_eq_f": 20.1,
           "used_raw_fallback": false,
-          "delta_f": -6.7,
-          "holdout_mos_mae": 3.82,
+          "delta_f": -6.5,
+          "holdout_mos_mae": 3.48,
           "holdout_raw_mae": 7.91,
           "breakdown": [
             {
@@ -21913,22 +23065,40 @@
               "contrib": 27.01
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -8.09,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -8.84,
               "weight": 0.5,
-              "contrib": -4.05
+              "contrib": -4.42
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -6.79,
-              "weight": 0.5,
-              "contrib": -3.39
+              "term": "LightGBM L1 Trees",
+              "value": -8.99,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.73,
+              "term": "CatBoost Symmetric L1",
+              "value": -8.3,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.96,
+              "weight": 0.5,
+              "contrib": -2.48
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.13,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.42,
               "weight": 1.0,
-              "contrib": 0.73
+              "contrib": 0.42
             }
           ]
         }
@@ -23773,11 +24943,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 26.6,
-          "mos_f": 26.1,
-          "mos_eq_f": 26.0,
+          "mos_f": 24.4,
+          "mos_eq_f": 24.4,
           "used_raw_fallback": false,
-          "delta_f": -0.6,
-          "holdout_mos_mae": 4.62,
+          "delta_f": -2.2,
+          "holdout_mos_mae": 4.66,
           "holdout_raw_mae": 4.79,
           "breakdown": [
             {
@@ -23787,22 +24957,40 @@
               "contrib": 26.61
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.01,
-              "weight": 0.5,
-              "contrib": -1.01
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.38,
+              "weight": 0.242,
+              "contrib": -0.82
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.87,
-              "weight": 0.5,
-              "contrib": 0.43
+              "term": "LightGBM L1 Trees",
+              "value": -1.44,
+              "weight": 0.0,
+              "contrib": -0.0
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.02,
+              "term": "CatBoost Symmetric L1",
+              "value": -0.92,
+              "weight": 0.392,
+              "contrib": -0.36
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -2.93,
+              "weight": 0.366,
+              "contrib": -1.07
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -4.04,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.04,
               "weight": 1.0,
-              "contrib": 0.02
+              "contrib": 0.04
             }
           ]
         },
@@ -23826,11 +25014,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 45.1,
-          "mos_f": 45.1,
-          "mos_eq_f": 43.1,
-          "used_raw_fallback": true,
-          "delta_f": 0.0,
-          "holdout_mos_mae": 2.48,
+          "mos_f": 44.2,
+          "mos_eq_f": 44.2,
+          "used_raw_fallback": false,
+          "delta_f": -0.9,
+          "holdout_mos_mae": 1.74,
           "holdout_raw_mae": 2.19,
           "breakdown": [
             {
@@ -23840,22 +25028,52 @@
               "contrib": 45.13
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -3.1,
-              "weight": 0.5,
-              "contrib": -1.55
+              "term": "Robust Ridge+Huber MOS",
+              "value": -3.16,
+              "weight": 0.125,
+              "contrib": -0.39
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -0.94,
-              "weight": 0.5,
-              "contrib": -0.47
+              "term": "LightGBM L1 Trees",
+              "value": -1.29,
+              "weight": 0.213,
+              "contrib": -0.28
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.55,
+              "term": "CatBoost Symmetric L1",
+              "value": -1.53,
+              "weight": 0.241,
+              "contrib": -0.37
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.29,
+              "weight": 0.422,
+              "contrib": 0.12
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.5,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": -1.12,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": -1.67,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.02,
               "weight": 1.0,
-              "contrib": 0.55
+              "contrib": -0.02
             }
           ]
         },
@@ -23877,11 +25095,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 27.1,
-          "mos_f": 26.3,
-          "mos_eq_f": 26.5,
+          "mos_f": 25.5,
+          "mos_eq_f": 25.5,
           "used_raw_fallback": false,
-          "delta_f": -0.8,
-          "holdout_mos_mae": 4.74,
+          "delta_f": -1.6,
+          "holdout_mos_mae": 4.44,
           "holdout_raw_mae": 4.96,
           "breakdown": [
             {
@@ -23891,22 +25109,40 @@
               "contrib": 27.11
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -1.57,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -1.27,
               "weight": 0.5,
-              "contrib": -0.78
+              "contrib": -0.63
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.42,
-              "weight": 0.5,
-              "contrib": 0.21
+              "term": "LightGBM L1 Trees",
+              "value": -1.08,
+              "weight": 0.269,
+              "contrib": -0.29
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": -0.21,
+              "term": "CatBoost Symmetric L1",
+              "value": -0.36,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -3.07,
+              "weight": 0.231,
+              "contrib": -0.71
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -4.21,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.04,
               "weight": 1.0,
-              "contrib": -0.21
+              "contrib": 0.04
             }
           ]
         }
@@ -24762,36 +25998,30 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 30.0,
-          "mos_f": 26.7,
-          "mos_eq_f": 26.2,
+          "mos_f": 26.5,
+          "mos_eq_f": 26.5,
           "used_raw_fallback": false,
-          "delta_f": -3.3,
-          "holdout_mos_mae": 2.01,
+          "delta_f": -3.5,
+          "holdout_mos_mae": 2.15,
           "holdout_raw_mae": 3.96,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 30.0,
-              "weight": 1.0,
-              "contrib": 29.98
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -5.1875,
+              "contrib": -5.19
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.49,
-              "weight": 0.5,
-              "contrib": -2.25
+              "term": "hrrr_ext_t",
+              "value": 29.98,
+              "weight": 0.9534,
+              "contrib": 28.58
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.02,
-              "weight": 0.5,
-              "contrib": -1.51
-            },
-            {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.49,
-              "weight": 1.0,
-              "contrib": 0.49
+              "term": "hrrr_win_dp2m",
+              "value": 27.23,
+              "weight": 0.1131,
+              "contrib": 3.08
             }
           ]
         },
@@ -24815,11 +26045,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 44.6,
-          "mos_f": 48.1,
-          "mos_eq_f": 47.2,
+          "mos_f": 45.8,
+          "mos_eq_f": 45.1,
           "used_raw_fallback": false,
-          "delta_f": 3.4,
-          "holdout_mos_mae": 3.58,
+          "delta_f": 1.2,
+          "holdout_mos_mae": 3.2,
           "holdout_raw_mae": 4.84,
           "breakdown": [
             {
@@ -24829,22 +26059,52 @@
               "contrib": 44.64
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 3.47,
-              "weight": 0.5,
-              "contrib": 1.74
+              "term": "Robust Ridge+Huber MOS",
+              "value": -1.44,
+              "weight": 0.474,
+              "contrib": -0.68
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 1.59,
-              "weight": 0.5,
-              "contrib": 0.8
+              "term": "LightGBM L1 Trees",
+              "value": -0.85,
+              "weight": 0.076,
+              "contrib": -0.06
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.89,
+              "term": "CatBoost Symmetric L1",
+              "value": 1.06,
+              "weight": 0.092,
+              "contrib": 0.1
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 1.46,
+              "weight": 0.168,
+              "contrib": 0.25
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.79,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": -0.06,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 4.79,
+              "weight": 0.19,
+              "contrib": 0.91
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.7,
               "weight": 1.0,
-              "contrib": 0.89
+              "contrib": 0.7
             }
           ]
         },
@@ -24866,36 +26126,36 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 30.7,
-          "mos_f": 26.3,
-          "mos_eq_f": 25.8,
+          "mos_f": 26.7,
+          "mos_eq_f": 26.7,
           "used_raw_fallback": false,
-          "delta_f": -4.5,
-          "holdout_mos_mae": 2.46,
+          "delta_f": -4.0,
+          "holdout_mos_mae": 2.58,
           "holdout_raw_mae": 4.88,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
-              "value": 30.7,
-              "weight": 1.0,
-              "contrib": 30.72
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": -10.2005,
+              "contrib": -10.2
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.56,
-              "weight": 0.5,
-              "contrib": -2.78
+              "term": "hrrr_ext_t",
+              "value": 30.72,
+              "weight": 0.8837,
+              "contrib": 27.15
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.34,
-              "weight": 0.5,
-              "contrib": -2.17
+              "term": "hrrr_win_rh",
+              "value": 81.03,
+              "weight": 0.0603,
+              "contrib": 4.89
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.48,
-              "weight": 1.0,
-              "contrib": 0.48
+              "term": "norm_t",
+              "value": 24.77,
+              "weight": 0.196,
+              "contrib": 4.86
             }
           ]
         }
@@ -25751,11 +27011,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 26.7,
-          "mos_f": 23.8,
-          "mos_eq_f": 23.7,
+          "mos_f": 22.5,
+          "mos_eq_f": 22.4,
           "used_raw_fallback": false,
-          "delta_f": -2.9,
-          "holdout_mos_mae": 2.73,
+          "delta_f": -4.3,
+          "holdout_mos_mae": 2.62,
           "holdout_raw_mae": 4.4,
           "breakdown": [
             {
@@ -25765,22 +27025,40 @@
               "contrib": 26.73
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.76,
-              "weight": 0.5,
-              "contrib": -1.38
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.34,
+              "weight": 0.229,
+              "contrib": -1.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.23,
-              "weight": 0.5,
-              "contrib": -1.61
+              "term": "LightGBM L1 Trees",
+              "value": -3.89,
+              "weight": 0.336,
+              "contrib": -1.31
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.09,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.56,
+              "weight": 0.041,
+              "contrib": -0.15
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.71,
+              "weight": 0.394,
+              "contrib": -1.85
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -4.72,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.05,
               "weight": 1.0,
-              "contrib": 0.09
+              "contrib": 0.05
             }
           ]
         },
@@ -25804,11 +27082,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 44.8,
-          "mos_f": 46.5,
-          "mos_eq_f": 46.5,
+          "mos_f": 45.9,
+          "mos_eq_f": 45.9,
           "used_raw_fallback": false,
-          "delta_f": 1.7,
-          "holdout_mos_mae": 2.25,
+          "delta_f": 1.1,
+          "holdout_mos_mae": 2.07,
           "holdout_raw_mae": 2.9,
           "breakdown": [
             {
@@ -25818,19 +27096,49 @@
               "contrib": 44.8
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 2.46,
-              "weight": 0.5,
-              "contrib": 1.23
+              "term": "Robust Ridge+Huber MOS",
+              "value": 2.69,
+              "weight": 0.106,
+              "contrib": 0.29
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.98,
-              "weight": 0.5,
-              "contrib": 0.49
+              "term": "LightGBM L1 Trees",
+              "value": 0.75,
+              "weight": 0.183,
+              "contrib": 0.14
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
+              "term": "CatBoost Symmetric L1",
+              "value": 1.52,
+              "weight": 0.202,
+              "contrib": 0.31
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.7,
+              "weight": 0.228,
+              "contrib": 0.16
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -0.84,
+              "weight": 0.107,
+              "contrib": -0.09
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 1.02,
+              "weight": 0.127,
+              "contrib": 0.13
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 3.22,
+              "weight": 0.047,
+              "contrib": 0.15
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
               "value": 0.03,
               "weight": 1.0,
               "contrib": 0.03
@@ -25855,11 +27163,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 25.0,
-          "mos_f": 19.4,
-          "mos_eq_f": 19.4,
+          "mos_f": 19.7,
+          "mos_eq_f": 19.7,
           "used_raw_fallback": false,
-          "delta_f": -5.5,
-          "holdout_mos_mae": 2.94,
+          "delta_f": -5.3,
+          "holdout_mos_mae": 2.82,
           "holdout_raw_mae": 5.45,
           "breakdown": [
             {
@@ -25869,22 +27177,40 @@
               "contrib": 24.99
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.46,
-              "weight": 0.5,
-              "contrib": -2.73
+              "term": "Robust Ridge+Huber MOS",
+              "value": -5.61,
+              "weight": 0.264,
+              "contrib": -1.48
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.8,
-              "weight": 0.5,
-              "contrib": -2.9
+              "term": "LightGBM L1 Trees",
+              "value": -6.11,
+              "weight": 0.283,
+              "contrib": -1.73
             },
             {
-              "term": "Causal EWMA Drift (14d obs)",
-              "value": 0.09,
+              "term": "CatBoost Symmetric L1",
+              "value": -5.35,
+              "weight": 0.072,
+              "contrib": -0.38
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.51,
+              "weight": 0.381,
+              "contrib": -1.72
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -5.76,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (5d obs)",
+              "value": 0.04,
               "weight": 1.0,
-              "contrib": 0.09
+              "contrib": 0.04
             }
           ]
         }
@@ -26740,11 +28066,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 24.7,
-          "mos_f": 19.9,
-          "mos_eq_f": 20.2,
+          "mos_f": 19.0,
+          "mos_eq_f": 19.0,
           "used_raw_fallback": false,
-          "delta_f": -4.8,
-          "holdout_mos_mae": 2.55,
+          "delta_f": -5.7,
+          "holdout_mos_mae": 2.3,
           "holdout_raw_mae": 5.53,
           "breakdown": [
             {
@@ -26754,22 +28080,40 @@
               "contrib": 24.73
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.44,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -5.29,
               "weight": 0.5,
-              "contrib": -2.22
+              "contrib": -2.64
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.59,
-              "weight": 0.5,
-              "contrib": -2.29
+              "term": "LightGBM L1 Trees",
+              "value": -6.04,
+              "weight": 0.09,
+              "contrib": -0.54
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.3,
+              "term": "CatBoost Symmetric L1",
+              "value": -5.72,
+              "weight": 0.328,
+              "contrib": -1.88
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -7.94,
+              "weight": 0.082,
+              "contrib": -0.65
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -8.28,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": -0.01,
               "weight": 1.0,
-              "contrib": -0.3
+              "contrib": -0.01
             }
           ]
         },
@@ -26793,11 +28137,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 45.7,
-          "mos_f": 46.9,
-          "mos_eq_f": 46.8,
+          "mos_f": 46.1,
+          "mos_eq_f": 46.0,
           "used_raw_fallback": false,
-          "delta_f": 1.2,
-          "holdout_mos_mae": 1.65,
+          "delta_f": 0.4,
+          "holdout_mos_mae": 1.36,
           "holdout_raw_mae": 2.03,
           "breakdown": [
             {
@@ -26807,22 +28151,52 @@
               "contrib": 45.7
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 1.39,
-              "weight": 0.5,
-              "contrib": 0.69
+              "term": "Robust Ridge+Huber MOS",
+              "value": 0.1,
+              "weight": 0.083,
+              "contrib": 0.01
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 0.74,
-              "weight": 0.5,
-              "contrib": 0.37
+              "term": "LightGBM L1 Trees",
+              "value": 0.46,
+              "weight": 0.148,
+              "contrib": 0.07
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": 0.12,
+              "term": "CatBoost Symmetric L1",
+              "value": 0.31,
+              "weight": 0.057,
+              "contrib": 0.02
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 0.29,
+              "weight": 0.5,
+              "contrib": 0.14
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 0.27,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 0.37,
+              "weight": 0.135,
+              "contrib": 0.05
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 0.18,
+              "weight": 0.077,
+              "contrib": 0.01
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.11,
               "weight": 1.0,
-              "contrib": 0.12
+              "contrib": 0.11
             }
           ]
         },
@@ -26844,11 +28218,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 22.7,
-          "mos_f": 18.3,
-          "mos_eq_f": 18.3,
+          "mos_f": 20.0,
+          "mos_eq_f": 19.7,
           "used_raw_fallback": false,
-          "delta_f": -4.4,
-          "holdout_mos_mae": 2.72,
+          "delta_f": -2.7,
+          "holdout_mos_mae": 2.37,
           "holdout_raw_mae": 6.01,
           "breakdown": [
             {
@@ -26858,22 +28232,40 @@
               "contrib": 22.74
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.85,
-              "weight": 0.5,
-              "contrib": -2.92
+              "term": "Robust Ridge+Huber MOS",
+              "value": -2.55,
+              "weight": 0.455,
+              "contrib": -1.16
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.02,
-              "weight": 0.5,
-              "contrib": -1.51
+              "term": "LightGBM L1 Trees",
+              "value": -3.09,
+              "weight": 0.311,
+              "contrib": -0.96
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": 0.05,
+              "term": "CatBoost Symmetric L1",
+              "value": -4.05,
+              "weight": 0.218,
+              "contrib": -0.88
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -4.65,
+              "weight": 0.015,
+              "contrib": -0.07
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -9.18,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.34,
               "weight": 1.0,
-              "contrib": 0.05
+              "contrib": 0.34
             }
           ]
         }
@@ -27729,11 +29121,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 22.2,
-          "mos_f": 19.0,
-          "mos_eq_f": 19.1,
+          "mos_f": 17.9,
+          "mos_eq_f": 17.8,
           "used_raw_fallback": false,
-          "delta_f": -3.3,
-          "holdout_mos_mae": 2.43,
+          "delta_f": -4.3,
+          "holdout_mos_mae": 2.3,
           "holdout_raw_mae": 4.31,
           "breakdown": [
             {
@@ -27743,22 +29135,40 @@
               "contrib": 22.23
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -3.23,
-              "weight": 0.5,
-              "contrib": -1.61
+              "term": "Robust Ridge+Huber MOS",
+              "value": -4.12,
+              "weight": 0.433,
+              "contrib": -1.78
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -3.11,
-              "weight": 0.5,
-              "contrib": -1.56
+              "term": "LightGBM L1 Trees",
+              "value": -4.18,
+              "weight": 0.234,
+              "contrib": -0.98
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.1,
+              "term": "CatBoost Symmetric L1",
+              "value": -3.91,
+              "weight": 0.179,
+              "contrib": -0.7
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -6.16,
+              "weight": 0.154,
+              "contrib": -0.95
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -4.86,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.09,
               "weight": 1.0,
-              "contrib": -0.1
+              "contrib": 0.09
             }
           ]
         },
@@ -27782,11 +29192,11 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 36.9,
-          "mos_f": 41.4,
-          "mos_eq_f": 41.5,
+          "mos_f": 41.0,
+          "mos_eq_f": 40.7,
           "used_raw_fallback": false,
-          "delta_f": 4.5,
-          "holdout_mos_mae": 1.62,
+          "delta_f": 4.1,
+          "holdout_mos_mae": 1.43,
           "holdout_raw_mae": 2.01,
           "breakdown": [
             {
@@ -27796,22 +29206,52 @@
               "contrib": 36.92
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 4.48,
-              "weight": 0.5,
-              "contrib": 2.24
+              "term": "Robust Ridge+Huber MOS",
+              "value": 4.17,
+              "weight": 0.105,
+              "contrib": 0.44
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 4.64,
-              "weight": 0.5,
-              "contrib": 2.32
+              "term": "LightGBM L1 Trees",
+              "value": 4.18,
+              "weight": 0.203,
+              "contrib": 0.85
             },
             {
-              "term": "Causal EWMA Drift (19d obs)",
-              "value": -0.1,
+              "term": "CatBoost Symmetric L1",
+              "value": 4.69,
+              "weight": 0.044,
+              "contrib": 0.21
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": 3.97,
+              "weight": 0.255,
+              "contrib": 1.01
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": 1.89,
+              "weight": 0.155,
+              "contrib": 0.29
+            },
+            {
+              "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
+              "value": 4.18,
+              "weight": 0.238,
+              "contrib": 1.0
+            },
+            {
+              "term": "82-Member Global Peer MOS",
+              "value": 4.31,
+              "weight": 0.0,
+              "contrib": 0.0
+            },
+            {
+              "term": "Causal Analog EWMA (10d obs)",
+              "value": 0.27,
               "weight": 1.0,
-              "contrib": -0.1
+              "contrib": 0.27
             }
           ]
         },
@@ -27833,11 +29273,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 28.9,
-          "mos_f": 24.0,
-          "mos_eq_f": 24.0,
+          "mos_f": 20.5,
+          "mos_eq_f": 20.2,
           "used_raw_fallback": false,
-          "delta_f": -4.9,
-          "holdout_mos_mae": 2.68,
+          "delta_f": -8.4,
+          "holdout_mos_mae": 2.46,
           "holdout_raw_mae": 4.6,
           "breakdown": [
             {
@@ -27847,22 +29287,40 @@
               "contrib": 28.92
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -4.19,
-              "weight": 0.5,
-              "contrib": -2.1
+              "term": "Robust Ridge+Huber MOS",
+              "value": -9.22,
+              "weight": 0.197,
+              "contrib": -1.82
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -5.61,
-              "weight": 0.5,
-              "contrib": -2.8
+              "term": "LightGBM L1 Trees",
+              "value": -5.33,
+              "weight": 0.322,
+              "contrib": -1.72
             },
             {
-              "term": "Causal EWMA Drift (20d obs)",
-              "value": -0.03,
+              "term": "CatBoost Symmetric L1",
+              "value": -7.27,
+              "weight": 0.156,
+              "contrib": -1.13
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -12.38,
+              "weight": 0.325,
+              "contrib": -4.03
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -7.98,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (11d obs)",
+              "value": 0.25,
               "weight": 1.0,
-              "contrib": -0.03
+              "contrib": 0.25
             }
           ]
         }
@@ -28718,11 +30176,11 @@
           "window_desc": "f04\u2013f16 (04Z\u201316Z / 9:00 PM\u20139:00 AM MST, 13 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 24.9,
-          "mos_f": 22.9,
-          "mos_eq_f": 23.1,
+          "mos_f": 23.1,
+          "mos_eq_f": 23.3,
           "used_raw_fallback": false,
-          "delta_f": -2.0,
-          "holdout_mos_mae": 2.03,
+          "delta_f": -1.8,
+          "holdout_mos_mae": 1.92,
           "holdout_raw_mae": 4.45,
           "breakdown": [
             {
@@ -28732,22 +30190,40 @@
               "contrib": 24.93
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -2.21,
+              "term": "Robust Ridge+Huber MOS",
+              "value": -1.99,
               "weight": 0.5,
-              "contrib": -1.1
+              "contrib": -1.0
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -1.53,
-              "weight": 0.5,
-              "contrib": -0.76
+              "term": "LightGBM L1 Trees",
+              "value": -1.92,
+              "weight": 0.134,
+              "contrib": -0.26
             },
             {
-              "term": "Causal EWMA Drift (15d obs)",
-              "value": -0.14,
+              "term": "CatBoost Symmetric L1",
+              "value": -0.81,
+              "weight": 0.28,
+              "contrib": -0.23
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -2.14,
+              "weight": 0.087,
+              "contrib": -0.19
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -1.6,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (6d obs)",
+              "value": -0.16,
               "weight": 1.0,
-              "contrib": -0.14
+              "contrib": -0.16
             }
           ]
         },
@@ -28771,36 +30247,24 @@
           "window_desc": "f17\u2013f27 (17Z\u201303Z / 10:00 AM\u20138:00 PM MST, 11 hourly steps)",
           "verify_date": "Mon, Dec 07",
           "raw_hrrr_f": 36.7,
-          "mos_f": 39.5,
-          "mos_eq_f": 40.1,
+          "mos_f": 37.9,
+          "mos_eq_f": 37.9,
           "used_raw_fallback": false,
-          "delta_f": 2.8,
-          "holdout_mos_mae": 1.56,
+          "delta_f": 1.2,
+          "holdout_mos_mae": 1.75,
           "holdout_raw_mae": 1.78,
           "breakdown": [
             {
-              "term": "Raw HRRR Anchor",
+              "term": "Intercept",
+              "value": 1.0,
+              "weight": 1.6293,
+              "contrib": 1.63
+            },
+            {
+              "term": "hrrr_ext_t",
               "value": 36.7,
-              "weight": 1.0,
-              "contrib": 36.7
-            },
-            {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": 3.86,
-              "weight": 0.5,
-              "contrib": 1.93
-            },
-            {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": 2.86,
-              "weight": 0.5,
-              "contrib": 1.43
-            },
-            {
-              "term": "Causal EWMA Drift (15d obs)",
-              "value": -0.6,
-              "weight": 1.0,
-              "contrib": -0.6
+              "weight": 0.9883,
+              "contrib": 36.27
             }
           ]
         },
@@ -28822,11 +30286,11 @@
           "window_desc": "f28\u2013f36 (04Z\u201312Z / 9:00 PM\u20135:00 AM MST, 9 hourly steps)",
           "verify_date": "Tue, Dec 08",
           "raw_hrrr_f": 28.7,
-          "mos_f": 23.7,
-          "mos_eq_f": 23.8,
+          "mos_f": 21.4,
+          "mos_eq_f": 21.6,
           "used_raw_fallback": false,
-          "delta_f": -5.0,
-          "holdout_mos_mae": 2.27,
+          "delta_f": -7.2,
+          "holdout_mos_mae": 2.08,
           "holdout_raw_mae": 4.7,
           "breakdown": [
             {
@@ -28836,22 +30300,40 @@
               "contrib": 28.68
             },
             {
-              "term": "Ridge Linear Residual (50% wt)",
-              "value": -5.1,
-              "weight": 0.5,
-              "contrib": -2.55
+              "term": "Robust Ridge+Huber MOS",
+              "value": -7.17,
+              "weight": 0.432,
+              "contrib": -3.1
             },
             {
-              "term": "L1-GBDT Nonlinear Residual (50% wt)",
-              "value": -4.62,
-              "weight": 0.5,
-              "contrib": -2.31
+              "term": "LightGBM L1 Trees",
+              "value": -6.46,
+              "weight": 0.252,
+              "contrib": -1.62
             },
             {
-              "term": "Causal EWMA Drift (15d obs)",
-              "value": -0.14,
+              "term": "CatBoost Symmetric L1",
+              "value": -7.55,
+              "weight": 0.193,
+              "contrib": -1.46
+            },
+            {
+              "term": "Regional Pooled Peer MOS",
+              "value": -7.38,
+              "weight": 0.123,
+              "contrib": -0.91
+            },
+            {
+              "term": "Historical Analog Twin",
+              "value": -4.72,
+              "weight": 0.0,
+              "contrib": -0.0
+            },
+            {
+              "term": "Causal Analog EWMA (6d obs)",
+              "value": -0.16,
               "weight": 1.0,
-              "contrib": -0.14
+              "contrib": -0.16
             }
           ]
         }
