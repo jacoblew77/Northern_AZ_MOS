@@ -7,13 +7,69 @@ update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
 4. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
    before 23:00 UTC (4:00 PM MST) or Today's Morning Min before 15:00 UTC (8:00 AM MST).
-5. Supports `--latest-only` (fast rebuild of `docs/latest_forecasts.json` with 0 API/ML imports)
-   and `--backfill-days N` (backfills missing past N days of synoptic runs into
-   `docs/verification_history.json` before running the current cycle).
+5. Supports `--latest-only` (fast rebuild of `docs/latest_forecasts.json` with 0 API/ML imports),
+   `--backfill-days N` (backfills missing past N days of synoptic runs into
+   `docs/verification_history.json` before running the current cycle), and `_output_mos_schema`
+   options `"original"`, `"super"`, `"hyper"`, and `"best_7d"`.
 """
 import argparse
 import json
 import os
+
+
+def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str) -> str:
+    """Returns 'hyper', 'super', or 'original' with the lowest past 7d+today MAE for this station/cycle/kind."""
+    p7d = stn_src.get("past_7d_verification", {}) or {}
+    cyc_v = p7d.get(synoptic_cycle, {}) or {}
+
+    mae_keys = (
+        ("hyper", f"{kind}_hyper_mae"),
+        ("super", f"{kind}_super_mae"),
+        ("original", f"{kind}_mos_mae"),
+    )
+
+    best_schema, best_mae = None, None
+    for sch, mkey in mae_keys:
+        val = cyc_v.get(mkey)
+        if val is not None and (best_mae is None or float(val) < best_mae):
+            best_mae = float(val)
+            best_schema = sch
+
+    if best_schema is not None:
+        return best_schema
+
+    # Fallback: average across all available cycles if the active cycle has no verified MAE yet
+    for sch, mkey in mae_keys:
+        vals = [float(cv[mkey]) for cv in p7d.values() if isinstance(cv, dict) and cv.get(mkey) is not None]
+        if vals:
+            avg_mae = sum(vals) / len(vals)
+            if best_mae is None or avg_mae < best_mae:
+                best_mae = avg_mae
+                best_schema = sch
+
+    return best_schema or "hyper"
+
+
+def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) -> list:
+    models = stn_src.get("models", {}) or {}
+    if schema != "best_7d":
+        return models.get(schema, {}).get("periods") or stn_src.get("periods", [])
+
+    # Build period-by-period using the strongest 7d+today method for each period's kind (min vs max)
+    base_periods = models.get("hyper", {}).get("periods") or stn_src.get("periods", [])
+    by_schema_key = {
+        sch: {p["key"]: p for p in models.get(sch, {}).get("periods", [])}
+        for sch in ("original", "super", "hyper")
+    }
+    best_by_kind = {
+        kind: _pick_best_7d_schema_for_kind(stn_src, synoptic_cycle, kind)
+        for kind in ("min", "max")
+    }
+    selected = []
+    for p in base_periods:
+        win_sch = best_by_kind.get(p["kind"], "hyper")
+        selected.append(by_schema_key.get(win_sch, {}).get(p["key"], p))
+    return selected
 
 
 def _fast_rebuild_latest(
@@ -33,9 +89,10 @@ def _fast_rebuild_latest(
             ctrl = json.load(f)
 
     schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
-    if schema not in ("original", "super", "hyper"):
+    if schema not in ("original", "super", "hyper", "best_7d"):
         schema = "hyper"
 
+    synoptic_cycle = str(all_bundle.get("synoptic_cycle", ""))
     all_stations_out = all_bundle.get("stations", {})
     curated = {}
     for city_label, raw_sid in ctrl.items():
@@ -45,7 +102,7 @@ def _fast_rebuild_latest(
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
-        chosen_periods = stn_src.get("models", {}).get(schema, {}).get("periods") or stn_src.get("periods", [])
+        chosen_periods = _select_periods_for_schema(stn_src, schema, synoptic_cycle)
         clean_periods = [
             {
                 "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
@@ -574,14 +631,14 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
     return by_cycle
 
 
-def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = CONTROL_FILE) -> dict:
+def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str = "", control_path: str = CONTROL_FILE) -> dict:
     if not os.path.exists(control_path):
         return all_stations_out
     with open(control_path, "r") as f:
         ctrl = json.load(f)
 
     schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
-    if schema not in ("original", "super", "hyper"):
+    if schema not in ("original", "super", "hyper", "best_7d"):
         schema = "hyper"
     print(f"Building {OUT_JSON} using control schema: '{schema}'")
 
@@ -593,7 +650,7 @@ def build_curated_latest_forecasts(all_stations_out: dict, control_path: str = C
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
-        chosen_periods = stn_src.get("models", {}).get(schema, {}).get("periods") or stn_src["periods"]
+        chosen_periods = _select_periods_for_schema(stn_src, schema, synoptic_cycle)
         clean_periods = [
             {
                 "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
@@ -988,7 +1045,7 @@ def main():
         "synoptic_cycle": chosen_cyc,
     }
 
-    curated_latest_out = build_curated_latest_forecasts(all_stations_out)
+    curated_latest_out = build_curated_latest_forecasts(all_stations_out, synoptic_cycle=chosen_cyc)
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(HIST_JSON, "w") as f:
         json.dump({"schema_version": 2, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
