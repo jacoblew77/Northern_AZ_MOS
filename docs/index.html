@@ -46,7 +46,7 @@
     .box h3 { font-size: 0.86rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .window-sub { font-size: 0.76rem; color: var(--muted); margin: -5px 0 9px; line-height: 1.4; }
     .super-note { background: #0f172a; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 9px 11px; font-size: 0.78rem; color: #cbd5e1; line-height: 1.45; margin-bottom: 10px; }
-    .mae-pill { font-size: 0.76rem; color: #38bdf8; background: #0f172a; border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; }
+    .mae-pill { font-size: 0.74rem; color: #38bdf8; background: #0f172a; border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; line-height: 1.35; }
     .btn-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -131,9 +131,9 @@
           </div>
         </div>
         <div class="window-sub">
-          <strong>7d MAE</strong> reflects only the past week's completed observations (Today's Max awaits ≥4 PM MST), whereas <strong>Archive Holdout MAE</strong> reflects ~1.5 years of multi-season out-of-sample verification.
+          <strong>7d MAE</strong> compares MOS against <strong>NBM</strong> (time-matched +1h cycle: 01Z/07Z/13Z/19Z), <strong>NWS NDFD</strong> (live operational grid at cycle valid time), and <strong>Raw HRRR</strong> over completed windows (Today's Max awaits ≥4 PM MST).
         </div>
-        <canvas id="verifChart" height="122"></canvas>
+        <canvas id="verifChart" height="128"></canvas>
       </div>
 
       <div class="box">
@@ -149,7 +149,7 @@
           <tbody id="breakdown-body"></tbody>
         </table>
         <div id="super-drivers-wrap" style="display:none; margin-top:12px;">
-          <div class="window-sub" style="margin:0 0 6px;"><strong>Top Station-Specific Linear Physics Drivers:</strong></div>
+          <div class="window-sub" style="margin:0 0 6px;"><strong>Top Station-Specific Linear Physics Drivers (click ⓘ for details):</strong></div>
           <table>
             <thead>
               <tr><th>Predictor</th><th class="num">Value</th><th class="num">Slope</th><th class="num">Linear Contrib (°F)</th></tr>
@@ -160,7 +160,7 @@
       </div>
 
       <div class="attribution-note">
-        Guidance derived from NOAA HRRRv4, GFS, GEFS (31-mem), and ECMWF IFS ENS (51-mem) via AWS Open Data &amp; dynamical.org.
+        Guidance derived from NOAA HRRRv4, NBM, NWS NDFD, GFS, GEFS (31-mem), and ECMWF IFS ENS (51-mem) via AWS Open Data, NWS TGFTP &amp; dynamical.org.
         Surface observations provided via <strong>Synoptic Data</strong>, <strong>Iowa Environmental Mesonet (IEM)</strong>, and <strong>NOAA/NWS</strong>.
       </div>
     </div>
@@ -175,6 +175,7 @@
     let activeVerifKind = "min";
     let activeVerifCycle = "06Z";
     let openInfoTerms = new Set();
+    let openDriverTerms = new Set();
     let markersLayer = L.layerGroup();
     let chartInstance = null;
     let verifChartInstance = null;
@@ -223,28 +224,147 @@
       const isMin = period.kind === "min";
 
       const catalog = {
+        // --- Stack Learners & Baseline Anchors ---
         Intercept: { title: "Regression Intercept", unit: "°F", agg: "Constant baseline", desc: "Station-specific constant offset (°F) before adding HRRR predictors." },
         "Raw HRRR Anchor": { title: "Raw HRRR Window Extreme", unit: "°F", agg: "Baseline anchor", desc: "Unadjusted HRRR 2m extreme temperature (°F). Super & Hyper MOS predict HRRR's residual error (Obs − HRRR) so extreme events extrapolate safely." },
         "Robust Ridge+Huber MOS": { title: "Robust Ridge + Huber Linear MOS", unit: "°F", agg: "OOF Stack Learner", desc: "55% L2 Ridge + 45% Huber L1-robust linear residual model across HRRR physics, mesoscale terrain context, and 82-member global ensemble predictors." },
         "LightGBM L1 Trees": { title: "LightGBM L1 Residual Trees", unit: "°F", agg: "OOF Stack Learner", desc: "Leaf-wise gradient boosted trees trained on exact MAE (L1) loss capturing sharp wind-decoupling, snow-albedo, and ensemble-spread interactions." },
         "CatBoost Symmetric L1": { title: "CatBoost Oblivious L1 Trees", unit: "°F", agg: "OOF Stack Learner", desc: "Symmetric depth-5 oblivious decision trees trained on MAE loss—acts as a low-variance structural regularizer alongside LightGBM." },
-        "Regional Pooled Peer MOS": { title: "Leak-Free Regional Pooled Peer MOS", unit: "°F", agg: "OOF Stack Learner", desc: "Multi-station LightGBM model pooled across ~75 Northern AZ stations with elevation/relief predictors to stabilize rare synoptic pattern slopes." },
+        "Regional Pooled Peer MOS": { title: "Leak-Free Regional Pooled Peer MOS", unit: "°F", agg: "OOF Stack Learner", desc: "Multi-station LightGBM model pooled across Northern AZ stations with elevation/relief predictors to stabilize rare synoptic pattern slopes." },
         "Historical Analog Twin": { title: "Historical Analog Twin Residual", unit: "°F", agg: "25-Nearest Analogs", desc: "Distance-weighted median HRRR error across the 25 closest historical atmospheric analogs (±45 DOY window) in the 2020–2026 archive." },
         "Tukey Quantile GBDT (Q25/Q50/Q75)": { title: "Tukey Trimean Quantile GBDT", unit: "°F", agg: "0.20·Q25 + 0.60·Q50 + 0.20·Q75", desc: "Blends 25th, 50th, and 75th quantile boosted trees to capture asymmetric afternoon cloud/convective tail risk (used in J4 Max T)." },
         "82-Member Global Peer MOS": { title: "82-Member Global Ensemble Peer MOS", unit: "°F", agg: "IFS + GEFS + GFS Anchor", desc: "Independent MOS model anchored directly on the bias-corrected 82-member global super-ensemble mean (51 ECMWF IFS + 31 NOAA GEFS)." },
         "Ridge Linear Residual (50% wt)": { title: "Ridge Linear Error Correction", unit: "°F", agg: "50% Super MOS weight", desc: "L2-regularized linear residual model trained on 39 HRRR boundary-layer predictors." },
         "L1-GBDT Nonlinear Residual (50% wt)": { title: "L1-GBDT Nonlinear Error Correction", unit: "°F", agg: "50% Super MOS weight", desc: "Histogram Gradient Boosted Trees trained with L1 loss on HRRR residuals." },
-        hrrr_ext_t: { title: isMin ? "Raw HRRR Window Min 2m Temp" : "Raw HRRR Window Max 2m Temp", unit: "°F", agg: isMin ? "Window min" : "Window max", desc: "Raw 2m extreme temperature simulated by HRRR across the target window." },
-        anen_med_res: { title: "Analog Twin Median Residual", unit: "°F", agg: "25-Analog Median", desc: "Historical median HRRR error on matching clear/cloudy, wind, inversion, and snow regimes." },
-        super82_mean_diff_hrrr: { title: "82-Member Global vs. HRRR Diff", unit: "°F", agg: "Super82 − HRRR", desc: "Bias-corrected 82-member global super-ensemble (51 IFS + 31 GEFS) minus Raw HRRR extreme." },
-        super82_sig_to_spread: { title: "Super-82 Signal-to-Spread Ratio", unit: "σ", agg: "(Super82 − HRRR)/(Spread+0.75)", desc: "Scales global-vs-HRRR disagreement by the 82-member ensemble spread." },
-        mm_consensus_diff_hrrr: { title: "Multi-Model Consensus vs. HRRR", unit: "°F", agg: "Mean(HRRR,GFS,IFS) − HRRR", desc: "3-way multi-model airmass consensus difference relative to HRRR." },
+
+        // --- Core HRRR Window Predictors (CANDIDATE_PREDICTORS) ---
+        hrrr_ext_t: { title: isMin ? "Raw HRRR Window Min 2m Temp" : "Raw HRRR Window Max 2m Temp", unit: "°F", agg: isMin ? "Window min" : "Window max", desc: "Raw 2m extreme temperature simulated by HRRR across the target diurnal window." },
+        hrrr_win_temp: { title: "HRRR Window Mean 2m Temp", unit: "°F", agg: "Window mean", desc: "Mean HRRR 2m air temperature averaged across all hourly steps in the target forecast window." },
+        hrrr_win_dp2m: { title: "HRRR Window Mean 2m Dewpoint", unit: "°F", agg: "Window mean", desc: "Mean HRRR 2m dewpoint temperature across the target window—governs nocturnal longwave radiative loss floor and dry-air heating efficiency." },
+        hrrr_win_dpd: { title: "HRRR Window 2m Dewpoint Depression", unit: "°F", agg: "Window mean (T − Td)", desc: "Average 2m temperature minus dewpoint across the window; large depressions indicate dry boundary layers conducive to strong diurnal swings." },
+        hrrr_win_rh: { title: "HRRR Window Mean 2m Relative Humidity", unit: "%", agg: "Window mean", desc: "Mean near-surface relative humidity across the target forecast hours." },
+        hrrr_tmp_500: { title: "HRRR 500 mb Temperature", unit: "°C", agg: "Window mean", desc: "Mid-tropospheric 500 mb temperature indicating synoptic trough/ridge airmass cold-core depth or subtropical ridging." },
+        hrrr_tmp_700: { title: "HRRR 700 mb Temperature", unit: "°C", agg: "Window mean", desc: "Free-atmosphere 700 mb (~10,000 ft MSL) temperature—key airmass benchmark right above the Mogollon Rim and Kaibab Plateau." },
+        hrrr_hgt_500: { title: "HRRR 500 mb Geopotential Height", unit: "m", agg: "Window mean", desc: "500 mb geopotential height measuring synoptic ridge strength, subsidence warming, or troughing over Northern Arizona." },
+        hrrr_thick_1000_500: { title: "HRRR 1000–500 mb Thickness", unit: "m", agg: "Window mean", desc: "Layer geopotential thickness between 1000 mb and 500 mb, proportional to lower-to-mid-tropospheric column mean virtual temperature." },
+        hrrr_lapse_500_700: { title: "HRRR 700–500 mb Temperature Diff", unit: "°C", agg: "T500 − T700", desc: "Mid-level static stability / lapse-rate proxy (T500 minus T700); steeper negative values signal deeper convective mixing potential." },
+        hrrr_lcdc: { title: "HRRR Low Cloud Cover", unit: "%", agg: "Window mean", desc: "Low-level cloud fraction—strongly damps nocturnal radiational cooling in basins and caps afternoon insolation." },
+        hrrr_mcdc: { title: "HRRR Mid-Level Cloud Cover", unit: "%", agg: "Window mean", desc: "Middle-tropospheric cloud cover fraction averaged over the target window." },
+        hrrr_hcdc: { title: "HRRR High Cloud Cover", unit: "%", agg: "Window mean", desc: "High cirrus cloud fraction—partially traps outgoing longwave radiation at night and filters peak afternoon solar heating." },
+        hrrr_tcdc: { title: "HRRR Total Cloud Cover", unit: "%", agg: "Window mean", desc: "Total column atmospheric cloud cover (%) simulated by HRRR across the forecast window." },
+        hrrr_dlwrf: { title: "HRRR Downward Longwave Radiation", unit: "W/m²", agg: "Window mean", desc: "Surface downward infrared radiative flux from clouds and water vapor—primary physical control on nocturnal cooling rates." },
+        hrrr_dswrf: { title: "HRRR Downward Shortwave Solar Flux", unit: "W/m²", agg: "Window mean", desc: "Surface incoming solar radiation driving daytime boundary-layer sensible heating and afternoon maximum temperatures." },
+        hrrr_pwat: { title: "HRRR Precipitable Water", unit: "mm", agg: "Window mean", desc: "Total column integrated water vapor (mm), distinguishing dry continental airmasses from monsoon or AR moisture plumes." },
+        hrrr_qpf_in: { title: "HRRR Window QPF Precipitation", unit: "in", agg: "Window accumulation", desc: "Simulated liquid-equivalent precipitation accumulation across the window, capturing wet-bulb cooling and wet-soil heat capacity." },
+        hrrr_snow_in: { title: "HRRR Simulated Snow Depth", unit: "in", agg: "Window mean", desc: "HRRR surface snow depth (in)—critical for high-albedo daytime suppression and extreme nocturnal snowpack inversions in high valleys." },
+        hrrr_u10_kt: { title: "HRRR 10m Zonal Wind (U)", unit: "kt", agg: "Window mean", desc: "West-to-east 10m wind component (+westerly / −easterly), capturing downslope/upslope terrain drainage across Northern AZ." },
+        hrrr_v10_kt: { title: "HRRR 10m Meridional Wind (V)", unit: "kt", agg: "Window mean", desc: "South-to-north 10m wind component (+southerly / −northerly), separating warm southwest flow from cold northeast drainage." },
+        hrrr_wspd10_kt: { title: "HRRR 10m Wind Speed", unit: "kt", agg: "Window vector speed", desc: "Mean 10m wind speed; calm winds allow shallow cold-pool decoupling while brisk winds mix down warmer free-air temperatures." },
+        hrrr_wspd700_kt: { title: "HRRR 700 mb Wind Speed", unit: "kt", agg: "Window vector speed", desc: "700 mb crest-level wind speed controlling mechanical turbulent mixing into high-elevation valleys and lee-side downsloping." },
+        sin_doy_1: { title: "Annual Seasonal Cycle (Sine)", unit: "unitless", agg: "sin(2π·DOY/365.25)", desc: "First-harmonic sine of Day of Year, capturing spring vs. autumn sun-angle and soil-thermal lag asymmetries." },
+        cos_doy_1: { title: "Annual Seasonal Cycle (Cosine)", unit: "unitless", agg: "cos(2π·DOY/365.25)", desc: "First-harmonic cosine of Day of Year, distinguishing winter solstice vs. summer solstice solar geometry." },
+        sin_doy_2: { title: "Semi-Annual Cycle (Sine)", unit: "unitless", agg: "sin(4π·DOY/365.25)", desc: "Second-harmonic seasonal sine capturing bimodal Arizona regimes (pre-monsoon June heat vs. July–August monsoon onset)." },
+        cos_doy_2: { title: "Semi-Annual Cycle (Cosine)", unit: "unitless", agg: "cos(4π·DOY/365.25)", desc: "Second-harmonic seasonal cosine capturing shoulder-season radiative transitions." },
+        norm_t: { title: "Station Climatological Normal", unit: "°F", agg: "Harmonic daily normal", desc: "Smooth seasonal climatological normal Min/Max temperature fitted specifically to this station's historical observation record." },
+
+        // --- Boundary-Layer Nonlinear Physics Predictors (PHYSICS_V2_COLS) ---
+        hrrr_min_dp2m: { title: "HRRR Window Minimum 2m Dewpoint", unit: "°F", agg: "Window min Td", desc: "Lowest hourly 2m dewpoint during the target window, marking dry-air intrusions and radiative frost/freeze floors." },
+        hrrr_t_minus_mindp: { title: "HRRR Extreme T Minus Min Dewpoint", unit: "°F", agg: "T_ext − Td_min", desc: "Spread between HRRR's simulated extreme temperature and minimum window dewpoint (room left for radiational or evaporative cooling)." },
+        rci_clear_calm: { title: "Radiational Cooling Index (RCI)", unit: "0–1", agg: "(1 − TCDC/100)·exp(−W/5)", desc: "Peaks near 1.0 under clear skies and calm winds when cold-air drainage basins decouple sharply from HRRR's grid-box average." },
+        rci_dry: { title: "Dry Radiational Cooling Index", unit: "°F", agg: "RCI × Dewpoint Depression", desc: "Interaction of clear/calm decoupling (RCI) with dry air (T − Td), isolating nights with extreme valley cold-pool drops." },
+        snow_clear_calm: { title: "Snowpack × Clear-Calm Index", unit: "0–1", agg: "I(Snow ≥ 0.2\") × RCI", desc: "Flags fresh/existing snow cover under clear, calm skies—where HRRR frequently under-cools high-elevation valleys (e.g., Bellemont/Fort Valley) by 8–15°F." },
+        inv_proxy_700_2m: { title: "700 mb–2m Inversion Strength Proxy", unit: "°F", agg: "T700(°F) − T2m_ext", desc: "Free-atmosphere 700 mb temperature minus surface 2m extreme; large positive values signify strong low-level cold-pool inversions." },
+        wspd10_log: { title: "Log-Transformed 10m Wind Speed", unit: "ln(kt+1)", agg: "ln(1 + W10)", desc: "Logarithmic 10m wind speed capturing the steep nonlinear sensitivity between 0–6 kt where surface inversions break down." },
+        hrrr_t_swing: { title: "HRRR Window Temperature Swing", unit: "°F", agg: "T_ext − T_start", desc: "Simulated 2m temperature change from the start of the target window to the window extreme." },
+        hrrr_dpt_drop: { title: "HRRR Window Dewpoint Drop", unit: "°F", agg: "Td_start − Td_min", desc: "Magnitude of afternoon dry-air mixing or frontal drying from window start to minimum dewpoint." },
+        u10_x_rci: { title: "Zonal Drainage × Decoupling (U10 × RCI)", unit: "kt", agg: "U10 × RCI", desc: "Captures light local east/west katabatic drainage winds flowing down canyons during decoupled clear nights." },
+        v10_x_rci: { title: "Meridional Drainage × Decoupling (V10 × RCI)", unit: "kt", agg: "V10 × RCI", desc: "Captures light local north/south cold-air drainage flows along terrain slopes under radiative cooling." },
+        inv_x_rci: { title: "Inversion × Clear-Calm Interaction", unit: "°F", agg: "Inversion Proxy × RCI", desc: "Product of 700 mb–2m thermal inversion and clear-calm index, pinpointing trapped basin cold pools." },
+
+        // --- Trajectory & Extremum-Hour Predictors (V3_EXTRA_COLS) ---
+        ext_pos_frac: { title: "Timing of Extremum Within Window", unit: "0–1", agg: "Normalized window position", desc: "Relative timing of the simulated min/max inside the forecast window (0 = start of window, 1 = end of window), flagging non-diurnal frontal passages." },
+        ext_minus_win_mean: { title: "Extremum Peakedness vs. Window Mean", unit: "°F", agg: "T_ext − T_win_mean", desc: "Difference between the peak/trough hour and the window average temperature—measures brief spike/dip sharpness vs. flat plateau." },
+        ext_3hr_diff: { title: "Extremum vs. 3-Warmest/Coldest Mean", unit: "°F", agg: "T_ext − Mean(Top 3 hrs)", desc: "Sharpness of the single extreme hour relative to the 3 most extreme hours in the window." },
+        wspd_at_ext: { title: "10m Wind Speed at Extremum Hour", unit: "kt", agg: "At peak/trough hour", desc: "HRRR 10m wind speed at the exact forecast hour when the min or max temperature occurs." },
+        tcdc_at_ext: { title: "Total Cloud Cover at Extremum Hour", unit: "%", agg: "At peak/trough hour", desc: "HRRR total cloud cover at the exact hour of the simulated min or max." },
+        rh_at_ext: { title: "2m Relative Humidity at Extremum Hour", unit: "%", agg: "At peak/trough hour", desc: "HRRR 2m relative humidity at the exact hour of the simulated min/max." },
+        dlwrf_at_ext: { title: "Downward Longwave Flux at Extremum Hour", unit: "W/m²", agg: "At peak/trough hour", desc: "Surface downward longwave infrared radiation at the exact hour of the simulated temperature extreme." },
+        rci_at_ext: { title: "Radiational Cooling Index at Extremum Hour", unit: "0–1", agg: "At peak/trough hour", desc: "Instantaneous clear-calm decoupling index evaluated at the exact hour of the simulated extreme." },
+        wspd10_max_win: { title: "Peak 10m Wind Speed in Window", unit: "kt", agg: "Window max", desc: "Maximum hourly 10m wind speed during the forecast window, detecting brief mechanical mixing gusts." },
+        tcdc_max_win: { title: "Peak Total Cloud Cover in Window", unit: "%", agg: "Window max", desc: "Maximum hourly cloud fraction during the window, flagging transient cloud decks that arrest cooling or heating." },
+        d_tmp700_win: { title: "700 mb Thermal Advection Across Window", unit: "°C", agg: "T700_end − T700_start", desc: "Change in 700 mb temperature from start to end of the window (+warm advection / −cold frontal passage)." },
+        abs_d_tmp700_win: { title: "700 mb Thermal Change Magnitude", unit: "°C", agg: "|T700_end − T700_start|", desc: "Absolute magnitude of 700 mb airmass transition during the window, measuring dynamic baroclinic regime change." },
+        d_hgt500_win: { title: "500 mb Height Tendency Across Window", unit: "m", agg: "Z500_end − Z500_start", desc: "500 mb geopotential height rise (+) or fall (−) across the window." },
+        d_pwat_win: { title: "Precipitable Water Tendency Across Window", unit: "mm", agg: "PWAT_end − PWAT_start", desc: "Column moisture surge (+) or post-frontal drying (−) over the forecast window." },
+        pre_mean_t: { title: "Antecedent 6-Hour Mean 2m Temp", unit: "°F", agg: "Prior 6h mean", desc: "Mean HRRR 2m temperature during the 6 hours immediately preceding the target window (thermal inertia)." },
+        pre_dswrf_mean: { title: "Antecedent 6-Hour Mean Solar Flux", unit: "W/m²", agg: "Prior 6h mean", desc: "Prior 6-hour incoming solar radiation—captures daytime ground heat storage entering the overnight cooling window." },
+        evap_cool_proxy: { title: "Evaporative Wet-Bulb Cooling Proxy", unit: "index", agg: "ln(1 + 10·QPF) × DPD", desc: "Interaction of precipitation amount with boundary-layer dry air, capturing virga/thunderstorm outflow evaporative downdraft cooling." },
+
+        // --- Spatial Mesoscale & Historical Analog Predictors (SPATIAL_ANEN_COLS) ---
+        meso_ridge_t_diff: { title: "Surrounding High-Terrain Potential Temp Diff", unit: "°F", agg: "Lapse-adjusted ridge − station", desc: "Dry-adiabatically adjusted HRRR temperature at higher surrounding ridgetops minus this station, measuring mesoscale cold-pool trapping." },
+        meso_reg_t_anom: { title: "Local vs. 5-Neighbor Elevation-Adjusted T", unit: "°F", agg: "Station − Neighbor mean", desc: "Station HRRR extreme minus elevation-adjusted mean of its 5 nearest Northern AZ neighbors (sub-grid microclimate anomaly)." },
+        meso_reg_t_spread: { title: "Mesoscale Neighbor Temperature Spread", unit: "°F", agg: "5-Neighbor std dev", desc: "Standard deviation of elevation-adjusted HRRR temperatures across nearby stations—flags sharp frontal boundaries or rim-to-basin gradients." },
+        meso_upwind_snow: { title: "Surrounding High-Terrain Max Snow Depth", unit: "in", agg: "Higher-neighbor max", desc: "Peak HRRR snow depth at higher-elevation neighbor sites that feed cold katabatic drainage into this valley." },
+        meso_reg_tcdc: { title: "Regional 5-Neighbor Cloud Cover", unit: "%", agg: "5-Neighbor mean", desc: "Spatially smoothed total cloud cover across the 5 nearest stations, reducing single-pixel cloud phase noise." },
+        meso_reg_qpf: { title: "Regional 5-Neighbor Precipitation", unit: "in", agg: "5-Neighbor mean", desc: "Spatially averaged QPF across neighboring stations, smoothing localized convective placement errors." },
+        anen_med_res: { title: "Analog Twin Median Residual", unit: "°F", agg: "25-Analog Median", desc: "Historical median HRRR error on the 25 closest clear/cloudy, wind, inversion, and snow regimes in the station archive." },
+        anen_iqr_res: { title: "Analog Twin Residual IQR Spread", unit: "°F", agg: "25-Analog Q75 − Q25", desc: "Interquartile spread of historical HRRR errors across the 25 analog dates—quantifies local predictability uncertainty." },
+
+        // --- Multi-Model GFS + 51-Member ECMWF IFS Predictors (MM_ITER2_COLS) ---
+        gfs_bc_diff_hrrr: { title: "Bias-Corrected GFS vs. HRRR Diff", unit: "°F", agg: "GFS_bc − HRRR", desc: "Seasonally bias-corrected NOAA GFS 0.25° extreme temperature minus Raw HRRR extreme." },
+        gfs_win_rh_diff: { title: "GFS vs. HRRR Relative Humidity Diff", unit: "%", agg: "GFS RH − HRRR RH", desc: "Difference between GFS and HRRR near-surface relative humidity across the target window." },
+        gfs_tcdc_diff: { title: "GFS vs. HRRR Cloud Cover Diff", unit: "%", agg: "GFS TCC − HRRR TCDC", desc: "Disagreement in total cloud cover between global GFS and convective-allowing HRRR." },
+        gfs_t_swing: { title: "GFS Window Temperature Swing", unit: "°F", agg: "GFS T_ext − T_start", desc: "Simulated diurnal temperature swing in the GFS 0.25° deterministic run." },
+        ifs_mean_bc_diff_hrrr: { title: "51-Member ECMWF IFS Mean vs. HRRR", unit: "°F", agg: "IFS_mean_bc − HRRR", desc: "Bias-corrected 51-member ECMWF IFS ensemble mean extreme minus Raw HRRR—high-skill synoptic airmass anchor." },
+        ifs_ctrl_bc_diff_hrrr: { title: "ECMWF IFS Control Run vs. HRRR", unit: "°F", agg: "IFS_ctrl_bc − HRRR", desc: "Bias-corrected unperturbed ECMWF IFS control member minus Raw HRRR." },
+        ifs_ens_std_t: { title: "ECMWF 51-Member Ensemble Spread (Std)", unit: "°F", agg: "51-member std dev", desc: "Standard deviation across all 51 ECMWF IFS ensemble members during the target window." },
+        ifs_ens_iqr_t: { title: "ECMWF 51-Member P90–P10 Spread", unit: "°F", agg: "IFS P90 − P10", desc: "10th-to-90th percentile temperature range across the 51 ECMWF IFS ensemble members." },
+        ifs_ens_skew_t: { title: "ECMWF Ensemble Distribution Skewness", unit: "°F", agg: "P90 + P10 − 2·Mean", desc: "Asymmetry of the 51-member ECMWF IFS distribution (flags cold-frontal timing tails or cloud-clearing uncertainty)." },
+        ifs_p10_bc_diff_hrrr: { title: "ECMWF 10th Percentile vs. HRRR", unit: "°F", agg: "IFS_P10_bc − HRRR", desc: "Cold-tail (10th percentile) bias-corrected ECMWF IFS member minus Raw HRRR." },
+        ifs_p90_bc_diff_hrrr: { title: "ECMWF 90th Percentile vs. HRRR", unit: "°F", agg: "IFS_P90_bc − HRRR", desc: "Warm-tail (90th percentile) bias-corrected ECMWF IFS member minus Raw HRRR." },
+        ifs_h500_diff: { title: "ECMWF IFS vs. HRRR 500 mb Height Diff", unit: "m", agg: "IFS Z500 − HRRR Z500", desc: "Large-scale trough/ridge phase difference between ECMWF IFS ensemble mean and HRRR 500 mb heights." },
+        ifs_h500_std: { title: "ECMWF 51-Member 500 mb Height Spread", unit: "m", agg: "51-member Z500 std", desc: "Synoptic wave timing/amplitude uncertainty across the 51 ECMWF IFS members at 500 mb." },
+        mm_consensus_diff_hrrr: { title: "3-Model Consensus vs. HRRR", unit: "°F", agg: "Mean(HRRR,GFS,IFS) − HRRR", desc: "Equal-weighted HRRR + GFS + ECMWF IFS airmass consensus minus Raw HRRR." },
+        mm_3way_spread: { title: "3-Model Inter-Center Spread", unit: "°F", agg: "Std(HRRR, GFS, IFS)", desc: "Standard deviation across HRRR, GFS, and ECMWF IFS mean—measures cross-model disagreement." },
+        mm_has_gfs: { title: "Live GFS Feed Availability Flag", unit: "0/1", agg: "Binary indicator", desc: "1 if live GFS 0.25° slice was available at runtime; 0 if gracefully imputed." },
+        mm_has_ifs: { title: "Live ECMWF IFS Feed Availability Flag", unit: "0/1", agg: "Binary indicator", desc: "1 if live 51-member ECMWF IFS ENS slice was available at runtime; 0 if gracefully imputed." },
+
+        // --- 31-Member NOAA GEFS & 82-Member Super-Ensemble Predictors (GEFS_SUPER82_COLS) ---
+        gefs_mean_bc_diff_hrrr: { title: "31-Member NOAA GEFS Mean vs. HRRR", unit: "°F", agg: "GEFS_mean_bc − HRRR", desc: "Bias-corrected 31-member NOAA GEFS ensemble mean extreme minus Raw HRRR." },
+        gefs_ctrl_bc_diff_hrrr: { title: "NOAA GEFS Control Run vs. HRRR", unit: "°F", agg: "GEFS_ctrl_bc − HRRR", desc: "Bias-corrected NOAA GEFS control member minus Raw HRRR." },
+        gefs_ens_std_t: { title: "NOAA GEFS 31-Member Spread (Std)", unit: "°F", agg: "31-member std dev", desc: "Standard deviation of 2m temperature across the 31 NOAA GEFS ensemble members." },
+        gefs_p10_bc_diff_hrrr: { title: "NOAA GEFS 10th Percentile vs. HRRR", unit: "°F", agg: "GEFS_P10_bc − HRRR", desc: "Cold-tail (10th percentile) bias-corrected GEFS member minus Raw HRRR." },
+        gefs_p90_bc_diff_hrrr: { title: "NOAA GEFS 90th Percentile vs. HRRR", unit: "°F", agg: "GEFS_P90_bc − HRRR", desc: "Warm-tail (90th percentile) bias-corrected GEFS member minus Raw HRRR." },
+        ifs_minus_gefs_diff: { title: "ECMWF IFS Minus NOAA GEFS Mean", unit: "°F", agg: "IFS_mean_bc − GEFS_mean_bc", desc: "Synoptic airmass difference between European (51-mem IFS) and American (31-mem GEFS) global ensembles." },
+        super82_mean_diff_hrrr: { title: "82-Member Super-Ensemble vs. HRRR", unit: "°F", agg: "Super82 − HRRR", desc: "Member-weighted 82-member global super-ensemble (51 ECMWF IFS + 31 NOAA GEFS, bias-corrected) minus Raw HRRR extreme." },
+        super82_spread_t: { title: "82-Member Super-Ensemble Total Spread", unit: "°F", agg: "Combined 82-mem std dev", desc: "Total ensemble standard deviation combining within-center and between-center variance across all 82 global members." },
+        super82_skew_t: { title: "82-Member Super-Ensemble Skewness", unit: "°F", agg: "P90 + P10 − 2·Mean", desc: "Tail asymmetry across the combined 82-member IFS + GEFS temperature distribution." },
+        super82_sig_to_spread: { title: "Super-82 Signal-to-Spread Ratio", unit: "σ", agg: "(Super82 − HRRR)/(Spread+0.75)", desc: "Scales global-vs-HRRR disagreement by 82-member uncertainty—high confidence when all 82 members tightly disagree with HRRR." },
+        mm_4way_spread: { title: "4-System Multi-Model Spread", unit: "°F", agg: "Std(HRRR,GFS,IFS,GEFS)", desc: "Standard deviation across all four modeling systems (HRRR, GFS, IFS ENS, GEFS ENS)." },
+        mm_has_gefs: { title: "Live NOAA GEFS Feed Availability Flag", unit: "0/1", agg: "Binary indicator", desc: "1 if live 31-member NOAA GEFS slice was available at runtime; 0 if gracefully imputed." },
+
+        // --- Strictly Causal Error & Anomaly Memory Predictors (CAUSAL_MEM_COLS) ---
+        lag_hrrr_bias_7d: { title: "7-Day Causal HRRR Bias Memory", unit: "°F", agg: "7d Half-Life EWMA (≥48h lag)", desc: "Strictly causal exponentially weighted HRRR error over the prior week, capturing persistent boundary-layer/soil moisture regimes." },
+        lag_hrrr_analog_bias_14d: { title: "14-Day Causal HRRR Bias Memory", unit: "°F", agg: "14d Half-Life EWMA (≥48h lag)", desc: "Medium-range causal 14-day half-life HRRR residual memory stabilizing multi-week snowpack or green-up biases." },
+        lag_global_bias_10d: { title: "10-Day Global Ensemble Bias Memory", unit: "°F", agg: "10d Half-Life EWMA (≥48h lag)", desc: "Strictly causal recent error of the 82-member global ensemble at this station." },
+        lag_global_vs_hrrr_skill_10d: { title: "Recent Global vs. HRRR Skill Advantage", unit: "°F", agg: "|Err_HRRR| − |Err_Global| (10d)", desc: "Recent 10-day causal skill differential (>0 means global ensemble has been outperforming HRRR in the current weather regime)." },
         lag_obs_anom_2d: { title: "Recent Observed Anomaly (≥48h lag)", unit: "°F", agg: "Obs − Normal", desc: "Strictly causal recent observed temperature departure from normal, capturing soil moisture & snowpack persistence." },
-        lag_hrrr_bias_7d: { title: "7-Day Causal HRRR Bias Memory", unit: "°F", agg: "7d Half-Life EWMA", desc: "Strictly causal exponentially weighted HRRR error over the prior week." },
-        lag_global_bias_10d: { title: "10-Day Global Ensemble Bias Memory", unit: "°F", agg: "10d Half-Life EWMA", desc: "Strictly causal recent error of the 82-member global ensemble at this station." },
-        inv_proxy_700_2m: { title: "700 mb–2m Inversion Proxy", unit: "°F", agg: "T700(°F) − T2m", desc: "Free-atmosphere 700 mb temperature minus 2m surface temperature." },
-        rci_clear_calm: { title: "Radiational Cooling Index (RCI)", unit: "0–1", agg: "(1 − TCDC/100)·exp(−W/5)", desc: "Peaks near 1.0 under clear skies and calm winds." },
-        rh_at_ext: { title: "2m RH at Extremum Hour", unit: "%", agg: "At peak/trough hour", desc: "HRRR 2m relative humidity at the exact hour of the simulated min/max." }
+
+        // --- Global Peer Direct Columns & Static Terrain Descriptors ---
+        ifs_mean_bc_t: { title: "Bias-Corrected ECMWF 51-Mem Mean", unit: "°F", agg: "Window extreme", desc: "Seasonally bias-corrected 51-member ECMWF IFS ensemble mean temperature." },
+        ifs_ctrl_bc_t: { title: "Bias-Corrected ECMWF Control Temp", unit: "°F", agg: "Window extreme", desc: "Seasonally bias-corrected ECMWF IFS control run temperature." },
+        gefs_mean_bc_t: { title: "Bias-Corrected NOAA GEFS 31-Mem Mean", unit: "°F", agg: "Window extreme", desc: "Seasonally bias-corrected 31-member NOAA GEFS ensemble mean temperature." },
+        gfs_bc_t: { title: "Bias-Corrected NOAA GFS 0.25° Temp", unit: "°F", agg: "Window extreme", desc: "Seasonally bias-corrected deterministic GFS 0.25° temperature." },
+        ifs_h500_m_clean: { title: "ECMWF IFS 500 mb Geopotential Height", unit: "m", agg: "Window mean", desc: "51-member ECMWF IFS ensemble mean 500 mb height over the station." },
+        gfs_rh_clean: { title: "NOAA GFS Window 2m Relative Humidity", unit: "%", agg: "Window mean", desc: "GFS 0.25° mean 2m relative humidity over the forecast window." },
+        gfs_tcc_clean: { title: "NOAA GFS Window Total Cloud Cover", unit: "%", agg: "Window mean", desc: "GFS 0.25° mean total cloud cover over the forecast window." },
+        stn_elev_kft: { title: "Station Elevation", unit: "kft", agg: "Static terrain", desc: "Station elevation in thousands of feet MSL." },
+        stn_lat: { title: "Station Latitude", unit: "°N", agg: "Static geography", desc: "Station latitude in degrees north." },
+        stn_lon: { title: "Station Longitude", unit: "°E", agg: "Static geography", desc: "Station longitude in degrees west." },
+        stn_elev_rel_reg: { title: "Elevation Relative to Local Neighbors", unit: "kft", agg: "Station − Neighbor mean", desc: "Height above (+) or below (−) nearby stations—distinguishes ridgetops/buttes from incised canyons andfrost hollows." },
+        stn_relief_span_kft: { title: "Local Topographic Relief Span", unit: "kft", agg: "10-Neighbor max − min elev", desc: "Total vertical terrain relief surrounding the station (e.g., Grand Canyon & Mogollon Rim escarpment complexity)." },
+        stn_clim_amp: { title: "Climatological Diurnal Amplitude", unit: "°F", agg: "Annual mean (Max − Min)", desc: "Long-term mean daily temperature range—arid basins exhibit 32–38°F amplitudes while windy peaks exhibit 16–22°F." },
+        stn_is_coop: { title: "NWS COOP Observer Network Indicator", unit: "0/1", agg: "Network flag", desc: "Accounts for morning observation-time conventions at manual NWS Cooperative Observer sites." }
       };
 
       if (term.startsWith("Causal EWMA") || term.startsWith("Causal Analog EWMA")) {
@@ -254,8 +374,18 @@
           timeDetail: "Strictly causal rolling window (2-day minimum lag)"
         };
       }
-      const entry = catalog[term] || { title: term, unit: "", agg: "Model predictor", desc: "Physical, spatial, or multi-model ensemble predictor." };
-      return { ...entry, timeDetail: `${entry.agg} — Window: ${winText}` };
+
+      if (catalog[term]) {
+        const entry = catalog[term];
+        return { ...entry, timeDetail: `${entry.agg} — Window: ${winText}` };
+      }
+
+      const pretty = term.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      return {
+        title: pretty, unit: "", agg: "Window diagnostic",
+        desc: `Derived atmospheric diagnostic (${term}) evaluated across the ${isMin ? "overnight cooling" : "daytime heating"} window.`,
+        timeDetail: `Window: ${winText}`
+      };
     }
 
     const darkOsm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, className: "dark-tiles", attribution: "&copy; OpenStreetMap contributors" });
@@ -321,14 +451,25 @@
       const rows = verif[activeVerifKind];
       const maeKey = activeModel === "hyper" ? `${activeVerifKind}_hyper_mae` : (activeModel === "super" ? `${activeVerifKind}_super_mae` : `${activeVerifKind}_mos_mae`);
       const modelMae = verif[maeKey] ?? verif[`${activeVerifKind}_super_mae`] ?? verif[`${activeVerifKind}_mos_mae`];
+      const nbmMae = verif[`${activeVerifKind}_nbm_mae`];
+      const ndfdMae = verif[`${activeVerifKind}_ndfd_mae`];
       const rawMae = verif[`${activeVerifKind}_raw_mae`];
       const modelLbl = activeModel === "hyper" ? "Hyper MOS" : (activeModel === "super" ? "Super MOS" : "Original MOS");
 
-      badgeEl.textContent = modelMae !== null && modelMae !== undefined
-        ? `${activeVerifCycle} 7d ${modelLbl} MAE: ${modelMae.toFixed(1)}°F (Raw: ${rawMae !== null ? rawMae.toFixed(1) + "°F" : "--"})`
-        : `${activeVerifCycle} 7d ${modelLbl} MAE: Pending Obs`;
+      if (modelMae !== null && modelMae !== undefined) {
+        const cmpParts = [];
+        if (nbmMae !== null && nbmMae !== undefined) cmpParts.push(`NBM: ${nbmMae.toFixed(1)}°F`);
+        if (ndfdMae !== null && ndfdMae !== undefined) cmpParts.push(`NDFD: ${ndfdMae.toFixed(1)}°F`);
+        if (rawMae !== null && rawMae !== undefined) cmpParts.push(`Raw: ${rawMae.toFixed(1)}°F`);
+        badgeEl.textContent = `${activeVerifCycle} 7d ${modelLbl}: ${modelMae.toFixed(1)}°F` + (cmpParts.length ? ` (${cmpParts.join(" | ")})` : "");
+      } else {
+        badgeEl.textContent = `${activeVerifCycle} 7d ${modelLbl} MAE: Pending Obs`;
+      }
 
       const mosColor = activeVerifKind === "min" ? "#38bdf8" : "#fb923c";
+      const nbmCycMap = { "00Z": "01Z", "06Z": "07Z", "12Z": "13Z", "18Z": "19Z" };
+      const nbmLbl = `NBM (${nbmCycMap[activeVerifCycle] || activeVerifCycle})`;
+
       const vCtx = document.getElementById("verifChart").getContext("2d");
       if (verifChartInstance) verifChartInstance.destroy();
 
@@ -338,15 +479,16 @@
         return r.mos_f;
       });
 
+      const datasets = [
+        { type: "bar", label: "Observed (°F)", data: rows.map(r => r.obs_f), backgroundColor: "rgba(148, 163, 184, 0.32)", borderColor: "#94a3b8", borderWidth: 1, borderRadius: 4, order: 5 },
+        { type: "line", label: `${activeVerifCycle} ${modelLbl} (°F)`, data: seriesData, borderColor: mosColor, backgroundColor: mosColor, borderWidth: 2.6, pointRadius: 4, spanGaps: true, tension: 0.2, order: 1 },
+        { type: "line", label: `${nbmLbl} (°F)`, data: rows.map(r => r.nbm_f ?? null), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, borderDash: [6, 3], pointRadius: 3.5, spanGaps: true, tension: 0.2, order: 2 },
+        { type: "line", label: `${activeVerifCycle}-Sync NWS NDFD (°F)`, data: rows.map(r => r.ndfd_f ?? null), borderColor: "#34d399", backgroundColor: "#34d399", borderWidth: 2, borderDash: [2, 3], pointRadius: 3.5, spanGaps: true, tension: 0.2, order: 3 },
+        { type: "line", label: `${activeVerifCycle} Raw HRRR (°F)`, data: rows.map(r => r.raw_f), borderColor: "#f43f5e", backgroundColor: "#f43f5e", borderWidth: 1.8, borderDash: [5, 4], pointRadius: 3, spanGaps: true, tension: 0.2, order: 4 }
+      ];
+
       verifChartInstance = new Chart(vCtx, {
-        data: {
-          labels: rows.map(r => r.label),
-          datasets: [
-            { type: "bar", label: "Observed (°F)", data: rows.map(r => r.obs_f), backgroundColor: "rgba(148, 163, 184, 0.35)", borderColor: "#94a3b8", borderWidth: 1, borderRadius: 4, order: 3 },
-            { type: "line", label: `${activeVerifCycle} ${modelLbl} (°F)`, data: seriesData, borderColor: mosColor, backgroundColor: mosColor, borderWidth: 2.5, pointRadius: 4, tension: 0.2, order: 1 },
-            { type: "line", label: `${activeVerifCycle} Raw HRRR (°F)`, data: rows.map(r => r.raw_f), borderColor: "#f43f5e", backgroundColor: "#f43f5e", borderWidth: 2, borderDash: [5, 4], pointRadius: 3.5, tension: 0.2, order: 2 }
-          ]
-        },
+        data: { labels: rows.map(r => r.label), datasets },
         options: {
           responsive: true,
           plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } } } },
@@ -430,14 +572,34 @@
         dtbody.innerHTML = "";
         activeP.top_drivers.forEach(d => {
           const info = getPredictorInfo(d.term, activeP);
+          const isOpen = openDriverTerms.has(d.term);
           const tr = document.createElement("tr");
+          tr.className = "pred-row";
           tr.innerHTML = `
-            <td><div class="pred-cell"><span class="pred-title">${info.title}</span><span class="pred-code">${d.term}</span></div></td>
+            <td>
+              <div class="pred-cell">
+                <span class="pred-title">${info.title}</span>
+                <span class="pred-code">${d.term}</span>
+                <button type="button" class="info-btn ${isOpen ? "open" : ""}" title="Show driver physics">i</button>
+              </div>
+            </td>
             <td class="num">${d.value} ${info.unit && info.unit !== "unitless" ? info.unit : ""}</td>
             <td class="num">${d.weight}</td>
             <td class="num">${d.contrib >= 0 ? "+" : ""}${d.contrib.toFixed(2)}°F</td>
           `;
+          tr.onclick = () => {
+            if (openDriverTerms.has(d.term)) openDriverTerms.delete(d.term);
+            else openDriverTerms.add(d.term);
+            renderBreakdownTable(activeP);
+          };
           dtbody.appendChild(tr);
+
+          if (isOpen) {
+            const detailTr = document.createElement("tr");
+            detailTr.className = "info-drawer";
+            detailTr.innerHTML = `<td colspan="4"><div>${info.desc}</div><div class="info-meta">Time Frame &amp; Aggregation: ${info.timeDetail}</div></td>`;
+            dtbody.appendChild(detailTr);
+          }
         });
       }
     }
