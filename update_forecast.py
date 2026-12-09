@@ -419,7 +419,6 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
       - Primary: NBM +1h cycle (01Z for 00Z HRRR, 07Z for 06Z, 13Z for 12Z, 19Z for 18Z),
         which ingests that HRRR run and posts around :40-:45 past the hour.
       - Fallback: Same-hour NBM cycle (00Z, 06Z, 12Z, 18Z) if the +1h cycle hasn't posted yet.
-    Evaluates primary `min_1` and `max_1` windows for rolling 7-day verification.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = dict(sample_eqs)
@@ -636,8 +635,6 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
     (`cutoff_utc = hrrr_init + 1h45m`: 01:45Z, 07:45Z, 13:45Z, 19:45Z) from NOAA's AWS Open Data
     NDFD archive (`s3://noaa-ndfd-pds/wmo/{maxt,mint,temp}/YYYY/MM/DD/`), falling back to live
     NOAA TGFTP only on the active live cycle if S3 lags by a few minutes.
-    Captures WFO Flagstaff's afternoon (>18Z) and overnight (>06Z) NDFD issuances cleanly for both
-    live cycles and 7-day historical backfills!
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = dict(sample_eqs)
@@ -1106,6 +1103,7 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
                     "nbm_f": nbmf,
                     "ndfd_f": ndfdf,
                     "raw_f": rf,
+                    "init_utc": fcst.get("init_utc"),
                 })
             if e_mos: cyc_out[f"{kind}_mos_mae"] = round(float(np.mean(e_mos)), 2)
             if e_raw: cyc_out[f"{kind}_raw_mae"] = round(float(np.mean(e_raw)), 2)
@@ -1479,10 +1477,10 @@ def evaluate_synoptic_run(
                     "super": {"periods": super_periods},
                     "hyper": {"periods": hyper_periods},
                 },
-               "benchmarks": {
-                   "nbm": nbm_by_stn.get(sid, {}),
-                   "ndfd": ndfd_by_stn.get(sid, {}),
-               },
+                "benchmarks": {
+                    "nbm": nbm_by_stn.get(sid, {}),
+                    "ndfd": ndfd_by_stn.get(sid, {}),
+                },
                 "hourly_curve": hourly_curve,
                 "past_7d_verification": build_station_7d_verification(sid, obs_map, hist_records, today_mst),
             }
