@@ -31,7 +31,6 @@
       --pin-shadow: rgba(0, 0, 0, 0.55);
       --chart-grid: #334155;
       --chart-tick: #94a3b8;
-      --chart-legend: #cbd5e1;
       --obs-bar-bg: rgba(148, 163, 184, 0.34);
       --obs-bar-border: #94a3b8;
     }
@@ -59,7 +58,6 @@
       --pin-shadow: rgba(15, 23, 42, 0.22);
       --chart-grid: #e2e8f0;
       --chart-tick: #475569;
-      --chart-legend: #334155;
       --obs-bar-bg: rgba(100, 116, 139, 0.25);
       --obs-bar-border: #64748b;
     }
@@ -169,28 +167,27 @@
     .matrix-table { width: 100%; border-collapse: separate; border-spacing: 5px; table-layout: fixed; }
     .matrix-table th {
       text-align: center;
-      padding: 6px 6px;
+      padding: 5px 6px;
       border-bottom: none;
       color: var(--muted);
       font-size: 0.74rem;
       font-weight: 700;
       line-height: 1.3;
     }
-    .matrix-table th.col-model { text-align: left; width: 25%; padding-left: 4px; }
-    .matrix-table th .p-date { display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); margin-top: 1px; }
+    .matrix-table th.col-model { text-align: left; width: 32%; padding-left: 4px; }
+    .matrix-table th .p-date { display: block; font-size: 0.69rem; font-weight: 500; color: var(--muted); margin-top: 1px; }
     .matrix-table td.model-name {
-      font-size: 0.81rem;
-      font-weight: 700;
-      color: var(--text);
-      padding: 6px 4px;
+      padding: 5px 4px;
       border-bottom: none;
       vertical-align: middle;
     }
+    .model-title { font-size: 0.82rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .model-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.25; margin-top: 2px; }
     .matrix-cell {
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 8px;
-      padding: 8px 6px;
+      padding: 7px 5px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.14s, background 0.14s;
@@ -202,13 +199,15 @@
       background: var(--accent-soft);
       box-shadow: 0 0 0 1px var(--accent);
     }
-    .matrix-cell .m-temp { font-size: 1.25rem; font-weight: 800; line-height: 1.15; }
+    .matrix-cell.empty { cursor: default; opacity: 0.55; }
+    .matrix-cell.empty:hover { border-color: var(--border); background: var(--surface); }
+    .matrix-cell .m-temp { font-size: 1.18rem; font-weight: 800; line-height: 1.15; }
     .matrix-cell.min .m-temp { color: var(--min-color); }
     .matrix-cell.max .m-temp { color: var(--max-color); }
-    .matrix-cell .m-sub { font-size: 0.69rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+    .matrix-cell .m-sub { font-size: 0.67rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
     .fb-pill {
       display: inline-block;
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       background: rgba(244, 63, 94, 0.16);
       color: #f43f5e;
       border: 1px solid #f43f5e;
@@ -219,7 +218,7 @@
       vertical-align: middle;
     }
 
-    /* 7-Day Winner Strip */
+    /* 7-Day Winner Strip & Series Toggles */
     .winner-banner {
       display: flex;
       align-items: center;
@@ -230,13 +229,13 @@
       border: 1px solid var(--win-border);
       border-radius: 8px;
       padding: 8px 11px;
-      margin-bottom: 9px;
+      margin-bottom: 8px;
       font-size: 0.8rem;
     }
     .winner-title { font-weight: 700; color: var(--win-text); }
     .mae-rank-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
     .mae-chip {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: var(--text-soft);
       background: var(--surface);
       border: 1px solid var(--border);
@@ -250,6 +249,42 @@
       color: var(--win-text);
       font-weight: 700;
     }
+    .series-toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .series-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+      user-select: none;
+    }
+    .series-pill:hover { border-color: var(--accent); color: var(--text); }
+    .series-pill.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      border-color: var(--pill-color, var(--accent));
+    }
+    .series-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pill-color, var(--accent));
+      opacity: 0.35;
+    }
+    .series-pill.active .series-dot { opacity: 1; }
 
     /* Breakdown Tables */
     table.detail-table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
@@ -369,15 +404,13 @@
           <span class="winner-title" id="verif-winner-text">Past 7-Day Leader: Loading...</span>
         </div>
         <div class="mae-rank-row" id="verif-mae-chips"></div>
-        <div class="window-sub">
-          Showing <strong>Observed</strong>, selected <strong>MOS</strong>, and <strong>NWS NDFD</strong> by default. Click <strong>NBM</strong> or <strong>Raw HRRR</strong> in the chart legend to toggle them on.
-        </div>
+        <div class="series-toggle-bar" id="series-toggle-bar"></div>
         <canvas id="verifChart" height="128"></canvas>
       </div>
 
       <div class="box">
         <div class="box-head">
-          <h3 id="breakdown-title">How This Forecast Was Built</h3>
+          <h3 id="breakdown-title">How Hyper MOS Works</h3>
         </div>
         <div class="window-sub" id="breakdown-window">Click any ⓘ button below for a plain-English explanation</div>
         <div id="super-explainer" class="super-note" style="display:none;"></div>
@@ -418,12 +451,30 @@
     let markersLayer = L.layerGroup();
     let verifChartInstance = null;
 
-    const MODEL_META = {
-      hyper:    { label: "Hyper MOS" },
-      super:    { label: "Super MOS" },
-      original: { label: "Original MOS" },
-      raw:      { label: "Raw HRRR" }
-    };
+    // Persistent chart series toggles (does NOT reset when clicking cells in the Forecast Comparison table)
+    let userCustomizedChartSeries = false;
+    let visibleChartSeries = new Set(["obs", "hyper", "ndfd"]);
+
+    const TABLE_ROWS = [
+      { key: "original", label: "Original MOS", desc: "Classic linear regression on HRRR" },
+      { key: "super",    label: "Super MOS",    desc: "Advanced ML blend using HRRR physics" },
+      { key: "hyper",    label: "Hyper MOS",    desc: "82-member global ensemble + ML stack" },
+      { key: "ndfd",     label: "NWS NDFD",     desc: "Official NWS Flagstaff gridded forecast" },
+      { key: "nbm",      label: "NBM",          desc: "NOAA National Blend of Models" },
+      { key: "raw",      label: "Raw HRRR",     desc: "Unadjusted HRRR 2m temperature" }
+    ];
+
+    const MODEL_META = Object.fromEntries(TABLE_ROWS.map(r => [r.key, r]));
+
+    const CHART_SERIES_SPECS = [
+      { key: "obs",      label: "Observed",     color: "#94a3b8", isBar: true },
+      { key: "original", label: "Original MOS", color: "#f59e0b", dash: [3, 2] },
+      { key: "super",    label: "Super MOS",    color: "#ec4899", dash: [5, 3] },
+      { key: "hyper",    label: "Hyper MOS",    color: "#38bdf8", dash: [] },
+      { key: "ndfd",     label: "NWS NDFD",     color: "#10b981", dash: [4, 3] },
+      { key: "nbm",      label: "NBM",          color: "#a78bfa", dash: [6, 3] },
+      { key: "raw",      label: "Raw HRRR",     color: "#f43f5e", dash: [2, 3] }
+    ];
 
     const NETWORK_PRIORITY = {
       AZ_ASOS: 1, AZCLIMATE: 2, USCRN: 3, RAWS: 4, AZ_DCP: 4, SNOTEL: 5, RWIS: 6, ALERT: 7, CWOP: 8
@@ -466,7 +517,7 @@
     }
 
     function getModelPeriods(stn, modelKey) {
-      if (modelKey === "raw") {
+      if (modelKey === "raw" || modelKey === "ndfd" || modelKey === "nbm") {
         return stn.models?.hyper?.periods || stn.models?.super?.periods || stn.periods || [];
       }
       if (stn.models && stn.models[modelKey] && stn.models[modelKey].periods && stn.models[modelKey].periods.length) {
@@ -480,6 +531,53 @@
       if (!list.length) return null;
       if (!pKey) return list[0];
       return list.find(p => p.key === pKey) || list[0];
+    }
+
+    // Look up current NDFD or NBM value for a station + period (from stn.benchmarks if present, else past_7d_verification)
+    function getBenchmarkValue(stn, benchKey, period) {
+      if (!stn || !period) return null;
+      if (stn.benchmarks && stn.benchmarks[benchKey] && stn.benchmarks[benchKey][period.key] !== undefined) {
+        return stn.benchmarks[benchKey][period.key];
+      }
+      if (period[benchKey + "_f"] !== undefined) return period[benchKey + "_f"];
+
+      // Fallback: match active cycle + verify_date in past_7d_verification (covers min_1/max_1 immediately)
+      const cyc = forecastData?.synoptic_cycle;
+      const rows = stn.past_7d_verification?.[cyc]?.[period.kind] || [];
+      if (!rows.length) return null;
+      const field = benchKey === "ndfd" ? "ndfd_f" : "nbm_f";
+      // Match by month/day label (e.g. "Wed, Dec 09" -> "12/09")
+      const dtParts = (period.verify_date || "").match(/([A-Za-z]+)\s+(\d+)/);
+      if (dtParts) {
+        const months = { Jan:"01", Feb:"02", Mar:"03", Apr:"04", May:"05", Jun:"06", Jul:"07", Aug:"08", Sep:"09", Oct:"10", Nov:"11", Dec:"12" };
+        const mm = months[dtParts[1]];
+        const dd = dtParts[2].padStart(2, "0");
+        if (mm) {
+          const hit = rows.find(r => r.date && r.date.endsWith(`-${mm}-${dd}`));
+          if (hit && hit[field] !== null && hit[field] !== undefined) return hit[field];
+        }
+      }
+      return null;
+    }
+
+    function getDisplayValue(stn, modelKey, period) {
+      if (!period) return null;
+      if (modelKey === "raw") return period.raw_hrrr_f;
+      if (modelKey === "ndfd") return getBenchmarkValue(stn, "ndfd", period);
+      if (modelKey === "nbm") return getBenchmarkValue(stn, "nbm", period);
+      return period.mos_f;
+    }
+
+    function getBest7dMosKey(verif, kind) {
+      if (!verif) return "hyper";
+      const mosCands = [
+        { key: "hyper",    mae: verif[`${kind}_hyper_mae`] },
+        { key: "super",    mae: verif[`${kind}_super_mae`] },
+        { key: "original", mae: verif[`${kind}_mos_mae`] }
+      ].filter(c => c.mae !== null && c.mae !== undefined);
+      if (!mosCands.length) return "hyper";
+      mosCands.sort((a, b) => a.mae - b.mae);
+      return mosCands[0].key;
     }
 
     function getMapTileLabel(stn) {
@@ -504,7 +602,6 @@
       const isMin = period.kind === "min";
 
       const catalog = {
-        // --- Plain-English Forecast Components ---
         Intercept: { title: "Station Baseline Offset", unit: "°F", agg: "Constant offset", desc: "Fixed starting adjustment for this station before weather factors are applied." },
         "Raw HRRR Anchor": { title: "Starting Raw HRRR Forecast", unit: "°F", agg: "Starting point", desc: "The unadjusted HRRR temperature forecast. Each MOS model starts here and adds or subtracts corrections based on weather conditions." },
         "Robust Ridge+Huber MOS": { title: "Linear Weather Model", unit: "°F", agg: "Blend component", desc: "Applies smooth, steady corrections based on local HRRR weather, nearby terrain, and global model trends—resistant to unusual outlier days." },
@@ -516,8 +613,6 @@
         "82-Member Global Peer MOS": { title: "Global Ensemble Consensus Model", unit: "°F", agg: "ECMWF + GEFS consensus", desc: "An independent forecast anchored on 82 global weather model simulations (51 European + 31 American) to catch large-scale airmass errors in HRRR." },
         "Ridge Linear Residual (50% wt)": { title: "Linear Weather Adjustment", unit: "°F", agg: "50% blend weight", desc: "Smooth linear adjustment based on HRRR winds, clouds, humidity, snow cover, and upper-level temperatures." },
         "L1-GBDT Nonlinear Residual (50% wt)": { title: "Tree-Based Weather Adjustment", unit: "°F", agg: "50% blend weight", desc: "Captures nonlinear combinations like clear calm nights or snowpack cooling that simple straight-line equations miss." },
-
-        // --- Core HRRR Predictors ---
         hrrr_ext_t: { title: isMin ? "Raw HRRR Overnight Low" : "Raw HRRR Afternoon High", unit: "°F", agg: isMin ? "Window min" : "Window max", desc: "Unadjusted 2-meter extreme temperature simulated by HRRR during this forecast window." },
         hrrr_win_temp: { title: "HRRR Average Temperature", unit: "°F", agg: "Window average", desc: "Average HRRR surface temperature across the entire forecast window." },
         hrrr_win_dp2m: { title: "HRRR Surface Dewpoint", unit: "°F", agg: "Window average", desc: "Average surface moisture (dewpoint). Drier air allows much sharper overnight cooling and faster daytime heating." },
@@ -546,84 +641,13 @@
         sin_doy_2: { title: "Monsoon / Shoulder Season Cycle", unit: "unitless", agg: "Semi-annual curve", desc: "Captures Arizona's twice-yearly shifts (like dry June heat vs. humid July–August monsoon)." },
         cos_doy_2: { title: "Seasonal Transition Cycle", unit: "unitless", agg: "Semi-annual curve", desc: "Captures spring and autumn radiative transitions." },
         norm_t: { title: "Station Normal Temperature", unit: "°F", agg: "Historical daily average", desc: "Typical temperature for this exact station and calendar date." },
-
-        // --- Boundary-Layer & Trajectory Predictors ---
-        hrrr_min_dp2m: { title: "Lowest Dewpoint in Window", unit: "°F", agg: "Window minimum", desc: "Driest moisture level during the period, setting a floor for overnight cooling." },
-        hrrr_t_minus_mindp: { title: "Room Left to Cool (T − Min Td)", unit: "°F", agg: "Spread to dewpoint", desc: "Gap between HRRR's temperature and the lowest dewpoint—shows how much extra radiative or evaporative cooling is possible." },
         rci_clear_calm: { title: "Clear & Calm Cooling Index", unit: "0–1", agg: "Clear skies × light wind", desc: "Near 1.0 when skies are clear and winds are calm—the exact setup where valleys get much colder than raw HRRR predicts." },
-        rci_dry: { title: "Dry Clear-Calm Cooling Index", unit: "°F", agg: "Clear-calm × dry air", desc: "Combines clear skies, calm winds, and dry air to flag nights with extreme basin cold-air pooling." },
-        snow_clear_calm: { title: "Snowpack Clear-Calm Index", unit: "0–1", agg: "Snow cover × clear-calm", desc: "Flags snow-covered ground under clear, calm skies where HRRR often misses extreme sub-freezing drops." },
         inv_proxy_700_2m: { title: "Inversion Strength (Aloft − Surface)", unit: "°F", agg: "700 mb T − Surface T", desc: "Compares mountain-top air to the surface; positive values show trapped cold air beneath warmer air aloft." },
-        wspd10_log: { title: "Light-Wind Sensitivity", unit: "index", agg: "Log wind speed", desc: "Highlights the critical difference between dead calm (0–2 kt) and a light breeze (5–6 kt) that disrupts cold pools." },
-        hrrr_t_swing: { title: "Forecast Temperature Swing", unit: "°F", agg: "Window change", desc: "How many degrees HRRR expects temperatures to rise or fall during this window." },
-        hrrr_dpt_drop: { title: "Dewpoint Drop in Window", unit: "°F", agg: "Drying trend", desc: "How much the air dries out during the period due to afternoon mixing or a frontal passage." },
-        u10_x_rci: { title: "East/West Cold Drainage Flow", unit: "kt", agg: "U-wind × clear-calm", desc: "Captures gentle east/west hillside cold-air drainage on clear, quiet nights." },
-        v10_x_rci: { title: "North/South Cold Drainage Flow", unit: "kt", agg: "V-wind × clear-calm", desc: "Captures gentle north/south hillside cold-air drainage on clear, quiet nights." },
-        inv_x_rci: { title: "Trapped Valley Inversion Index", unit: "°F", agg: "Inversion × clear-calm", desc: "Combines inversion strength with clear/calm skies to detect stubborn cold pools." },
-        ext_pos_frac: { title: "Timing of High/Low in Window", unit: "0–1", agg: "0 = early, 1 = late", desc: "Shows whether the high or low happens at the usual time or early/late due to a passing weather front." },
-        ext_minus_win_mean: { title: "Peak / Dip Sharpness", unit: "°F", agg: "Extreme − average", desc: "How sharply the coldest or warmest hour stands out compared to the rest of the window." },
-        ext_3hr_diff: { title: "Brief Spike / Dip Check", unit: "°F", agg: "Extreme vs. top 3 hrs", desc: "Checks if the peak/low is a brief 1-hour spike or a sustained 3-hour plateau." },
-        wspd_at_ext: { title: "Wind Speed at Peak/Low Hour", unit: "kt", agg: "At extreme hour", desc: "Surface wind right when the coldest or warmest temperature occurs." },
-        tcdc_at_ext: { title: "Cloud Cover at Peak/Low Hour", unit: "%", agg: "At extreme hour", desc: "Cloud cover right when the coldest or warmest temperature occurs." },
-        rh_at_ext: { title: "Humidity at Peak/Low Hour", unit: "%", agg: "At extreme hour", desc: "Relative humidity right when the coldest or warmest temperature occurs." },
-        dlwrf_at_ext: { title: "Downward Heat at Peak/Low Hour", unit: "W/m²", agg: "At extreme hour", desc: "Infrared cloud/moisture warmth at the exact hour of the forecast high or low." },
-        rci_at_ext: { title: "Clear-Calm Index at Peak/Low", unit: "0–1", agg: "At extreme hour", desc: "Clear/calm decoupling strength at the exact hour of the forecast extreme." },
-        wspd10_max_win: { title: "Strongest Wind Gust in Window", unit: "kt", agg: "Window max", desc: "Peak surface wind during the window, which can briefly mix out cold air." },
-        tcdc_max_win: { title: "Thickest Cloud Cover in Window", unit: "%", agg: "Window max", desc: "Peak cloud cover during the window, flagging passing cloud decks." },
-        d_tmp700_win: { title: "Warming/Cooling Aloft", unit: "°C", agg: "700 mb change", desc: "Whether warmer (+) or colder (−) air is moving in overhead during the window." },
-        abs_d_tmp700_win: { title: "Airmass Change Strength", unit: "°C", agg: "Magnitude of change", desc: "How rapidly the broader airmass is changing due to a passing storm or front." },
-        d_hgt500_win: { title: "Building Ridge / Deepening Trough", unit: "m", agg: "500 mb height change", desc: "Rising heights signal building high pressure; falling heights signal an approaching trough." },
-        d_pwat_win: { title: "Moisture Surge / Drying Trend", unit: "mm", agg: "Moisture change", desc: "Whether atmospheric moisture is increasing or drying out across the window." },
-        pre_mean_t: { title: "Temperature 6 Hours Prior", unit: "°F", agg: "Prior 6h average", desc: "How warm or cold it was right before this window began." },
-        pre_dswrf_mean: { title: "Sunshine 6 Hours Prior", unit: "W/m²", agg: "Prior 6h average", desc: "How much sun heated the ground before evening cooling started." },
-        evap_cool_proxy: { title: "Rain-Cooled Downdraft Proxy", unit: "index", agg: "Rain × dry air", desc: "Flags dry-air rain/virga setups where evaporating rain sharply cools the surface." },
-
-        // --- Nearby Stations & Past Analogs ---
-        meso_ridge_t_diff: { title: "Nearby Ridgetop vs. Station Temp", unit: "°F", agg: "Terrain comparison", desc: "Compares HRRR temperatures on surrounding higher terrain against this site to spot valley cold-air trapping." },
-        meso_reg_t_anom: { title: "Station vs. 5 Nearby Sites", unit: "°F", agg: "Local anomaly", desc: "How much warmer or colder HRRR puts this station compared to its 5 nearest neighbors (adjusted for elevation)." },
-        meso_reg_t_spread: { title: "Temperature Spread Across Neighbors", unit: "°F", agg: "5-neighbor spread", desc: "Large differences among nearby stations indicate a sharp front or strong terrain gradient." },
-        meso_upwind_snow: { title: "Snow Depth on Higher Terrain", unit: "in", agg: "Higher-neighbor max", desc: "Snowpack on surrounding high ridges that can drain chilled air into nearby valleys." },
-        meso_reg_tcdc: { title: "Regional Cloud Cover (5 Neighbors)", unit: "%", agg: "5-neighbor average", desc: "Smoothed cloud cover across nearby stations to reduce single-grid-point cloud noise." },
-        meso_reg_qpf: { title: "Regional Precipitation (5 Neighbors)", unit: "in", agg: "5-neighbor average", desc: "Average rainfall/snowfall across nearby stations to smooth localized shower placement." },
-        anen_med_res: { title: "Similar Past Days Error", unit: "°F", agg: "25-analog median", desc: "Typical HRRR error on the 25 closest historical weather days at this station." },
-        anen_iqr_res: { title: "Past Analog Uncertainty", unit: "°F", agg: "25-analog spread", desc: "How consistent or variable HRRR's error has been in similar past weather regimes." },
-
-        // --- Global Weather Models (GFS, ECMWF, GEFS) ---
-        gfs_bc_diff_hrrr: { title: "GFS vs. HRRR Difference", unit: "°F", agg: "Bias-corrected GFS − HRRR", desc: "How much warmer (+) or colder (−) the NOAA GFS global model is compared to HRRR." },
-        gfs_win_rh_diff: { title: "GFS vs. HRRR Humidity Diff", unit: "%", agg: "GFS − HRRR", desc: "Difference in surface humidity between GFS and HRRR." },
-        gfs_tcdc_diff: { title: "GFS vs. HRRR Cloud Diff", unit: "%", agg: "GFS − HRRR", desc: "Disagreement in cloud cover between GFS and HRRR." },
-        gfs_t_swing: { title: "GFS Temperature Swing", unit: "°F", agg: "Window change", desc: "Temperature change simulated by the global GFS model." },
-        ifs_mean_bc_diff_hrrr: { title: "European Ensemble vs. HRRR", unit: "°F", agg: "51-member ECMWF − HRRR", desc: "Difference between the 51-member European (ECMWF) ensemble average and HRRR." },
-        ifs_ctrl_bc_diff_hrrr: { title: "European Control vs. HRRR", unit: "°F", agg: "ECMWF control − HRRR", desc: "Difference between the main unperturbed European model and HRRR." },
-        ifs_ens_std_t: { title: "European Ensemble Spread", unit: "°F", agg: "51-member spread", desc: "How much the 51 European simulations disagree (larger = lower forecast confidence)." },
-        ifs_ens_iqr_t: { title: "European Ensemble Range (P90−P10)", unit: "°F", agg: "10th to 90th pct", desc: "Temperature spread from the colder 10th percentile to warmer 90th percentile of European simulations." },
-        ifs_ens_skew_t: { title: "European Ensemble Tilt", unit: "°F", agg: "Warm vs. cold tail", desc: "Shows whether European ensemble outliers lean noticeably warmer or colder than average." },
-        ifs_p10_bc_diff_hrrr: { title: "Cold-End European vs. HRRR", unit: "°F", agg: "ECMWF 10th pct − HRRR", desc: "Colder end of the European ensemble compared against HRRR." },
-        ifs_p90_bc_diff_hrrr: { title: "Warm-End European vs. HRRR", unit: "°F", agg: "ECMWF 90th pct − HRRR", desc: "Warmer end of the European ensemble compared against HRRR." },
-        ifs_h500_diff: { title: "European vs. HRRR Upper-Air Pattern", unit: "m", agg: "500 mb height diff", desc: "Shows whether the European model has a stronger ridge or deeper trough than HRRR." },
-        ifs_h500_std: { title: "Upper-Air Pattern Uncertainty", unit: "m", agg: "51-member Z500 spread", desc: "Uncertainty in storm timing or ridge strength across the 51 European members." },
-        mm_consensus_diff_hrrr: { title: "3-Model Average vs. HRRR", unit: "°F", agg: "Avg(HRRR,GFS,ECMWF) − HRRR", desc: "Shows whether HRRR is running warmer or colder than the 3-model consensus." },
-        mm_3way_spread: { title: "3-Model Disagreement", unit: "°F", agg: "HRRR/GFS/ECMWF spread", desc: "How far apart HRRR, GFS, and ECMWF are from each other." },
-        mm_has_gfs: { title: "Live GFS Data Available", unit: "0/1", agg: "Data flag", desc: "1 when live GFS guidance was available for this cycle." },
-        mm_has_ifs: { title: "Live ECMWF Data Available", unit: "0/1", agg: "Data flag", desc: "1 when live 51-member European ensemble data was available." },
-        gefs_mean_bc_diff_hrrr: { title: "American Ensemble (GEFS) vs. HRRR", unit: "°F", agg: "31-member GEFS − HRRR", desc: "Difference between the 31-member NOAA GEFS ensemble average and HRRR." },
-        gefs_ctrl_bc_diff_hrrr: { title: "GEFS Control vs. HRRR", unit: "°F", agg: "GEFS control − HRRR", desc: "Difference between the main GEFS control run and HRRR." },
-        gefs_ens_std_t: { title: "American Ensemble Spread", unit: "°F", agg: "31-member spread", desc: "How much the 31 GEFS members disagree on surface temperature." },
-        gefs_p10_bc_diff_hrrr: { title: "Cold-End GEFS vs. HRRR", unit: "°F", agg: "GEFS 10th pct − HRRR", desc: "Colder end of the GEFS ensemble compared to HRRR." },
-        gefs_p90_bc_diff_hrrr: { title: "Warm-End GEFS vs. HRRR", unit: "°F", agg: "GEFS 90th pct − HRRR", desc: "Warmer end of the GEFS ensemble compared to HRRR." },
-        ifs_minus_gefs_diff: { title: "European vs. American Ensemble", unit: "°F", agg: "ECMWF − GEFS", desc: "Difference between the European and American global ensemble averages." },
         super82_mean_diff_hrrr: { title: "82-Member Global Ensemble vs. HRRR", unit: "°F", agg: "Global 82-mem − HRRR", desc: "How much warmer (+) or colder (−) the combined 82-member global ensemble is compared to HRRR." },
-        super82_spread_t: { title: "82-Member Ensemble Uncertainty", unit: "°F", agg: "Combined spread", desc: "Overall temperature spread across all 82 global ensemble members." },
-        super82_skew_t: { title: "82-Member Ensemble Tilt", unit: "°F", agg: "Distribution tilt", desc: "Whether global ensemble risk tilts toward a warmer or colder surprise." },
         super82_sig_to_spread: { title: "Global Disagreement Confidence", unit: "σ", agg: "Difference ÷ spread", desc: "High when all 82 global members tightly agree against HRRR; low when models are noisy." },
-        mm_4way_spread: { title: "4-Model Disagreement", unit: "°F", agg: "HRRR/GFS/ECMWF/GEFS", desc: "Spread across all four weather modeling systems." },
-        mm_has_gefs: { title: "Live GEFS Data Available", unit: "0/1", agg: "Data flag", desc: "1 when live 31-member GEFS data was available." },
-
-        // --- Recent Error Memory ---
+        anen_med_res: { title: "Similar Past Days Error", unit: "°F", agg: "25-analog median", desc: "Typical HRRR error on the 25 closest historical weather days at this station." },
         lag_hrrr_bias_7d: { title: "Recent 7-Day HRRR Bias", unit: "°F", agg: "Past week (≥48h lag)", desc: "Tracks whether HRRR has been running consistently too warm or too cold here over the past week." },
-        lag_hrrr_analog_bias_14d: { title: "Recent 2-Week HRRR Bias", unit: "°F", agg: "Past 14 days (≥48h lag)", desc: "Longer 2-week trend in HRRR bias—helpful during persistent snowpack or dry spells." },
         lag_global_bias_10d: { title: "Recent 10-Day Global Model Bias", unit: "°F", agg: "Past 10 days (≥48h lag)", desc: "Tracks recent bias in the 82-member global ensemble at this station." },
-        lag_global_vs_hrrr_skill_10d: { title: "Recent Global vs. HRRR Accuracy", unit: "°F", agg: "10-day skill edge", desc: "Positive when global ensembles have been more accurate than HRRR here over the past 10 days." },
         lag_obs_anom_2d: { title: "Recent Temperature Departure", unit: "°F", agg: "Recent Obs − Normal", desc: "How far above or below normal observed temperatures have been recently, reflecting local ground/snow conditions." }
       };
 
@@ -636,12 +660,10 @@
           timeDetail: "Uses only completed observations at least 48 hours old"
         };
       }
-
       if (catalog[term]) {
         const entry = catalog[term];
         return { ...entry, timeDetail: `${entry.agg} • Window: ${winText}` };
       }
-
       const pretty = term.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
       return {
         title: pretty,
@@ -701,11 +723,8 @@
 
         const p = getPeriodByKey(stn, activeModel, selectedPeriodKey);
         const tileName = getMapTileLabel(stn);
-        let tempVal = null;
-        if (p) {
-          tempVal = activeModel === "raw" ? p.raw_hrrr_f : p.mos_f;
-        }
-        const badge = (tempVal !== null && tempVal !== undefined) ? `${tileName}: ${tempVal.toFixed(0)}°` : tileName;
+        const tempVal = getDisplayValue(stn, activeModel, p);
+        const badge = (tempVal !== null && tempVal !== undefined) ? `${tileName}: ${tempVal.toFixed(0)}°` : `${tileName}: --`;
         const icon = L.divIcon({
           className: "",
           html: `<div class="${getPinClass(stn.network)}" title="${stn.id} — ${stn.name} (${NETWORK_LABELS[stn.network] || stn.network})">${badge}</div>`,
@@ -723,7 +742,7 @@
 
     map.on("zoomend", renderMarkers);
 
-    // --- Unified Forecast Matrix ---
+    // --- Unified Forecast Matrix (Original, Super, Hyper, NWS NDFD, NBM, Raw HRRR) ---
     function renderForecastMatrix(stn) {
       const basePeriods = getModelPeriods(stn, "hyper");
       if (!basePeriods.length) return;
@@ -735,39 +754,35 @@
       const tbody = document.getElementById("matrix-body");
 
       thead.innerHTML = `<tr>
-        <th class="col-model">Forecast Model</th>
+        <th class="col-model">Forecast Product</th>
         ${basePeriods.map(p => `<th>${p.label}<span class="p-date">${p.verify_date}</span></th>`).join("")}
       </tr>`;
 
-      const rowSpecs = [
-        { key: "hyper",    label: "Hyper MOS" },
-        { key: "super",    label: "Super MOS" },
-        { key: "original", label: "Original MOS" },
-        { key: "raw",      label: "Raw HRRR" }
-      ];
-
       tbody.innerHTML = "";
-      rowSpecs.forEach(row => {
-        if (row.key !== "raw" && (!stn.models || !stn.models[row.key])) {
+      TABLE_ROWS.forEach(row => {
+        if (["original", "super", "hyper"].includes(row.key) && (!stn.models || !stn.models[row.key])) {
           if (!(row.key === "original" && stn.periods && stn.periods.length)) return;
         }
         const tr = document.createElement("tr");
         const tdLbl = document.createElement("td");
         tdLbl.className = "model-name";
-        tdLbl.textContent = row.label;
+        tdLbl.innerHTML = `<div class="model-title">${row.label}</div><div class="model-desc">${row.desc}</div>`;
         tr.appendChild(tdLbl);
 
         basePeriods.forEach(bp => {
           const p = getPeriodByKey(stn, row.key, bp.key);
+          const val = getDisplayValue(stn, row.key, p);
           const td = document.createElement("td");
           const isSelected = (activeModel === row.key && selectedPeriodKey === bp.key);
-          td.className = `matrix-cell ${bp.kind} ${isSelected ? "selected" : ""}`;
 
-          if (p) {
-            const val = row.key === "raw" ? p.raw_hrrr_f : p.mos_f;
+          if (val !== null && val !== undefined) {
+            td.className = `matrix-cell ${bp.kind} ${isSelected ? "selected" : ""}`;
             let subHtml = "";
             if (row.key === "raw") {
               subHtml = `Holdout: ${p.holdout_raw_mae}°F`;
+            } else if (row.key === "ndfd" || row.key === "nbm") {
+              const diff = val - p.raw_hrrr_f;
+              subHtml = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}° vs Raw`;
             } else {
               const sign = p.delta_f >= 0 ? "+" : "";
               const fb = p.used_raw_fallback ? `<span class="fb-pill" title="Using Raw HRRR fallback">RAW</span>` : "";
@@ -787,7 +802,8 @@
               renderStation(selectedStn);
             };
           } else {
-            td.innerHTML = `<div class="m-temp">--</div>`;
+            td.className = `matrix-cell empty ${bp.kind}`;
+            td.innerHTML = `<div class="m-temp">--</div><div class="m-sub">N/A</div>`;
           }
           tr.appendChild(td);
         });
@@ -795,15 +811,43 @@
       });
     }
 
-    // --- Past 7-Day Winner + Verification Chart ---
+    // --- Past 7-Day Verification + Persistent Multi-Series Toggles ---
+    function renderSeriesToggleBar(stn) {
+      const bar = document.getElementById("series-toggle-bar");
+      bar.innerHTML = "";
+      CHART_SERIES_SPECS.forEach(spec => {
+        const isActive = visibleChartSeries.has(spec.key);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `series-pill ${isActive ? "active" : ""}`;
+        btn.style.setProperty("--pill-color", spec.color);
+        btn.innerHTML = `<span class="series-dot"></span><span>${spec.label}</span>`;
+        btn.onclick = () => {
+          userCustomizedChartSeries = true;
+          if (visibleChartSeries.has(spec.key)) visibleChartSeries.delete(spec.key);
+          else visibleChartSeries.add(spec.key);
+          renderVerificationChart(stn);
+        };
+        bar.appendChild(btn);
+      });
+    }
+
     function renderVerificationChart(stn) {
       const verifAll = stn.past_7d_verification;
       const verif = verifAll ? verifAll[activeVerifCycle] : null;
       const winnerTextEl = document.getElementById("verif-winner-text");
       const chipsEl = document.getElementById("verif-mae-chips");
 
+      // Default to Observed + Best 7d MOS + NWS NDFD until the user manually customizes toggles
+      if (!userCustomizedChartSeries) {
+        const bestMos = getBest7dMosKey(verif, activeVerifKind);
+        visibleChartSeries = new Set(["obs", bestMos, "ndfd"]);
+      }
+
+      renderSeriesToggleBar(stn);
+
       if (!verif || !verif[activeVerifKind]) {
-        winnerTextEl.textContent = `Past 7-Day Leader (${activeVerifCycle} ${activeVerifKind === "min" ? "Min T" : "Max T"}): Pending observations`;
+        winnerTextEl.textContent = `Past 7-Day Winner (${activeVerifCycle} ${activeVerifKind === "min" ? "Min T" : "Max T"}): Pending observations`;
         chipsEl.innerHTML = "";
         return;
       }
@@ -811,11 +855,11 @@
       const rows = verif[activeVerifKind];
       const kindLabel = activeVerifKind === "min" ? "Min T" : "Max T";
       const candidates = [
-        { id: "hyper",    label: "Hyper MOS",    mae: verif[`${activeVerifKind}_hyper_mae`] },
-        { id: "super",    label: "Super MOS",    mae: verif[`${activeVerifKind}_super_mae`] },
         { id: "original", label: "Original MOS", mae: verif[`${activeVerifKind}_mos_mae`] },
-        { id: "nbm",      label: "NBM",          mae: verif[`${activeVerifKind}_nbm_mae`] },
+        { id: "super",    label: "Super MOS",    mae: verif[`${activeVerifKind}_super_mae`] },
+        { id: "hyper",    label: "Hyper MOS",    mae: verif[`${activeVerifKind}_hyper_mae`] },
         { id: "ndfd",     label: "NWS NDFD",     mae: verif[`${activeVerifKind}_ndfd_mae`] },
+        { id: "nbm",      label: "NBM",          mae: verif[`${activeVerifKind}_nbm_mae`] },
         { id: "raw",      label: "Raw HRRR",     mae: verif[`${activeVerifKind}_raw_mae`] }
       ].filter(c => c.mae !== null && c.mae !== undefined);
 
@@ -832,94 +876,55 @@
         chipsEl.innerHTML = "";
       }
 
-      const chartMosModel = activeModel === "raw" ? "hyper" : activeModel;
-      const modelLbl = MODEL_META[chartMosModel]?.label || "Hyper MOS";
-      const mosColor = activeVerifKind === "min" ? cssVar("--min-color") : cssVar("--max-color");
-      const nbmCycMap = { "00Z": "01Z", "06Z": "07Z", "12Z": "13Z", "18Z": "19Z" };
-      const nbmLbl = `NBM (${nbmCycMap[activeVerifCycle] || activeVerifCycle})`;
+      const fieldMap = {
+        obs:      r => r.obs_f,
+        original: r => r.mos_f,
+        super:    r => r.super_mos_f ?? null,
+        hyper:    r => r.hyper_mos_f ?? null,
+        ndfd:     r => r.ndfd_f ?? null,
+        nbm:      r => r.nbm_f ?? null,
+        raw:      r => r.raw_f
+      };
 
-      const seriesData = rows.map(r => {
-        if (chartMosModel === "hyper") return r.hyper_mos_f ?? r.super_mos_f ?? r.mos_f;
-        if (chartMosModel === "super") return r.super_mos_f ?? r.mos_f;
-        return r.mos_f;
+      const datasets = [];
+      CHART_SERIES_SPECS.forEach((spec, idx) => {
+        if (!visibleChartSeries.has(spec.key)) return;
+        if (spec.isBar) {
+          datasets.push({
+            type: "bar",
+            label: "Observed (°F)",
+            data: rows.map(fieldMap.obs),
+            backgroundColor: cssVar("--obs-bar-bg"),
+            borderColor: cssVar("--obs-bar-border"),
+            borderWidth: 1,
+            borderRadius: 4,
+            order: 10
+          });
+        } else {
+          datasets.push({
+            type: "line",
+            label: `${spec.label} (°F)`,
+            data: rows.map(fieldMap[spec.key]),
+            borderColor: spec.color,
+            backgroundColor: spec.color,
+            borderWidth: spec.key === "hyper" ? 2.6 : 2.1,
+            borderDash: spec.dash || [],
+            pointRadius: 3.5,
+            spanGaps: true,
+            tension: 0.2,
+            order: idx
+          });
+        }
       });
 
       const vCtx = document.getElementById("verifChart").getContext("2d");
       if (verifChartInstance) verifChartInstance.destroy();
 
-      const datasets = [
-        {
-          type: "bar",
-          label: "Observed (°F)",
-          data: rows.map(r => r.obs_f),
-          backgroundColor: cssVar("--obs-bar-bg"),
-          borderColor: cssVar("--obs-bar-border"),
-          borderWidth: 1,
-          borderRadius: 4,
-          order: 5
-        },
-        {
-          type: "line",
-          label: `${activeVerifCycle} ${modelLbl} (°F)`,
-          data: seriesData,
-          borderColor: mosColor,
-          backgroundColor: mosColor,
-          borderWidth: 2.6,
-          pointRadius: 4,
-          spanGaps: true,
-          tension: 0.2,
-          order: 1
-        },
-        {
-          type: "line",
-          label: `${activeVerifCycle} NWS NDFD (°F)`,
-          data: rows.map(r => r.ndfd_f ?? null),
-          borderColor: "#10b981",
-          backgroundColor: "#10b981",
-          borderWidth: 2.2,
-          borderDash: [4, 3],
-          pointRadius: 3.5,
-          spanGaps: true,
-          tension: 0.2,
-          order: 2
-        },
-        {
-          type: "line",
-          label: `${nbmLbl} (°F)`,
-          data: rows.map(r => r.nbm_f ?? null),
-          borderColor: "#a78bfa",
-          backgroundColor: "#a78bfa",
-          borderWidth: 2,
-          borderDash: [6, 3],
-          pointRadius: 3.5,
-          spanGaps: true,
-          tension: 0.2,
-          hidden: true,
-          order: 3
-        },
-        {
-          type: "line",
-          label: `${activeVerifCycle} Raw HRRR (°F)`,
-          data: rows.map(r => r.raw_f),
-          borderColor: "#f43f5e",
-          backgroundColor: "#f43f5e",
-          borderWidth: 1.8,
-          borderDash: [5, 4],
-          pointRadius: 3,
-          spanGaps: true,
-          tension: 0.2,
-          hidden: activeModel !== "raw",
-          order: 4
-        }
-      ];
-
       verifChartInstance = new Chart(vCtx, {
         data: { labels: rows.map(r => r.label), datasets },
         options: {
           responsive: true,
-          plugins: {
-            legend: { labels: { color: cssVar("--chart-legend"), boxWidth: 12, font: { size: 11 } } }
-          },
+          plugins: { legend: { display: false } },
           scales: {
             x: { ticks: { color: cssVar("--chart-tick") }, grid: { color: cssVar("--chart-grid") } },
             y: { ticks: { color: cssVar("--chart-tick") }, grid: { color: cssVar("--chart-grid") } }
@@ -928,34 +933,40 @@
       });
     }
 
-    // --- Revamped Human-Friendly Breakdown ---
-    function renderBreakdownTable(activeP) {
+    // --- Plain-English "How X Works" Section ---
+    function renderBreakdownTable(stn, activeP) {
       const winText = activeP.window_desc || "";
-      const isRaw = activeModel === "raw";
+      const isBench = activeModel === "raw" || activeModel === "ndfd" || activeModel === "nbm";
       const isHyper = activeModel === "hyper" && activeP.hyper_arch;
       const isSuper = activeModel === "super" && activeP.top_drivers && !isHyper;
       const modelLabel = MODEL_META[activeModel]?.label || "MOS";
 
-      document.getElementById("breakdown-title").textContent = `How ${modelLabel} Built This Forecast — ${activeP.label} (${activeP.verify_date})`;
+      document.getElementById("breakdown-title").textContent = `How ${modelLabel} Works`;
 
-      document.getElementById("breakdown-window").textContent = (!isRaw && activeP.used_raw_fallback)
+      document.getElementById("breakdown-window").textContent = (!isBench && activeP.used_raw_fallback)
         ? `⚠️ Using Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F) because historical testing showed Raw HRRR (${activeP.holdout_raw_mae}°F avg error) outperformed MOS (${activeP.holdout_mos_mae}°F) for this slot.`
-        : (winText ? `Forecast Window: ${winText} • Click any ⓘ icon for a plain-English explanation` : "Click any ⓘ icon for a plain-English explanation");
+        : (winText ? `${activeP.label} (${activeP.verify_date}) • ${winText}` : `${activeP.label} (${activeP.verify_date})`);
 
       const superBox = document.getElementById("super-explainer");
       const driversWrap = document.getElementById("super-drivers-wrap");
       const tbody = document.getElementById("breakdown-body");
       tbody.innerHTML = "";
 
-      if (isRaw) {
+      if (isBench) {
+        const val = getDisplayValue(stn, activeModel, activeP);
+        const descMap = {
+          raw:  `<strong>Raw HRRR:</strong> Direct, unadjusted 2-meter temperature output from NOAA's high-resolution HRRRv4 weather model (long-term avg error at this site: <strong>${activeP.holdout_raw_mae}°F</strong>).`,
+          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service gridded forecast produced by WFO Flagstaff forecasters, synchronized to the same cycle issuance window as HRRR-MOS.`,
+          nbm:  `<strong>NBM:</strong> NOAA's National Blend of Models (2.5 km CONUS grid), combining dozens of national and global models with statistical bias correction.`
+        };
         superBox.style.display = "block";
-        superBox.innerHTML = `<strong>Raw HRRR:</strong> Direct, unadjusted 2-meter temperature output from NOAA's high-resolution HRRRv4 weather model (long-term avg error at this site: <strong>${activeP.holdout_raw_mae}°F</strong>).`;
+        superBox.innerHTML = descMap[activeModel];
         driversWrap.style.display = "none";
         tbody.innerHTML = `<tr>
-          <td><div class="pred-cell"><span class="pred-title">Unadjusted HRRR 2m Temperature</span></div></td>
-          <td class="num">${activeP.raw_hrrr_f.toFixed(1)} °F</td>
+          <td><div class="pred-cell"><span class="pred-title">${modelLabel} Forecast</span></div></td>
+          <td class="num">${val !== null && val !== undefined ? val.toFixed(1) + " °F" : "--"}</td>
           <td class="num">1.0</td>
-          <td class="num">${activeP.raw_hrrr_f.toFixed(1)}°F</td>
+          <td class="num">${val !== null && val !== undefined ? val.toFixed(1) + "°F" : "--"}</td>
         </tr>`;
         return;
       }
@@ -966,16 +977,16 @@
           : "";
         superBox.style.display = "block";
         superBox.innerHTML = activeP.kind === "min"
-          ? `<strong>How Hyper MOS works here:</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then blends 5 complementary weather models using local cooling physics, nearby stations, similar past weather days, and 82 global ensemble forecasts (ECMWF + GEFS).${s82Info}`
-          : `<strong>How Hyper MOS works here:</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then blends 7 complementary models that factor in cloud/afternoon risk, 82 global ensemble forecasts, and recent station bias trends.${s82Info}`;
+          ? `<strong>Hyper MOS (Overnight Low):</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then blends 5 complementary weather models using local cooling physics, nearby stations, similar past weather days, and 82 global ensemble forecasts (ECMWF + GEFS).${s82Info}`
+          : `<strong>Hyper MOS (Afternoon High):</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then blends 7 complementary models that factor in cloud/afternoon risk, 82 global ensemble forecasts, and recent station bias trends.${s82Info}`;
         driversWrap.style.display = activeP.top_drivers ? "block" : "none";
       } else if (isSuper) {
         superBox.style.display = "block";
-        superBox.innerHTML = `<strong>How Super MOS works here:</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then applies a 50/50 blend of a smooth linear adjustment and a tree-based pattern model using local winds, clouds, humidity, and snow cover, plus a small recent-error nudge (${activeP.ewma_obs_days ?? 0} recent days).`;
+        superBox.innerHTML = `<strong>Super MOS:</strong> Starts from Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F), then applies a 50/50 blend of a smooth linear adjustment and a tree-based pattern model using local winds, clouds, humidity, and snow cover, plus a small recent-error nudge (${activeP.ewma_obs_days ?? 0} recent days).`;
         driversWrap.style.display = activeP.top_drivers ? "block" : "none";
       } else {
         superBox.style.display = "block";
-        superBox.innerHTML = `<strong>How Original MOS works here:</strong> Uses a classic station-specific linear equation that combines HRRR temperature, moisture, winds, clouds, and upper-air conditions to adjust the raw forecast.`;
+        superBox.innerHTML = `<strong>Original MOS:</strong> Uses a classic station-specific linear regression equation on HRRR temperature, moisture, winds, clouds, and upper-air conditions to adjust the raw forecast.`;
         driversWrap.style.display = "none";
       }
 
@@ -1000,7 +1011,7 @@
         tr.onclick = () => {
           if (openInfoTerms.has(row.term)) openInfoTerms.delete(row.term);
           else openInfoTerms.add(row.term);
-          renderBreakdownTable(activeP);
+          renderBreakdownTable(stn, activeP);
         };
         tbody.appendChild(tr);
 
@@ -1034,7 +1045,7 @@
           tr.onclick = () => {
             if (openDriverTerms.has(d.term)) openDriverTerms.delete(d.term);
             else openDriverTerms.add(d.term);
-            renderBreakdownTable(activeP);
+            renderBreakdownTable(stn, activeP);
           };
           dtbody.appendChild(tr);
 
@@ -1063,7 +1074,7 @@
       renderForecastMatrix(stn);
 
       const activeP = getPeriodByKey(stn, activeModel, selectedPeriodKey);
-      if (activeP) renderBreakdownTable(activeP);
+      if (activeP) renderBreakdownTable(stn, activeP);
 
       updateMapStatusPill();
       renderVerificationChart(stn);
