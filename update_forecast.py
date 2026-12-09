@@ -1,4 +1,4 @@
-"""
+   """
 update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
 1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 2. Fetches time-matched NBM CONUS 2.5km guidance (+1h cycle: 01Z, 07Z, 13Z, 19Z on AWS S3)
@@ -422,7 +422,7 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
     Evaluates primary `min_1` and `max_1` windows for rolling 7-day verification.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
-    target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+    target_periods = dict(sample_eqs)
     if not target_periods:
         return {}
 
@@ -640,7 +640,7 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
     live cycles and 7-day historical backfills!
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
-    target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+    target_periods = dict(sample_eqs)
     if not target_periods:
         return {}
 
@@ -1479,6 +1479,10 @@ def evaluate_synoptic_run(
                     "super": {"periods": super_periods},
                     "hyper": {"periods": hyper_periods},
                 },
+               "benchmarks": {
+                   "nbm": nbm_by_stn.get(sid, {}),
+                   "ndfd": ndfd_by_stn.get(sid, {}),
+               },
                 "hourly_curve": hourly_curve,
                 "past_7d_verification": build_station_7d_verification(sid, obs_map, hist_records, today_mst),
             }
