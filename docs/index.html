@@ -93,10 +93,22 @@
       border-color: var(--accent);
       background: var(--accent-soft);
     }
+    .week-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
     .week-nav-btn {
       color: var(--text);
-      padding: 4px 8px;
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       line-height: 1;
+      flex-shrink: 0;
     }
     .week-nav-btn:hover:not(:disabled) {
       border-color: var(--accent);
@@ -107,14 +119,19 @@
       cursor: not-allowed;
     }
     .week-range-pill {
+      display: inline-block;
+      min-width: 128px;
+      text-align: center;
       font-size: 0.73rem;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--text);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 9px;
+      padding: 4px 8px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .theme-btn {
       color: var(--text);
@@ -409,11 +426,11 @@
 
       <div class="box">
         <div class="box-head">
-          <h3 id="verif-box-title">Rolling Verification (60-Day History)</h3>
+          <h3 id="verif-box-title">Rolling Verification</h3>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <div class="btn-group" title="Browse previous weeks across the 60-day history">
+            <div class="week-nav-group" title="Browse previous weeks across the 60-day history">
               <button type="button" class="week-nav-btn" id="week-prev-btn" title="Older week">◀</button>
-              <span class="week-range-pill" id="week-range-label">Past 7d + Today</span>
+              <span class="week-range-pill" id="week-range-label">--</span>
               <button type="button" class="week-nav-btn" id="week-next-btn" title="Newer week" disabled>▶</button>
             </div>
             <div class="btn-group">
@@ -474,13 +491,12 @@
     let activeModel = "hyper";
     let activeVerifKind = "min";
     let activeVerifCycle = "06Z";
-    let activeWeekPageIdx = 0; // 0 = latest ("Past 7d + Today"), 1 = 1 week prior, etc.
+    let activeWeekPageIdx = 0; // 0 = latest week, 1 = 1 week prior, etc.
     let openInfoTerms = new Set();
     let openDriverTerms = new Set();
     let markersLayer = L.layerGroup();
     let verifChartInstance = null;
 
-    // Persistent chart series toggles (does NOT reset when clicking cells in the Forecast Comparison table)
     let userCustomizedChartSeries = false;
     let visibleChartSeries = new Set(["obs", "hyper", "ndfd"]);
 
@@ -513,6 +529,35 @@
       AZ_ASOS: "ASOS/AWOS", AZCLIMATE: "NWS COOP", USCRN: "NOAA USCRN", RAWS: "RAWS", AZ_DCP: "RAWS/DCP",
       SNOTEL: "NRCS SNOTEL", RWIS: "ADOT RWIS", ALERT: "County ALERT", CWOP: "CWOP"
     };
+
+    const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function formatUniformWeekPill(sliceObj) {
+      if (!sliceObj) return "--";
+      const fmtIso = (iso) => {
+        if (!iso || typeof iso !== "string") return null;
+        const parts = iso.split("-");
+        if (parts.length !== 3) return null;
+        const mIdx = parseInt(parts[1], 10) - 1;
+        if (isNaN(mIdx) || mIdx < 0 || mIdx > 11) return null;
+        return `${SHORT_MONTHS[mIdx]} ${parts[2]}`;
+      };
+      const s = fmtIso(sliceObj.start_date);
+      const e = fmtIso(sliceObj.end_date);
+      if (s && e) return `${s} – ${e}`;
+
+      const rows = (sliceObj.min && sliceObj.min.length) ? sliceObj.min : (sliceObj.max || []);
+      if (rows.length >= 2) {
+        const s2 = fmtIso(rows[0].date);
+        const e2 = fmtIso(rows[rows.length - 1].date);
+        if (s2 && e2) return `${s2} – ${e2}`;
+      }
+      if (sliceObj.range_label) {
+        const paren = sliceObj.range_label.match(/\(([^)]+)\)/);
+        return (paren ? paren[1] : sliceObj.range_label).replace("–", " – ");
+      }
+      return "Past 7d";
+    }
 
     // --- Light / Dark Theme Handling ---
     function applyTheme(theme) {
@@ -611,9 +656,10 @@
       if (Array.isArray(verif.pages) && verif.pages.length > 0) {
         return verif.pages;
       }
-      // Backwards-compatible fallback if all_forecasts.json hasn't been regenerated yet
       return [{
         week_offset: 0,
+        start_date: verif.start_date,
+        end_date: verif.end_date,
         range_label: verif.range_label || "Past 7d + Today",
         min: verif.min || [],
         max: verif.max || [],
@@ -944,12 +990,13 @@
         activeWeekPageIdx = Math.max(0, pages.length - 1);
       }
       const curSlice = pages[activeWeekPageIdx] || null;
+      const uniformRange = formatUniformWeekPill(curSlice);
 
-      // Update week navigation controls (◀ steps further back in time, ▶ steps toward Today)
+      // Fixed-width pill + uniform date formatting keeps ◀ and ▶ locked in place across every page
       if (prevBtn && nextBtn && rangeLblEl) {
         prevBtn.disabled = pages.length <= 1 || activeWeekPageIdx >= pages.length - 1;
         nextBtn.disabled = activeWeekPageIdx <= 0;
-        rangeLblEl.textContent = curSlice?.range_label || "Past 7d + Today";
+        rangeLblEl.textContent = uniformRange;
       }
 
       if (!userCustomizedChartSeries) {
@@ -967,7 +1014,7 @@
 
       const rows = curSlice[activeVerifKind];
       const kindLabel = activeVerifKind === "min" ? "Min T" : "Max T";
-      const windowTitle = activeWeekPageIdx === 0 ? "Past 7-Day Winner" : `Week Winner (${curSlice.range_label})`;
+      const windowTitle = activeWeekPageIdx === 0 ? "Past 7-Day Winner" : `Week Winner (${uniformRange})`;
 
       const candidates = [
         { id: "original", label: "Original MOS", mae: curSlice[`${activeVerifKind}_mos_mae`] },
