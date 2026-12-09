@@ -7,16 +7,17 @@ update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS
    explicitly unflipping GRIB2 boustrophedon row scanning (`alternativeRowScanning=1`, scan mode 80)
    so odd-row stations (like KFLG, KPRC, KSEZ, KPAN, KCMR) map to Northern AZ.
 3. Strictly enforces causal NDFD issuance cutoffs (`hrrr_init + 1h45m`: 01:45Z, 07:45Z, 13:45Z,
-   19:45Z) during both live runs and `--backfill-days N`, capturing WFO Flagstaff's afternoon
-   (>18Z) and overnight (>06Z) forecast packages available at each HRRR-MOS cycle runtime.
+   19:45Z) during both live runs and backfills, capturing WFO Flagstaff's afternoon (>18Z) and
+   overnight (>06Z) forecast packages available at each HRRR-MOS cycle runtime.
 4. Fetches the matching Northern AZ bounding-box slice of live GFS 0.25°, 51-mem IFS ENS,
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
 5. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
 6. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
    before 23:00 UTC (4:00 PM MST) or Today's Morning Min before 15:00 UTC (8:00 AM MST).
-7. Retains 60 days of verification history, provides paged 8-day week slices for rolling
-   verification, and selects `"best_7d"` via recency-weighted exponential decay MAE.
+7. Retains 60 days of verification history, backfills NBM + NDFD across the full 60-day
+   retention window whenever backfill is triggered, provides paged 8-day week slices, and
+   selects `"best_7d"` via recency-weighted exponential decay MAE.
 """
 import argparse
 import datetime as _dt
@@ -130,7 +131,6 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str,
         ("original", "mos_f", f"{kind}_mos_wmae", f"{kind}_mos_mae"),
     )
 
-    # 1. Active synoptic cycle recency-weighted MAE (requiring >= BEST_SCHEMA_MIN_OBS verified days)
     cyc_rows = _extract_full_rows_for_cycle_kind(cyc_v, kind)
     cyc_scores = {}
     for sch, field, wmae_key, _ in schema_specs:
@@ -147,7 +147,6 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str,
     if cyc_scores:
         return _select_schema_with_margin(cyc_scores, incumbent="hyper")
 
-    # 2. Fallback: pooled recency-weighted MAE across all cycles for this station & kind
     decay = _math.log(2.0) / BEST_SCHEMA_HALFLIFE_DAYS
     pooled_scores = {}
     for sch, field, _, _ in schema_specs:
@@ -176,7 +175,6 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str,
     if pooled_scores:
         return _select_schema_with_margin(pooled_scores, incumbent="hyper")
 
-    # 3. Secondary fallback: any available unweighted MAE on active cycle or across cycles
     fallback_scores = {}
     for sch, _, _, mae_key in schema_specs:
         val = cyc_v.get(mae_key)
@@ -354,7 +352,6 @@ HIST_SCHEMA_VERSION = 3
 NDFD_CONUS_BASE = "https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.conus/VP.001-003"
 NDFD_S3_BASE = "https://noaa-ndfd-pds.s3.amazonaws.com"
 
-# Official CONUS 2.5km Days 1-3 (VP.001-003) WMO super-headings in s3://noaa-ndfd-pds/wmo/
 NDFD_S3_ELEMENTS = {
     "max":  {"folder": "maxt", "wmo_prefixes": ("YGUZ98_KWBN",), "tgftp": "ds.maxt.bin"},
     "min":  {"folder": "mint", "wmo_prefixes": ("YHUZ98_KWBN",), "tgftp": "ds.mint.bin"},
@@ -551,15 +548,21 @@ def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: d
         return {}
 
 
-def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict) -> dict:
+def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict, primary_only: bool = False) -> dict:
     """
     Fetches the NBM run corresponding to the same operational window as the HRRR-MOS cycle:
       - Primary: NBM +1h cycle (01Z for 00Z HRRR, 07Z for 06Z, 13Z for 12Z, 19Z for 18Z),
         which ingests that HRRR run and posts around :40-:45 past the hour.
       - Fallback: Same-hour NBM cycle (00Z, 06Z, 12Z, 18Z) if the +1h cycle hasn't posted yet.
+    When `primary_only=True` (used during historical backfills), only `min_1` and `max_1` lead hours
+    are fetched to cut S3 requests per historical cycle by ~35%.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
-    target_periods = dict(sample_eqs)
+    target_periods = (
+        {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+        if primary_only
+        else dict(sample_eqs)
+    )
     if not target_periods:
         return {}
 
@@ -767,7 +770,7 @@ def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
         return []
 
 
-def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict, allow_tgftp_fallback: bool = True) -> dict:
+def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict, allow_tgftp_fallback: bool = True, primary_only: bool = False) -> dict:
     """
     Fetches time-matched NWS CONUS NDFD guidance available at the operational runtime of `hrrr_init`
     (`cutoff_utc = hrrr_init + 1h45m`: 01:45Z, 07:45Z, 13:45Z, 19:45Z) from NOAA's AWS Open Data
@@ -775,7 +778,11 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
     NOAA TGFTP only on the active live cycle if S3 lags by a few minutes.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
-    target_periods = dict(sample_eqs)
+    target_periods = (
+        {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
+        if primary_only
+        else dict(sample_eqs)
+    )
     if not target_periods:
         return {}
 
@@ -1214,11 +1221,7 @@ def _build_8d_verification_slice(
     """Builds one 8-day verification slice ending on `end_date` (`end_date - 7d` .. `end_date`)."""
     eval_dates = [end_date - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
     start_dt, end_dt = eval_dates[0], eval_dates[-1]
-    range_label = (
-        f"Past 7d + Today ({start_dt.strftime('%b %d')}–{end_dt.strftime('%b %d')})"
-        if week_offset == 0
-        else f"{start_dt.strftime('%b %d')}–{end_dt.strftime('%b %d')}"
-    )
+    range_label = f"{start_dt.strftime('%b %d')} – {end_dt.strftime('%b %d')}"
     slice_out = {
         "week_offset": week_offset,
         "start_date": start_dt.isoformat(),
@@ -1277,7 +1280,7 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
     """
     stn_hist = hist_records.get(stn_id, {})
     earliest_cutoff = today_mst - datetime.timedelta(days=HISTORY_RETENTION_DAYS)
-    max_week_offsets = (HISTORY_RETENTION_DAYS // 7) + 1  # Up to 9 weekly pages (~64d span clipped to available data)
+    max_week_offsets = (HISTORY_RETENTION_DAYS // 7) + 1
 
     by_cycle = {}
     for cyc in ALL_CYCLES:
@@ -1325,7 +1328,6 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
             "weeks": {str(pg["week_offset"]): pg for pg in pages},
         }
 
-        # Compute 60-day recency-weighted MAEs (~6d half-life) for dynamic "best_7d" schema selection
         full_dates = [today_mst - datetime.timedelta(days=d) for d in range(HISTORY_RETENTION_DAYS, -1, -1)]
         for kind in ("min", "max"):
             full_rows = []
@@ -1402,8 +1404,7 @@ def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: 
     """
     Checks whether >10% of stations are missing `hyper_mos_f`, `nbm_f`, or `ndfd_f`
     for primary `min_1`/`max_1` windows of `(init_dt, cyc)`.
-    Returns `(needs_mos, needs_nbm, needs_ndfd)` so backfill skips expensive HRRR/Icechunk downloads
-    when MOS is already saved and only NBM/NDFD benchmarks need backfilling!
+    Returns `(needs_mos, needs_nbm, needs_ndfd)`.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][cyc]
     checks = []
@@ -1440,14 +1441,14 @@ def backfill_benchmarks_only_for_run(
     need_nbm: bool,
     need_ndfd: bool,
 ) -> None:
-    """Fast benchmark-only backfill: populates missing NBM and/or historical S3 NDFD without re-downloading 36 HRRR GRIBs."""
+    """Fast benchmark-only backfill: populates missing NBM and/or historical S3 NDFD across the full 60d window."""
     sample_eqs = next(iter(stations.values()))["cycles"][run_cyc]
     target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
     if not target_periods:
         return
 
-    nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations) if need_nbm else {}
-    ndfd_by_stn = fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=False) if need_ndfd else {}
+    nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations, primary_only=True) if need_nbm else {}
+    ndfd_by_stn = fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=False, primary_only=True) if need_ndfd else {}
 
     for sid in stations:
         stn_hist = hist_records.setdefault(sid, {})
@@ -1487,8 +1488,8 @@ def evaluate_synoptic_run(
         return {}
 
     live_mm = fetch_live_global_ensembles(run_init, all_meta)
-    nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations)
-    ndfd_by_stn = fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=build_full_output)
+    nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations, primary_only=(not build_full_output))
+    ndfd_by_stn = fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=build_full_output, primary_only=(not build_full_output))
 
     var_arrays_by_stn = {}
     sample_cycle_eqs = next(iter(stations.values()))["cycles"][run_cyc]
@@ -1730,7 +1731,8 @@ def evaluate_synoptic_run(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
-    parser.add_argument("--backfill-days", type=int, default=0, help="Backfill missing synoptic runs from the past N days into verification_history.json.")
+    parser.add_argument("--backfill-days", type=int, default=0, help="Backfill missing MOS runs over the past N days (and automatically backfill NBM+NDFD across the full 60-day history).")
+    parser.add_argument("--benchmark-backfill-days", type=int, default=0, help="Explicit days of NBM+NDFD benchmark history to backfill (defaults to 60 whenever --backfill-days > 0).")
     args = parser.parse_args()
 
     token = get_synoptic_token()
@@ -1759,7 +1761,10 @@ def main():
         raise RuntimeError("Could not find a complete synoptic HRRR run on AWS S3.")
     print(f"Active HRRR Cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})")
 
-    obs_lookback_days = max(HISTORY_RETENTION_DAYS + 2, 25 + max(0, args.backfill_days))
+    bench_bf_days = args.benchmark_backfill_days if args.benchmark_backfill_days > 0 else (HISTORY_RETENTION_DAYS if args.backfill_days > 0 else 0)
+    total_bf_span = max(args.backfill_days, bench_bf_days)
+
+    obs_lookback_days = max(HISTORY_RETENTION_DAYS + 2, 25 + max(0, total_bf_span))
     session = create_sync_session()
     syn_ids = [sid for sid, s in stations.items() if s["meta"].get("network") != "AZCLIMATE"]
     coop_ids = [sid for sid, s in stations.items() if s["meta"].get("network") == "AZCLIMATE"]
@@ -1802,8 +1807,9 @@ def main():
         super_packs[sid] = pickle.load(open(sp_path, "rb")) if os.path.exists(sp_path) else {}
         hyper_packs[sid] = pickle.load(open(hp_path, "rb")) if os.path.exists(hp_path) else {}
 
-    if args.backfill_days > 0:
-        start_back = chosen_init - datetime.timedelta(days=args.backfill_days + 1)
+    if total_bf_span > 0:
+        start_back = chosen_init - datetime.timedelta(days=total_bf_span + 1)
+        mos_cutoff = (chosen_init - datetime.timedelta(days=args.backfill_days + 1)) if args.backfill_days > 0 else chosen_init
         cand_inits = []
         cur = start_back
         while cur < chosen_init:
@@ -1813,11 +1819,14 @@ def main():
         backfill_plan = []
         for dt_i in cand_inits:
             cyc_i = f"{dt_i.hour:02d}Z"
-            need_mos, need_nbm, need_ndfd = is_cycle_missing_in_history(dt_i, cyc_i, stations, hist_records)
+            raw_need_mos, need_nbm, need_ndfd = is_cycle_missing_in_history(dt_i, cyc_i, stations, hist_records)
+            # Only trigger full 36-fhr HRRR + global ensemble MOS eval inside `--backfill-days`;
+            # across the entire rest of the 60-day window, fast-backfill missing NBM + NDFD!
+            need_mos = raw_need_mos and (dt_i >= mos_cutoff)
             if need_mos or need_nbm or need_ndfd:
                 backfill_plan.append((dt_i, cyc_i, need_mos, need_nbm, need_ndfd))
 
-        print(f"Backfill requested ({args.backfill_days}d): {len(backfill_plan)}/{len(cand_inits)} past synoptic cycles need MOS/NBM/NDFD backfill.")
+        print(f"Backfill requested (MOS={args.backfill_days}d, NBM/NDFD={bench_bf_days}d): {len(backfill_plan)}/{len(cand_inits)} past synoptic cycles queued.")
         for idx, (bf_init, bf_cyc, need_mos, need_nbm, need_ndfd) in enumerate(backfill_plan, 1):
             if need_mos:
                 print(f"  [Backfill {idx}/{len(backfill_plan)}] Full MOS+NBM+NDFD eval for {bf_init.strftime('%Y-%m-%d %H:%MZ')} ({bf_cyc})...")
