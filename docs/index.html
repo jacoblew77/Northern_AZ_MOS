@@ -77,7 +77,7 @@
     }
     header h1 { font-size: 1.02rem; font-weight: 700; }
     .controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .filter-btn, .vtoggle-btn, .vcyc-btn, .theme-btn {
+    .filter-btn, .vtoggle-btn, .vcyc-btn, .theme-btn, .week-nav-btn {
       background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
@@ -92,6 +92,29 @@
       color: var(--text);
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+    .week-nav-btn {
+      color: var(--text);
+      padding: 4px 8px;
+      line-height: 1;
+    }
+    .week-nav-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .week-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .week-range-pill {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      white-space: nowrap;
     }
     .theme-btn {
       color: var(--text);
@@ -386,8 +409,13 @@
 
       <div class="box">
         <div class="box-head">
-          <h3>Past 7-Day Verification + Today</h3>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h3 id="verif-box-title">Rolling Verification (60-Day History)</h3>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div class="btn-group" title="Browse previous weeks across the 60-day history">
+              <button type="button" class="week-nav-btn" id="week-prev-btn" title="Older week">◀</button>
+              <span class="week-range-pill" id="week-range-label">Past 7d + Today</span>
+              <button type="button" class="week-nav-btn" id="week-next-btn" title="Newer week" disabled>▶</button>
+            </div>
             <div class="btn-group">
               <button class="vcyc-btn" data-vcyc="00Z">00Z</button>
               <button class="vcyc-btn active" data-vcyc="06Z">06Z</button>
@@ -446,6 +474,7 @@
     let activeModel = "hyper";
     let activeVerifKind = "min";
     let activeVerifCycle = "06Z";
+    let activeWeekPageIdx = 0; // 0 = latest ("Past 7d + Today"), 1 = 1 week prior, etc.
     let openInfoTerms = new Set();
     let openDriverTerms = new Set();
     let markersLayer = L.layerGroup();
@@ -533,7 +562,6 @@
       return list.find(p => p.key === pKey) || list[0];
     }
 
-    // Look up current NDFD or NBM value for a station + period (from stn.benchmarks if present, else past_7d_verification)
     function getBenchmarkValue(stn, benchKey, period) {
       if (!stn || !period) return null;
       if (stn.benchmarks && stn.benchmarks[benchKey] && stn.benchmarks[benchKey][period.key] !== undefined) {
@@ -566,16 +594,42 @@
       return period.mos_f;
     }
 
-    function getBest7dMosKey(verif, kind) {
-      if (!verif) return "hyper";
+    function getBestMosKeyForSlice(sliceObj, kind) {
+      if (!sliceObj) return "hyper";
       const mosCands = [
-        { key: "hyper",    mae: verif[`${kind}_hyper_mae`] },
-        { key: "super",    mae: verif[`${kind}_super_mae`] },
-        { key: "original", mae: verif[`${kind}_mos_mae`] }
+        { key: "hyper",    mae: sliceObj[`${kind}_hyper_mae`] },
+        { key: "super",    mae: sliceObj[`${kind}_super_mae`] },
+        { key: "original", mae: sliceObj[`${kind}_mos_mae`] }
       ].filter(c => c.mae !== null && c.mae !== undefined);
       if (!mosCands.length) return "hyper";
       mosCands.sort((a, b) => a.mae - b.mae);
       return mosCands[0].key;
+    }
+
+    function getCyclePages(verif) {
+      if (!verif) return [];
+      if (Array.isArray(verif.pages) && verif.pages.length > 0) {
+        return verif.pages;
+      }
+      // Backwards-compatible fallback if all_forecasts.json hasn't been regenerated yet
+      return [{
+        week_offset: 0,
+        range_label: verif.range_label || "Past 7d + Today",
+        min: verif.min || [],
+        max: verif.max || [],
+        min_mos_mae: verif.min_mos_mae,
+        min_super_mae: verif.min_super_mae,
+        min_hyper_mae: verif.min_hyper_mae,
+        min_nbm_mae: verif.min_nbm_mae,
+        min_ndfd_mae: verif.min_ndfd_mae,
+        min_raw_mae: verif.min_raw_mae,
+        max_mos_mae: verif.max_mos_mae,
+        max_super_mae: verif.max_super_mae,
+        max_hyper_mae: verif.max_hyper_mae,
+        max_nbm_mae: verif.max_nbm_mae,
+        max_ndfd_mae: verif.max_ndfd_mae,
+        max_raw_mae: verif.max_raw_mae
+      }];
     }
 
     function getMapTileLabel(stn) {
@@ -825,7 +879,6 @@
       let initStr = row.init_utc || null;
       if (!initStr && row.date) {
         const dt = new Date(`${row.date}T00:00:00Z`);
-        // 12Z and 18Z Morning Min forecasts initialize the previous UTC day
         if (kind === "min" && (cyc === "12Z" || cyc === "18Z")) {
           dt.setUTCDate(dt.getUTCDate() - 1);
         }
@@ -856,7 +909,7 @@
       return `Init: ${initStr}`;
     }
 
-    // --- Past 7-Day Verification + Persistent Multi-Series Toggles ---
+    // --- Rolling 60-Day Paged Verification + Persistent Multi-Series Toggles ---
     function renderSeriesToggleBar(stn) {
       const bar = document.getElementById("series-toggle-bar");
       bar.innerHTML = "";
@@ -882,41 +935,59 @@
       const verif = verifAll ? verifAll[activeVerifCycle] : null;
       const winnerTextEl = document.getElementById("verif-winner-text");
       const chipsEl = document.getElementById("verif-mae-chips");
+      const prevBtn = document.getElementById("week-prev-btn");
+      const nextBtn = document.getElementById("week-next-btn");
+      const rangeLblEl = document.getElementById("week-range-label");
+
+      const pages = getCyclePages(verif);
+      if (activeWeekPageIdx >= pages.length) {
+        activeWeekPageIdx = Math.max(0, pages.length - 1);
+      }
+      const curSlice = pages[activeWeekPageIdx] || null;
+
+      // Update week navigation controls (◀ steps further back in time, ▶ steps toward Today)
+      if (prevBtn && nextBtn && rangeLblEl) {
+        prevBtn.disabled = pages.length <= 1 || activeWeekPageIdx >= pages.length - 1;
+        nextBtn.disabled = activeWeekPageIdx <= 0;
+        rangeLblEl.textContent = curSlice?.range_label || "Past 7d + Today";
+      }
 
       if (!userCustomizedChartSeries) {
-        const bestMos = getBest7dMosKey(verif, activeVerifKind);
+        const bestMos = getBestMosKeyForSlice(verif || curSlice, activeVerifKind);
         visibleChartSeries = new Set(["obs", bestMos, "ndfd"]);
       }
 
       renderSeriesToggleBar(stn);
 
-      if (!verif || !verif[activeVerifKind]) {
-        winnerTextEl.textContent = `Past 7-Day Winner (${activeVerifCycle} ${activeVerifKind === "min" ? "Min T" : "Max T"}): Pending observations`;
+      if (!curSlice || !curSlice[activeVerifKind]) {
+        winnerTextEl.textContent = `Week Winner (${activeVerifCycle} ${activeVerifKind === "min" ? "Min T" : "Max T"}): Pending observations`;
         chipsEl.innerHTML = "";
         return;
       }
 
-      const rows = verif[activeVerifKind];
+      const rows = curSlice[activeVerifKind];
       const kindLabel = activeVerifKind === "min" ? "Min T" : "Max T";
+      const windowTitle = activeWeekPageIdx === 0 ? "Past 7-Day Winner" : `Week Winner (${curSlice.range_label})`;
+
       const candidates = [
-        { id: "original", label: "Original MOS", mae: verif[`${activeVerifKind}_mos_mae`] },
-        { id: "super",    label: "Super MOS",    mae: verif[`${activeVerifKind}_super_mae`] },
-        { id: "hyper",    label: "Hyper MOS",    mae: verif[`${activeVerifKind}_hyper_mae`] },
-        { id: "ndfd",     label: "NWS NDFD",     mae: verif[`${activeVerifKind}_ndfd_mae`] },
-        { id: "nbm",      label: "NBM",          mae: verif[`${activeVerifKind}_nbm_mae`] },
-        { id: "raw",      label: "Raw HRRR",     mae: verif[`${activeVerifKind}_raw_mae`] }
+        { id: "original", label: "Original MOS", mae: curSlice[`${activeVerifKind}_mos_mae`] },
+        { id: "super",    label: "Super MOS",    mae: curSlice[`${activeVerifKind}_super_mae`] },
+        { id: "hyper",    label: "Hyper MOS",    mae: curSlice[`${activeVerifKind}_hyper_mae`] },
+        { id: "ndfd",     label: "NWS NDFD",     mae: curSlice[`${activeVerifKind}_ndfd_mae`] },
+        { id: "nbm",      label: "NBM",          mae: curSlice[`${activeVerifKind}_nbm_mae`] },
+        { id: "raw",      label: "Raw HRRR",     mae: curSlice[`${activeVerifKind}_raw_mae`] }
       ].filter(c => c.mae !== null && c.mae !== undefined);
 
       candidates.sort((a, b) => a.mae - b.mae);
 
       if (candidates.length) {
         const best = candidates[0];
-        winnerTextEl.textContent = `🏆 Past 7-Day Winner (${activeVerifCycle} ${kindLabel}): ${best.label} — ${best.mae.toFixed(1)}°F avg error`;
+        winnerTextEl.textContent = `🏆 ${windowTitle} (${activeVerifCycle} ${kindLabel}): ${best.label} — ${best.mae.toFixed(1)}°F avg error`;
         chipsEl.innerHTML = candidates.map((c, idx) =>
           `<span class="mae-chip ${idx === 0 ? "leader" : ""}">${idx === 0 ? "★ " : ""}${c.label}: ${c.mae.toFixed(1)}°F</span>`
         ).join("");
       } else {
-        winnerTextEl.textContent = `Past 7-Day Winner (${activeVerifCycle} ${kindLabel}): Waiting for completed observations`;
+        winnerTextEl.textContent = `${windowTitle} (${activeVerifCycle} ${kindLabel}): Waiting for completed observations`;
         chipsEl.innerHTML = "";
       }
 
@@ -1138,6 +1209,26 @@
       updateMapStatusPill();
       renderVerificationChart(stn);
     }
+
+    // --- Week Navigation Buttons (◀ = older week, ▶ = newer week) ---
+    document.getElementById("week-prev-btn").onclick = () => {
+      if (!forecastData) return;
+      const stn = forecastData.stations[selectedStn];
+      const pages = getCyclePages(stn?.past_7d_verification?.[activeVerifCycle]);
+      if (activeWeekPageIdx < pages.length - 1) {
+        activeWeekPageIdx += 1;
+        renderVerificationChart(stn);
+      }
+    };
+
+    document.getElementById("week-next-btn").onclick = () => {
+      if (!forecastData) return;
+      const stn = forecastData.stations[selectedStn];
+      if (activeWeekPageIdx > 0) {
+        activeWeekPageIdx -= 1;
+        renderVerificationChart(stn);
+      }
+    };
 
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.onclick = () => {
