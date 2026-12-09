@@ -541,12 +541,10 @@
       }
       if (period[benchKey + "_f"] !== undefined) return period[benchKey + "_f"];
 
-      // Fallback: match active cycle + verify_date in past_7d_verification (covers min_1/max_1 immediately)
       const cyc = forecastData?.synoptic_cycle;
       const rows = stn.past_7d_verification?.[cyc]?.[period.kind] || [];
       if (!rows.length) return null;
       const field = benchKey === "ndfd" ? "ndfd_f" : "nbm_f";
-      // Match by month/day label (e.g. "Wed, Dec 09" -> "12/09")
       const dtParts = (period.verify_date || "").match(/([A-Za-z]+)\s+(\d+)/);
       if (dtParts) {
         const months = { Jan:"01", Feb:"02", Mar:"03", Apr:"04", May:"05", Jun:"06", Jul:"07", Aug:"08", Sep:"09", Oct:"10", Nov:"11", Dec:"12" };
@@ -772,21 +770,25 @@
         basePeriods.forEach(bp => {
           const p = getPeriodByKey(stn, row.key, bp.key);
           const val = getDisplayValue(stn, row.key, p);
+          const ndfdVal = getBenchmarkValue(stn, "ndfd", bp);
           const td = document.createElement("td");
           const isSelected = (activeModel === row.key && selectedPeriodKey === bp.key);
 
           if (val !== null && val !== undefined) {
             td.className = `matrix-cell ${bp.kind} ${isSelected ? "selected" : ""}`;
             let subHtml = "";
-            if (row.key === "raw") {
+            if (row.key === "ndfd") {
+              subHtml = "Official NWS";
+            } else if (ndfdVal !== null && ndfdVal !== undefined) {
+              const diff = val - ndfdVal;
+              const fb = (["original", "super", "hyper"].includes(row.key) && p.used_raw_fallback)
+                ? `<span class="fb-pill" title="Using Raw HRRR fallback">RAW</span>`
+                : "";
+              subHtml = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}° vs NDFD${fb}`;
+            } else if (row.key === "raw") {
               subHtml = `Holdout: ${p.holdout_raw_mae}°F`;
-            } else if (row.key === "ndfd" || row.key === "nbm") {
-              const diff = val - p.raw_hrrr_f;
-              subHtml = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}° vs Raw`;
             } else {
-              const sign = p.delta_f >= 0 ? "+" : "";
-              const fb = p.used_raw_fallback ? `<span class="fb-pill" title="Using Raw HRRR fallback">RAW</span>` : "";
-              subHtml = `${sign}${p.delta_f.toFixed(1)}° vs Raw${fb}`;
+              subHtml = "NDFD N/A";
             }
             td.innerHTML = `
               <div class="m-temp">${val.toFixed(1)}°F</div>
@@ -794,12 +796,17 @@
             `;
             td.title = `Click to show ${row.label} — ${bp.label} on the map`;
             td.onclick = () => {
+              const kindChanged = (activeVerifKind !== bp.kind);
               activeModel = row.key;
               selectedPeriodKey = bp.key;
               activeVerifKind = bp.kind;
               document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
               renderMarkers();
-              renderStation(selectedStn);
+              renderForecastMatrix(stn);
+              const nextP = getPeriodByKey(stn, activeModel, selectedPeriodKey);
+              if (nextP) renderBreakdownTable(stn, nextP);
+              updateMapStatusPill();
+              if (kindChanged) renderVerificationChart(stn);
             };
           } else {
             td.className = `matrix-cell empty ${bp.kind}`;
@@ -809,6 +816,44 @@
         });
         tbody.appendChild(tr);
       });
+    }
+
+    // --- Helper: Forecast Initialization Timestamp for Hover Tooltips ---
+    function getForecastInitText(row, seriesKey, cyc, kind) {
+      if (seriesKey === "obs") return null;
+
+      let initStr = row.init_utc || null;
+      if (!initStr && row.date) {
+        const dt = new Date(`${row.date}T00:00:00Z`);
+        // 12Z and 18Z Morning Min forecasts initialize the previous UTC day
+        if (kind === "min" && (cyc === "12Z" || cyc === "18Z")) {
+          dt.setUTCDate(dt.getUTCDate() - 1);
+        }
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(dt.getUTCDate()).padStart(2, "0");
+        const hh = cyc.replace("Z", "").padStart(2, "0");
+        initStr = `${y}-${m}-${d} ${hh}:00Z`;
+      }
+      if (!initStr) return null;
+
+      if (seriesKey === "nbm") {
+        const dt = new Date(initStr.replace(" ", "T").replace("Z", ":00Z").replace(":00:00Z", ":00Z"));
+        if (!isNaN(dt.getTime())) {
+          dt.setUTCHours(dt.getUTCHours() + 1);
+          const iso = dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
+          return `Init: ${iso} (NBM +1h)`;
+        }
+      }
+      if (seriesKey === "ndfd") {
+        const dt = new Date(initStr.replace(" ", "T").replace("Z", ":00Z").replace(":00:00Z", ":00Z"));
+        if (!isNaN(dt.getTime())) {
+          dt.setUTCMinutes(dt.getUTCMinutes() + 105);
+          const iso = dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
+          return `Issued: ≤ ${iso}`;
+        }
+      }
+      return `Init: ${initStr}`;
     }
 
     // --- Past 7-Day Verification + Persistent Multi-Series Toggles ---
@@ -838,7 +883,6 @@
       const winnerTextEl = document.getElementById("verif-winner-text");
       const chipsEl = document.getElementById("verif-mae-chips");
 
-      // Default to Observed + Best 7d MOS + NWS NDFD until the user manually customizes toggles
       if (!userCustomizedChartSeries) {
         const bestMos = getBest7dMosKey(verif, activeVerifKind);
         visibleChartSeries = new Set(["obs", bestMos, "ndfd"]);
@@ -892,6 +936,7 @@
         if (spec.isBar) {
           datasets.push({
             type: "bar",
+            seriesKey: "obs",
             label: "Observed (°F)",
             data: rows.map(fieldMap.obs),
             backgroundColor: cssVar("--obs-bar-bg"),
@@ -903,6 +948,7 @@
         } else {
           datasets.push({
             type: "line",
+            seriesKey: spec.key,
             label: `${spec.label} (°F)`,
             data: rows.map(fieldMap[spec.key]),
             borderColor: spec.color,
@@ -924,7 +970,20 @@
         data: { labels: rows.map(r => r.label), datasets },
         options: {
           responsive: true,
-          plugins: { legend: { display: false } },
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => {
+                  const row = rows[ctx.dataIndex];
+                  const sKey = ctx.dataset.seriesKey;
+                  const initTxt = getForecastInitText(row, sKey, activeVerifCycle, activeVerifKind);
+                  return initTxt ? `  ${initTxt}` : "";
+                }
+              }
+            }
+          },
           scales: {
             x: { ticks: { color: cssVar("--chart-tick") }, grid: { color: cssVar("--chart-grid") } },
             y: { ticks: { color: cssVar("--chart-tick") }, grid: { color: cssVar("--chart-grid") } }
