@@ -1,4 +1,4 @@
-   """
+"""
 update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
 1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 2. Fetches time-matched NBM CONUS 2.5km guidance (+1h cycle: 01Z, 07Z, 13Z, 19Z on AWS S3)
