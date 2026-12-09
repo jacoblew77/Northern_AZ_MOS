@@ -2,15 +2,17 @@
 update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
 1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 2. Fetches time-matched NBM CONUS 2.5km guidance (+1h cycle: 01Z, 07Z, 13Z, 19Z on AWS S3)
-   and live NWS CONUS NDFD MaxT/MinT/Temp grids from NOAA TGFTP for rolling 7-day verification.
+   and live NWS CONUS NDFD MaxT/MinT/Temp grids from NOAA TGFTP, explicitly unflipping
+   GRIB2 boustrophedon row scanning (`alternativeRowScanning=1`, scan mode 80) so odd-row
+   stations (like KFLG, KPRC, KSEZ, KPAN, KCMR) map to Northern AZ instead of the Southeast US.
 3. Fetches the matching Northern AZ bounding-box slice of live GFS 0.25°, 51-mem IFS ENS,
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
 4. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
 5. Prevents incomplete daytime windows from prematurely verifying Today's Afternoon Max
    before 23:00 UTC (4:00 PM MST) or Today's Morning Min before 15:00 UTC (8:00 AM MST).
-6. Supports `--latest-only`, `--backfill-days N` (including historical NBM backfill),
-   and `_output_mos_schema` options `"original"`, `"super"`, `"hyper"`, and `"best_7d"`.
+6. Supports `--latest-only`, `--backfill-days N` (including historical NBM backfill + disk/memory
+   caching), and `_output_mos_schema` options `"original"`, `"super"`, `"hyper"`, and `"best_7d"`.
 """
 import argparse
 import json
@@ -199,8 +201,15 @@ HYPER_DIR = "hyper_models"
 ALL_OUT_JSON = "docs/all_forecasts.json"
 OUT_JSON = "docs/latest_forecasts.json"
 HIST_JSON = "docs/verification_history.json"
+NBM_CACHE_DIR = "nbm_cache"
+
+# Bumped from 2 -> 3 to automatically strip scan-mode-80 corrupted nbm_f/ndfd_f while keeping all MOS records
+HIST_SCHEMA_VERSION = 3
 
 NDFD_CONUS_BASE = "https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.conus/VP.001-003"
+
+_NBM_MEM_CACHE: dict = {}
+_NBM_GRID_IDX_CACHE: dict = {}
 
 HRRR_IDX_PATTERNS = {
     "tmp_2m":   ":TMP:2 m above ground:",
@@ -224,6 +233,38 @@ HRRR_IDX_PATTERNS = {
     "dlwrf":    ":DLWRF:surface:",
     "dswrf":    ":DSWRF:surface:",
 }
+
+
+def _eccodes_get_aligned_values(gid) -> np.ndarray:
+    """
+    Returns GRIB2 `values` aligned 1-to-1 with `eccodes.codes_get_array(gid, 'latitudes')`.
+    NBM CONUS (`.co.grib2`, 2345x1597) and NWS NDFD CONUS (`AR.conus`, 2145x1377) use GRIB2
+    `scanningMode = 80` (`alternativeRowScanning = 1`, boustrophedon/serpentine), where odd rows
+    (`j = 1, 3, 5, ...`) are packed East-to-West in `values`, while ecCodes' Lambert geoiterator
+    emits `latitudes`/`longitudes` West-to-East on every row. Reversing odd rows aligns all stations.
+    """
+    vals = np.asarray(eccodes.codes_get_values(gid), dtype=np.float64)
+    try:
+        alt_scan = int(eccodes.codes_get(gid, "alternativeRowScanning"))
+    except Exception:
+        alt_scan = 0
+
+    if alt_scan:
+        ni = int(eccodes.codes_get(gid, "Nx"))
+        nj = int(eccodes.codes_get(gid, "Ny"))
+        try:
+            j_consec = int(eccodes.codes_get(gid, "jPointsAreConsecutive"))
+        except Exception:
+            j_consec = 0
+        if not j_consec and ni * nj == vals.size:
+            arr2d = vals.copy().reshape((nj, ni))
+            arr2d[1::2, :] = arr2d[1::2, ::-1]
+            return arr2d.ravel()
+        if j_consec and ni * nj == vals.size:
+            arr2d = vals.copy().reshape((ni, nj))
+            arr2d[1::2, :] = arr2d[1::2, ::-1]
+            return arr2d.ravel()
+    return vals
 
 
 def apply_winsor_vec(feats: dict, cols: list, stats: dict) -> np.ndarray:
@@ -263,7 +304,23 @@ def _to_f(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
 # NBM (AWS S3 CONUS 2.5km) & NWS NDFD (TGFTP CONUS 2.5km) BENCHMARK FETCHERS
 # ==============================================================================
 def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: dict) -> dict:
-    """Byte-range fetches NBM deterministic 2m temperature (excluding std dev / percentile records) for one lead hour."""
+    """Byte-range fetches NBM deterministic 2m temperature with boustrophedon unflip + disk/memory cache."""
+    cache_key = f"v2_{nbm_init.strftime('%Y%m%d_%H')}_f{fhr:03d}"
+    if cache_key in _NBM_MEM_CACHE:
+        return _NBM_MEM_CACHE[cache_key]
+
+    os.makedirs(NBM_CACHE_DIR, exist_ok=True)
+    disk_path = os.path.join(NBM_CACHE_DIR, f"{cache_key}.json")
+    if os.path.exists(disk_path):
+        try:
+            with open(disk_path, "r") as f:
+                cached = {str(k).upper(): float(v) for k, v in json.load(f).items() if v is not None}
+            if len(cached) >= max(1, int(0.8 * len(stations))):
+                _NBM_MEM_CACHE[cache_key] = cached
+                return cached
+        except Exception:
+            pass
+
     session = create_sync_session()
     d_str, c_str, f_str = nbm_init.strftime("%Y%m%d"), f"{nbm_init.hour:02d}", f"{fhr:03d}"
     base_url = f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d_str}/{c_str}/core/blend.t{c_str}z.core.f{f_str}.co.grib2"
@@ -306,17 +363,32 @@ def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: d
         if gid is None:
             return {}
         try:
-            lats = eccodes.codes_get_array(gid, "latitudes")
-            lons = eccodes.codes_get_array(gid, "longitudes")
-            lons_180 = np.where(lons > 180.0, lons - 360.0, lons)
-            vals = eccodes.codes_get_values(gid)
+            vals = _eccodes_get_aligned_values(gid)
+            g_shape_key = (int(eccodes.codes_get(gid, "Nx")), int(eccodes.codes_get(gid, "Ny")), len(stations))
+            idx_map = _NBM_GRID_IDX_CACHE.get(g_shape_key)
+            if idx_map is None:
+                lats = eccodes.codes_get_array(gid, "latitudes")
+                lons = eccodes.codes_get_array(gid, "longitudes")
+                lons_180 = np.where(lons > 180.0, lons - 360.0, lons)
+                idx_map = {
+                    sid: int(np.argmin((lats - float(s["meta"]["lat"])) ** 2 + ((lons_180 - float(s["meta"]["lon"])) * math.cos(math.radians(float(s["meta"]["lat"])))) ** 2))
+                    for sid, s in stations.items()
+                }
+                _NBM_GRID_IDX_CACHE[g_shape_key] = idx_map
+
             out = {}
-            for sid, s in stations.items():
-                slat, slon = float(s["meta"]["lat"]), float(s["meta"]["lon"])
-                g_idx = int(np.argmin((lats - slat) ** 2 + ((lons_180 - slon) * math.cos(math.radians(slat))) ** 2))
+            for sid, g_idx in idx_map.items():
                 kv = float(vals[g_idx])
                 if 180.0 <= kv <= 340.0:
-                    out[sid] = (kv - 273.15) * 9.0 / 5.0 + 32.0
+                    out[sid] = round((kv - 273.15) * 9.0 / 5.0 + 32.0, 2)
+
+            if out:
+                _NBM_MEM_CACHE[cache_key] = out
+                try:
+                    with open(disk_path, "w") as f:
+                        json.dump(out, f, separators=(",", ":"))
+                except Exception:
+                    pass
             return out
         finally:
             eccodes.codes_release(gid)
@@ -330,7 +402,7 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
       - Primary: NBM +1h cycle (01Z for 00Z HRRR, 07Z for 06Z, 13Z for 12Z, 19Z for 18Z),
         which ingests that HRRR run and posts around :40-:45 past the hour.
       - Fallback: Same-hour NBM cycle (00Z, 06Z, 12Z, 18Z) if the +1h cycle hasn't posted yet.
-    Returns {sid: {p_key: temp_f}} across primary min_1 / max_1 windows.
+    Evaluates primary `min_1` and `max_1` windows for rolling 7-day verification.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
@@ -374,7 +446,7 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
 
 
 def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
-    """Iterates all GRIB2 messages inside an NDFD binary file (skipping WMO headers cleanly)."""
+    """Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows."""
     results = []
     grid_idx_map = None
     pos = 0
@@ -406,7 +478,7 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
             vdate = int(eccodes.codes_get(gid, "validityDate"))
             vtime = int(eccodes.codes_get(gid, "validityTime"))
             valid_utc = datetime.datetime.strptime(f"{vdate:08d}{vtime:04d}", "%Y%m%d%H%M")
-            vals = eccodes.codes_get_values(gid)
+            vals = _eccodes_get_aligned_values(gid)
 
             stn_temps = {}
             for sid, g_idx in grid_idx_map.items():
@@ -426,7 +498,8 @@ def fetch_live_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, st
     """
     Snapshots official live NWS CONUS NDFD MaxT (`ds.maxt.bin`), MinT (`ds.mint.bin`), and hourly/3-hourly
     Temp (`ds.temp.bin`) grids from NOAA TGFTP at the exact runtime of this HRRR-MOS cycle.
-    Returns {sid: {p_key: temp_f}} for primary min_1 / max_1 windows.
+    Matches NDFD 12h/13h MaxT/MinT window midpoints (`v_utc + 6h`) directly against the HRRR period
+    midpoint so `00Z`-start NDFD MinT grids never shift backward to the prior MST calendar day.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
@@ -449,25 +522,27 @@ def fetch_live_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, st
     ndfd_out = {sid: {} for sid in stations}
     for pk, eq in target_periods.items():
         kind = eq["kind"]
-        verify_dt = get_verify_date_mst(hrrr_init, eq["fhrs"])
         win_start_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][0] - 1)
         win_end_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][-1] + 2)
+        target_mid_u = hrrr_init + datetime.timedelta(hours=0.5 * (eq["fhrs"][0] + eq["fhrs"][-1]))
 
-        # Match official NDFD MaxT/MinT ending valid date in MST (valid_utc - 7h)
-        matched_ext_msgs = [
-            stn_t for (v_utc, stn_t) in decoded.get(kind, [])
-            if (v_utc - datetime.timedelta(hours=7)).date() == verify_dt
-        ]
-        # Fallback to NDFD ds.temp.bin steps inside the target diurnal window if MaxT/MinT valid period already rolled past
+        best_ext_msg = None
+        best_dt_diff = 999.0
+        for (v_utc, stn_t) in decoded.get(kind, []):
+            est_mid_u = v_utc + datetime.timedelta(hours=6)
+            diff_h = abs((est_mid_u - target_mid_u).total_seconds()) / 3600.0
+            if diff_h <= 8.5 and diff_h < best_dt_diff:
+                best_dt_diff = diff_h
+                best_ext_msg = stn_t
+
         matched_hr_msgs = [
             stn_t for (v_utc, stn_t) in decoded.get("temp", [])
             if win_start_u <= v_utc <= win_end_u
         ]
 
         for sid in stations:
-            vals_ext = [m[sid] for m in matched_ext_msgs if sid in m]
-            if vals_ext:
-                ndfd_out[sid][pk] = round(float(min(vals_ext) if kind == "min" else max(vals_ext)), 1)
+            if best_ext_msg is not None and sid in best_ext_msg:
+                ndfd_out[sid][pk] = round(float(best_ext_msg[sid]), 1)
             else:
                 vals_hr = [m[sid] for m in matched_hr_msgs if sid in m]
                 if len(vals_hr) >= 2:
@@ -791,7 +866,7 @@ def fetch_fhr_all_stations(init_dt: datetime.datetime, fhr: int, stations: dict)
                         sid: int(np.argmin((lats - s["meta"]["lat"]) ** 2 + ((lons_180 - s["meta"]["lon"]) * math.cos(math.radians(s["meta"]["lat"]))) ** 2))
                         for sid, s in stations.items()
                     }
-                vals = eccodes.codes_get_values(gid)
+                vals = _eccodes_get_aligned_values(gid)
                 for sid, g_idx in station_grid_indices.items():
                     stn_out[sid][key] = float(vals[g_idx])
             finally:
@@ -956,7 +1031,6 @@ def evaluate_synoptic_run(
 
     live_mm = fetch_live_global_ensembles(run_init, all_meta)
     nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations)
-    # Only snapshot live NOAA TGFTP NDFD on the active operational cycle (TGFTP does not host historical NDFD runs)
     ndfd_by_stn = fetch_live_ndfd_for_hrrr_run(run_init, run_cyc, stations) if build_full_output else {}
 
     var_arrays_by_stn = {}
@@ -1237,8 +1311,22 @@ def main():
     hist_records = {}
     if os.path.exists(HIST_JSON):
         hb = json.load(open(HIST_JSON, "r"))
-        if hb.get("schema_version") == 2:
+        old_ver = hb.get("schema_version")
+        if old_ver in (2, HIST_SCHEMA_VERSION):
             hist_records = {k: v for k, v in hb.get("records", {}).items() if k in stations}
+            if old_ver == 2:
+                print("Migrating verification_history.json v2 -> v3: purging scan-mode-80 corrupted nbm_f/ndfd_f values (keeping all MOS history).")
+                for stn_d in hist_records.values():
+                    for cyc_d in stn_d.values():
+                        if not isinstance(cyc_d, dict):
+                            continue
+                        for kind_d in cyc_d.values():
+                            if not isinstance(kind_d, dict):
+                                continue
+                            for slot_d in kind_d.values():
+                                if isinstance(slot_d, dict):
+                                    slot_d.pop("nbm_f", None)
+                                    slot_d.pop("ndfd_f", None)
 
     reg_hyper = {}
     reg_pkl = os.path.join(HYPER_DIR, "_regional_pooled.pkl")
@@ -1290,7 +1378,7 @@ def main():
     curated_latest_out = build_curated_latest_forecasts(all_stations_out, synoptic_cycle=chosen_cyc)
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(HIST_JSON, "w") as f:
-        json.dump({"schema_version": 2, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
+        json.dump({"schema_version": HIST_SCHEMA_VERSION, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
     with open(ALL_OUT_JSON, "w") as f:
         json.dump({**base_meta, "stations": all_stations_out}, f, separators=(",", ":"))
     with open(OUT_JSON, "w") as f:
