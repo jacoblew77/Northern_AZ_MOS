@@ -10,11 +10,14 @@ update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS
      - 00Z & 06Z HRRR-MOS runs -> paired with the finalized ~09:00Z NDFD package (post ~06:30Z update).
    Strictly enforces `cutoff = min(anchor_utc, now_utc)` on live runs so zero future leakage occurs,
    and automatically locks in finalized 09Z/21Z NDFD grids once their anchor timestamps pass.
-4. Fetches the matching Northern AZ bounding-box slice of GFS 0.25°, 51-mem IFS ENS,
+4. Exports `docs/ndfd_fgz_grid.json`: the exact native 2.5397 km NDFD Lambert Conformal grid cells
+   clipped to the official WFO Flagstaff (FGZ) CWA polygon from the most recent completed 09Z/21Z
+   NDFD package, complete with exact cell corner coordinates for distortion-free Leaflet rendering.
+5. Fetches the matching Northern AZ bounding-box slice of GFS 0.25°, 51-mem IFS ENS,
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
-5. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
+6. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
-6. Retains 60 days of verification history and backfills ALL missing systems chronologically
+7. Retains 60 days of verification history and backfills ALL missing systems chronologically
    with a built-in run/time checkpoint so GitHub Actions commits progress cleanly without timeouts.
 """
 import argparse
@@ -305,6 +308,7 @@ from catboost import CatBoostRegressor
 import dynamical_catalog
 import eccodes
 import lightgbm as lgb
+from matplotlib.path import Path as MplPath
 import numpy as np
 import pandas as pd
 
@@ -343,10 +347,9 @@ HYPER_DIR = "hyper_models"
 ALL_OUT_JSON = "docs/all_forecasts.json"
 OUT_JSON = "docs/latest_forecasts.json"
 HIST_JSON = "docs/verification_history.json"
+NDFD_GRID_OUT_JSON = "docs/ndfd_fgz_grid.json"
 NBM_CACHE_DIR = "nbm_cache"
 
-# Bumped from 3 -> 4 to re-anchor historical NDFD verification to finalized 09Z/21Z packages
-# while keeping 100% of existing Original/Super/Hyper MOS, Raw HRRR, and NBM history intact!
 HIST_SCHEMA_VERSION = 4
 
 DEFAULT_MAX_MOS_BACKFILL_RUNS = 60
@@ -360,6 +363,17 @@ NDFD_S3_ELEMENTS = {
     "min":  {"folder": "mint", "wmo_prefixes": ("YHUZ98_KWBN",), "tgftp": "ds.mint.bin"},
     "temp": {"folder": "temp", "wmo_prefixes": ("YEUZ98_KWBN",), "tgftp": "ds.temp.bin"},
 }
+
+# Exact fallback polygon for WFO Flagstaff (FGZ) CWA (Apache, Navajo, Coconino, Yavapai, N Gila counties)
+# Used only if NOAA ArcGIS REST and api.weather.gov are both unreachable during an Action run.
+FGZ_FALLBACK_RING = [
+    [-113.33, 36.99], [-109.045, 36.999], [-109.045, 33.78], [-109.48, 33.78],
+    [-109.85, 33.85], [-110.00, 34.02], [-110.45, 34.05], [-110.75, 33.88],
+    [-111.05, 33.98], [-111.35, 34.22], [-111.52, 34.02], [-111.72, 33.99],
+    [-112.20, 33.99], [-112.75, 33.88], [-113.33, 33.88], [-113.33, 35.15],
+    [-113.18, 35.55], [-113.00, 36.05], [-112.55, 36.25], [-112.75, 36.60],
+    [-113.33, 36.99],
+]
 
 _NBM_MEM_CACHE: dict = {}
 _NBM_GRID_IDX_CACHE: dict = {}
@@ -405,7 +419,7 @@ def _eccodes_get_aligned_values(gid) -> np.ndarray:
     NBM CONUS (`.co.grib2`, 2345x1597) and NWS NDFD CONUS (`AR.conus`, 2145x1377) use GRIB2
     `scanningMode = 80` (`alternativeRowScanning = 1`, boustrophedon/serpentine), where odd rows
     (`j = 1, 3, 5, ...`) are packed East-to-West in `values`, while ecCodes' Lambert geoiterator
-    emits `latitudes`/`longitudes` West-to-East on every row. Reversing odd rows aligns all stations.
+    emits `latitudes`/`longitudes` West-to-East on every row. Reversing odd rows aligns all grid points!
     """
     vals = np.asarray(eccodes.codes_get_values(gid), dtype=np.float64)
     try:
@@ -614,32 +628,62 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
 def get_ndfd_anchor_utc_for_run(hrrr_init: datetime.datetime, hrrr_cyc: str) -> datetime.datetime:
     """
     Maps each HRRR-MOS synoptic run to WFO Flagstaff's corresponding finalized twice-daily NDFD package:
-      - 12Z (05:00 AM MST) & 18Z (11:00 AM MST) -> same UTC day's 21:00Z (02:00 PM MST) finalized grid
-        (captures the ~18:30Z afternoon forecast package that could have used 12Z/18Z MOS).
-      - 00Z (05:00 PM MST) & 06Z (11:00 PM MST) -> upcoming 09:00Z (02:00 AM MST) finalized grid
-        (captures the ~06:30Z overnight forecast package that could have used 00Z/06Z MOS).
-        For 00Z on day D, upcoming 09:00Z is `D + 9h` (same UTC day 09:00Z? Wait: 00Z on day D is 5:00 PM MST
-        on day D-1, so 9 hours later is 09:00Z on day D = 2:00 AM MST on day D! For 06Z on day D = 11:00 PM MST
-        on day D-1, 3 hours later is ALSO 09:00Z on day D = 2:00 AM MST on day D!).
-    Notice how clean that is in UTC:
-      - `2026-12-09 00:00Z` (Dec 8 5 PM MST) + 9h -> `2026-12-09 09:00Z` (Dec 9 2 AM MST)
-      - `2026-12-09 06:00Z` (Dec 8 11 PM MST) + 3h -> `2026-12-09 09:00Z` (Dec 9 2 AM MST)
-      - `2026-12-09 12:00Z` (Dec 9 5 AM MST) + 9h -> `2026-12-09 21:00Z` (Dec 9 2 PM MST)
-      - `2026-12-09 18:00Z` (Dec 9 11 AM MST) + 3h -> `2026-12-09 21:00Z` (Dec 9 2 PM MST)
-    In ALL four cycles, `00Z` and `06Z` share the exact same `YYYY-MM-DD 09:00Z` anchor,
-    and `12Z` and `18Z` share the exact same `YYYY-MM-DD 21:00Z` anchor!
+      - 12Z (05:00 AM MST) & 18Z (11:00 AM MST) -> same UTC day's 21:00Z (02:00 PM MST) finalized grid.
+      - 00Z (05:00 PM MST) & 06Z (11:00 PM MST) -> same UTC day's 09:00Z (02:00 AM MST) finalized grid.
     """
     if hrrr_cyc in ("12Z", "18Z"):
         return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 21, 0)
     return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 9, 0)
 
 
+def get_most_recent_completed_ndfd_anchor(now_utc: datetime.datetime) -> datetime.datetime:
+    """Returns the most recent finalized 09:00Z or 21:00Z NDFD package timestamp <= `now_utc`."""
+    d_cur = datetime.date(now_utc.year, now_utc.month, now_utc.day)
+    a21 = datetime.datetime(d_cur.year, d_cur.month, d_cur.day, 21, 0)
+    a09 = datetime.datetime(d_cur.year, d_cur.month, d_cur.day, 9, 0)
+    if now_utc >= a21:
+        return a21
+    if now_utc >= a09:
+        return a09
+    prev_d = d_cur - datetime.timedelta(days=1)
+    return datetime.datetime(prev_d.year, prev_d.month, prev_d.day, 21, 0)
+
+
+def _parse_grib_valid_and_end_utc(gid) -> tuple:
+    vdate = int(eccodes.codes_get(gid, "validityDate"))
+    vtime = int(eccodes.codes_get(gid, "validityTime"))
+    valid_utc = datetime.datetime.strptime(f"{vdate:08d}{vtime:04d}", "%Y%m%d%H%M")
+
+    end_utc = None
+    try:
+        ey = int(eccodes.codes_get(gid, "yearOfEndOfOverallTimeInterval"))
+        emo = int(eccodes.codes_get(gid, "monthOfEndOfOverallTimeInterval"))
+        ed = int(eccodes.codes_get(gid, "dayOfEndOfOverallTimeInterval"))
+        eh = int(eccodes.codes_get(gid, "hourOfEndOfOverallTimeInterval"))
+        emn = int(eccodes.codes_get(gid, "minuteOfEndOfOverallTimeInterval"))
+        if 2000 <= ey <= 2100 and 1 <= emo <= 12 and 1 <= ed <= 31:
+            cand_end = datetime.datetime(ey, emo, ed, eh, emn)
+            if cand_end >= valid_utc:
+                end_utc = cand_end
+    except Exception:
+        end_utc = None
+
+    if end_utc is None:
+        try:
+            len_tr = int(eccodes.codes_get(gid, "lengthOfTimeRange"))
+            if 1 <= len_tr <= 36:
+                end_utc = valid_utc + datetime.timedelta(hours=len_tr)
+        except Exception:
+            end_utc = None
+
+    if end_utc is None:
+        end_utc = valid_utc + datetime.timedelta(hours=12)
+
+    return valid_utc, end_utc
+
+
 def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
-    """
-    Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows and recording
-    both the start (`valid_utc`) and end (`end_utc`) of each message's statistical period so ongoing
-    overnight MinT grids issued around 06:30Z–09:00Z match cleanly without ambiguity.
-    """
+    """Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows."""
     results = []
     grid_idx_map = None
     pos = 0
@@ -672,35 +716,7 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
                     }
                     _NBM_GRID_IDX_CACHE[g_shape_key] = grid_idx_map
 
-            vdate = int(eccodes.codes_get(gid, "validityDate"))
-            vtime = int(eccodes.codes_get(gid, "validityTime"))
-            valid_utc = datetime.datetime.strptime(f"{vdate:08d}{vtime:04d}", "%Y%m%d%H%M")
-
-            end_utc = None
-            try:
-                ey = int(eccodes.codes_get(gid, "yearOfEndOfOverallTimeInterval"))
-                emo = int(eccodes.codes_get(gid, "monthOfEndOfOverallTimeInterval"))
-                ed = int(eccodes.codes_get(gid, "dayOfEndOfOverallTimeInterval"))
-                eh = int(eccodes.codes_get(gid, "hourOfEndOfOverallTimeInterval"))
-                emn = int(eccodes.codes_get(gid, "minuteOfEndOfOverallTimeInterval"))
-                if 2000 <= ey <= 2100 and 1 <= emo <= 12 and 1 <= ed <= 31:
-                    cand_end = datetime.datetime(ey, emo, ed, eh, emn)
-                    if cand_end >= valid_utc:
-                        end_utc = cand_end
-            except Exception:
-                end_utc = None
-
-            if end_utc is None:
-                try:
-                    len_tr = int(eccodes.codes_get(gid, "lengthOfTimeRange"))
-                    if 1 <= len_tr <= 36:
-                        end_utc = valid_utc + datetime.timedelta(hours=len_tr)
-                except Exception:
-                    end_utc = None
-
-            if end_utc is None:
-                end_utc = valid_utc + datetime.timedelta(hours=12)
-
+            valid_utc, end_utc = _parse_grib_valid_and_end_utc(gid)
             vals = _eccodes_get_aligned_values(gid)
 
             stn_temps = {}
@@ -841,13 +857,7 @@ def _load_ndfd_package_at_cutoff(
     stations: dict,
     allow_tgftp_fallback: bool = False,
 ) -> tuple:
-    """
-    Loads the single finalized NDFD MinT & MaxT package as of `cutoff_utc` (typically `YYYY-MM-DD 09:00Z`
-    or `YYYY-MM-DD 21:00Z`, or `now_utc` on an in-progress live cycle).
-    Because `00Z` & `06Z` share the exact same `09:00Z` anchor (and `12Z` & `18Z` share the exact same
-    `21:00Z` anchor), caching by `cutoff_utc` guarantees both cycles in a pair use the EXACT same NDFD
-    bulletin and cuts S3 NDFD lookups in half!
-    """
+    """Loads the single finalized NDFD MinT & MaxT package as of `cutoff_utc`."""
     cache_key = (cutoff_utc.strftime("%Y-%m-%dT%H:%M"), bool(allow_tgftp_fallback))
     if cache_key in _NDFD_ANCHOR_RESULT_CACHE:
         return _NDFD_ANCHOR_RESULT_CACHE[cache_key]
@@ -859,8 +869,6 @@ def _load_ndfd_package_at_cutoff(
     decoded = {}
     chosen_issues = {}
 
-    # Load latest finalized MinT & MaxT grids up to cutoff_utc (and previous bulletin within 4h in case
-    # an ongoing overnight MinT valid period rolled off right at 08Z-09Z while finalized at 06:30Z).
     for elem_key in ("max", "min"):
         cands = []
         for dt_d in search_dates:
@@ -871,9 +879,6 @@ def _load_ndfd_package_at_cutoff(
             msgs = list(_fetch_decoded_ndfd_s3_key(session, best_key, stations))
             chosen_issues[elem_key] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
 
-            # If this is a 09Z anchor and a late ~07:30Z-08:59Z amendment dropped the ongoing morning's
-            # MinT valid period that was present in the ~06:30Z finalized package, merge any earlier
-            # valid periods from the ~05:30Z-07:30Z finalized bulletin without overwriting newer periods!
             if elem_key == "min" and len(valid_cands) >= 2:
                 existing_ends = {m[1] for m in msgs}
                 window_floor = cutoff_utc - datetime.timedelta(hours=4)
@@ -922,11 +927,6 @@ def fetch_ndfd_for_hrrr_run(
     Fetches official NWS NDFD MinT/MaxT guidance anchored to WFO Flagstaff's twice-daily finalized packages:
       - `12Z` & `18Z` runs -> paired with `YYYY-MM-DD 21:00Z` NDFD anchor (post ~18:30Z finalization).
       - `00Z` & `06Z` runs -> paired with `YYYY-MM-DD 09:00Z` NDFD anchor (post ~06:30Z finalization).
-    Causality protection:
-      - `effective_cutoff = min(anchor_utc, now_utc)` when `now_utc` is provided, so live runs executing
-        before `09:00Z` or `21:00Z` never peek into the future.
-      - Returns `(ndfd_out, is_finalized_anchor, anchor_label)` so `verification_history.json` knows
-        whether the slot's 09Z/21Z NDFD anchor is finalized (`now_utc >= anchor_utc`) or provisional.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = (
@@ -969,10 +969,6 @@ def fetch_ndfd_for_hrrr_run(
             for (v_utc, e_utc, stn_t) in dec_dict.get(kind, []):
                 mid_u = v_utc + 0.5 * (e_utc - v_utc)
                 diff_h = abs((mid_u - target_mid_u).total_seconds()) / 3600.0
-
-                # Local MST verification date of this NDFD MinT/MaxT grid:
-                #   - MinT period (typically 02Z-15Z or 00Z-14Z) verifies on the MST morning of `e_utc - 2h`.
-                #   - MaxT period (typically 14Z-02Z or 15Z-03Z) verifies on the MST afternoon of `mid_u`.
                 ref_u = (e_utc - datetime.timedelta(hours=2)) if kind == "min" else mid_u
                 msg_mst_date = ref_u.replace(tzinfo=datetime.timezone.utc).astimezone(az_tz).date()
 
@@ -1006,7 +1002,6 @@ def fetch_ndfd_for_hrrr_run(
 
     ndfd_out, needs_temp = _match_periods(decoded)
 
-    # Hourly Temp fallback ONLY if dedicated MinT/MaxT grids missed a period
     if needs_temp and "temp" not in decoded:
         earliest_utc = cutoff_utc - datetime.timedelta(hours=18)
         search_dates = sorted({earliest_utc.date(), cutoff_utc.date()})
@@ -1039,15 +1034,7 @@ def refresh_newly_finalized_ndfd_anchors(
     hist_records: dict,
     lookback_hours: int = 48,
 ) -> None:
-    """
-    On every routine 6-hourly run (even without `--backfill-days`), checks the last 48 hours of
-    synoptic cycles whose `09:00Z` or `21:00Z` NDFD anchor has NOW passed (`now_utc >= anchor_utc`)
-    and upgrades any provisional or missing `ndfd_f` slots to their finalized 09Z/21Z NDFD value.
-    For example:
-      - When `18Z` runs live at `19:30Z`, `21:00Z` hasn't happened yet, so `12Z` and `18Z` hold provisional NDFD.
-      - When `00Z` runs live at `01:30Z` (after `21:00Z`), this sweep automatically locks in the finalized
-        `21:00Z` NDFD grid onto yesterday's `12Z` and `18Z` verification records!
-    """
+    """Upgrades any recent (<48h) verification slots whose 09:00Z or 21:00Z NDFD anchor has now finalized."""
     cur = chosen_init - datetime.timedelta(hours=lookback_hours)
     while cur <= chosen_init:
         cyc = f"{cur.hour:02d}Z"
@@ -1084,6 +1071,380 @@ def refresh_newly_finalized_ndfd_anchors(
                                 rec["ndfd_final"] = True
                                 rec["ndfd_anchor_utc"] = anchor_tag
         cur += datetime.timedelta(hours=6)
+
+
+# ==============================================================================
+# EXACT NATIVE 2.5KM NDFD GRID OVERLAY FOR WFO FLAGSTAFF (FGZ) DOMAIN
+# ==============================================================================
+def _extract_rings_from_geojson_geom(geom: dict) -> list:
+    """Returns list of exterior `[lon, lat]` rings from a GeoJSON Polygon or MultiPolygon."""
+    if not isinstance(geom, dict):
+        return []
+    gtype = geom.get("type")
+    coords = geom.get("coordinates") or []
+    rings = []
+    if gtype == "Polygon" and coords:
+        rings.append(coords[0])
+    elif gtype == "MultiPolygon":
+        for poly in coords:
+            if poly and poly[0]:
+                rings.append(poly[0])
+    return [r for r in rings if len(r) >= 4]
+
+
+def fetch_fgz_cwa_boundary_rings(session) -> tuple:
+    """
+    Fetches official WFO Flagstaff (FGZ) CWA polygon rings `[[[lon, lat], ...], ...]`:
+      1. Local disk cache (`nbm_cache/fgz_cwa_rings_v1.json`).
+      2. Official NOAA NWS Reference MapServer (`NWS_Weather_Forecast_Offices`, `CWA='FGZ'`).
+      3. Official NWS API (`api.weather.gov/zones?type=forecast&area=AZ` filtered to `cwa='FGZ'`).
+      4. Built-in Northern AZ FGZ CWA boundary fallback.
+    Returns `(mask_rings, outline_rings)` where `mask_rings` tests point-in-CWA and `outline_rings`
+    draws the FGZ domain border on the Leaflet map.
+    """
+    os.makedirs(NBM_CACHE_DIR, exist_ok=True)
+    cache_path = os.path.join(NBM_CACHE_DIR, "fgz_cwa_rings_v1.json")
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r") as f:
+                cached = json.load(f)
+            if cached.get("mask_rings") and cached.get("outline_rings"):
+                return cached["mask_rings"], cached["outline_rings"]
+        except Exception:
+            pass
+
+    headers = {"User-Agent": "Northern_AZ_MOS/1.0 (github.com/jacoblew77/Northern_AZ_MOS)"}
+
+    # Source 1: NOAA MapServices official WFO CWA single-polygon boundary
+    arcgis_urls = (
+        "https://mapservices.weather.noaa.gov/static/rest/services/nws_reference_maps/NWS_Weather_Forecast_Offices/MapServer/0/query",
+        "https://mapservices.weather.noaa.gov/static/rest/services/nws_reference_maps/nws_reference_map/MapServer/1/query",
+    )
+    for url in arcgis_urls:
+        try:
+            r = session.get(
+                url,
+                params={"where": "CWA='FGZ'", "outFields": "CWA,WFO", "outSR": "4326", "f": "geojson"},
+                headers=headers,
+                timeout=15,
+            )
+            if r.status_code == 200:
+                gj = r.json()
+                rings = []
+                for feat in gj.get("features", []):
+                    rings.extend(_extract_rings_from_geojson_geom(feat.get("geometry", {})))
+                if rings:
+                    rounded = [[[round(float(pt[0]), 4), round(float(pt[1]), 4)] for pt in ring[::max(1, len(ring)//600)]] for ring in rings]
+                    for rg in rounded:
+                        if rg[0] != rg[-1]:
+                            rg.append(rg[0])
+                    with open(cache_path, "w") as f:
+                        json.dump({"source": "noaa_mapservices", "mask_rings": rings, "outline_rings": rounded}, f)
+                    return rings, rounded
+        except Exception:
+            pass
+
+    # Source 2: Official api.weather.gov forecast zones belonging to WFO FGZ
+    try:
+        r = session.get(
+            "https://api.weather.gov/zones",
+            params={"type": "forecast", "area": "AZ"},
+            headers=headers,
+            timeout=18,
+        )
+        if r.status_code == 200:
+            gj = r.json()
+            zone_rings = []
+            for feat in gj.get("features", []):
+                props = feat.get("properties") or {}
+                cwas = props.get("cwa") or []
+                if "FGZ" in cwas or props.get("gridIdentifier") == "FGZ":
+                    geom = feat.get("geometry")
+                    if not geom and feat.get("id"):
+                        zr = session.get(feat["id"], headers=headers, timeout=10)
+                        if zr.status_code == 200:
+                            geom = zr.json().get("geometry")
+                    if geom:
+                        zone_rings.extend(_extract_rings_from_geojson_geom(geom))
+            if zone_rings:
+                outline = [[[round(float(pt[0]), 4), round(float(pt[1]), 4)] for pt in ring[::max(1, len(ring)//250)]] for ring in zone_rings]
+                for rg in outline:
+                    if rg[0] != rg[-1]:
+                        rg.append(rg[0])
+                with open(cache_path, "w") as f:
+                    json.dump({"source": "weather_gov_zones", "mask_rings": zone_rings, "outline_rings": outline}, f)
+                return zone_rings, outline
+    except Exception:
+        pass
+
+    return [FGZ_FALLBACK_RING], [FGZ_FALLBACK_RING]
+
+
+def _compute_exact_cell_corners_2d(lat2d: np.ndarray, lon2d: np.ndarray) -> tuple:
+    """
+    Computes exact `(H+1, W+1)` cell corner latitudes and longitudes from `(H, W)` NDFD Lambert
+    Conformal grid-point centers via bilinear midpoint interpolation + half-cell edge extrapolation.
+    Every cell `(r, c)` has exact 4 corners:
+      `(clat[r,c], clon[r,c])`, `(clat[r,c+1], clon[r,c+1])`,
+      `(clat[r+1,c+1], clon[r+1,c+1])`, `(clat[r+1,c], clon[r+1,c])`!
+    """
+    h, w = lat2d.shape
+    clat = np.empty((h + 1, w + 1), dtype=np.float64)
+    clon = np.empty((h + 1, w + 1), dtype=np.float64)
+
+    for arr_in, arr_out in ((lat2d, clat), (lon2d, clon)):
+        # Interior corners: exact 4-center average
+        arr_out[1:h, 1:w] = 0.25 * (
+            arr_in[:-1, :-1] + arr_in[:-1, 1:] + arr_in[1:, :-1] + arr_in[1:, 1:]
+        )
+        # Top and bottom edges
+        arr_out[0, 1:w] = 2.0 * (0.5 * (arr_in[0, :-1] + arr_in[0, 1:])) - arr_out[1, 1:w]
+        arr_out[h, 1:w] = 2.0 * (0.5 * (arr_in[-1, :-1] + arr_in[-1, 1:])) - arr_out[h - 1, 1:w]
+        # Left and right edges
+        arr_out[1:h, 0] = 2.0 * (0.5 * (arr_in[:-1, 0] + arr_in[1:, 0])) - arr_out[1:h, 1]
+        arr_out[1:h, w] = 2.0 * (0.5 * (arr_in[:-1, -1] + arr_in[1:, -1])) - arr_out[1:h, w - 1]
+        # 4 outer corners
+        arr_out[0, 0] = arr_out[0, 1] + arr_out[1, 0] - arr_out[1, 1]
+        arr_out[0, w] = arr_out[0, w - 1] + arr_out[1, w] - arr_out[1, w - 1]
+        arr_out[h, 0] = arr_out[h - 1, 0] + arr_out[h, 1] - arr_out[h - 1, 1]
+        arr_out[h, w] = arr_out[h - 1, w] + arr_out[h, w - 1] - arr_out[h - 1, w - 1]
+
+    return clat, clon
+
+
+def build_and_write_fgz_ndfd_grid_json(
+    chosen_init: datetime.datetime,
+    chosen_cyc: str,
+    now_utc: datetime.datetime,
+    stations: dict,
+    az_tz: zoneinfo.ZoneInfo,
+    out_path: str = NDFD_GRID_OUT_JSON,
+) -> None:
+    """
+    Builds `docs/ndfd_fgz_grid.json` containing the exact native NWS NDFD 2.5397 km grid cells
+    across WFO Flagstaff's (FGZ) domain from the most recent completed 09:00Z or 21:00Z NDFD package.
+    """
+    session = create_sync_session()
+    anchor_utc = get_most_recent_completed_ndfd_anchor(now_utc)
+    earliest_utc = anchor_utc - datetime.timedelta(hours=18)
+    search_dates = sorted({earliest_utc.date(), anchor_utc.date()})
+
+    mask_rings, outline_rings = fetch_fgz_cwa_boundary_rings(session)
+    mpl_paths = [MplPath(np.asarray(ring, dtype=np.float64)) for ring in mask_rings if len(ring) >= 4]
+
+    raw_Element_bufs = {}
+    issue_labels = {}
+    for elem_key in ("min", "max"):
+        cands = []
+        for dt_d in search_dates:
+            cands.extend(_list_ndfd_s3_day_files(session, elem_key, dt_d))
+        valid_cands = [x for x in cands if earliest_utc <= x[0] <= anchor_utc]
+        if valid_cands:
+            issue_dt, best_key = valid_cands[-1]
+            try:
+                resp = session.get(f"{NDFD_S3_BASE}/{best_key.lstrip('/')}", timeout=28)
+                if resp.status_code == 200 and len(resp.content) > 1000:
+                    raw_Element_bufs[elem_key] = [(issue_dt, resp.content)]
+                    issue_labels[elem_key] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
+                    # Also grab prior ~06:30Z bulletin if 09Z MinT rolled off ongoing morning low
+                    if elem_key == "min" and len(valid_cands) >= 2:
+                        window_floor = anchor_utc - datetime.timedelta(hours=4)
+                        for prev_dt, prev_key in reversed(valid_cands[:-1]):
+                            if prev_dt < window_floor:
+                                break
+                            pr = session.get(f"{NDFD_S3_BASE}/{prev_key.lstrip('/')}", timeout=25)
+                            if pr.status_code == 200 and len(pr.content) > 1000:
+                                raw_Element_bufs[elem_key].append((prev_dt, pr.content))
+                            break
+            except Exception as exc:
+                print(f"  [!] Failed S3 NDFD grid download for {elem_key}: {exc}")
+
+        if elem_key not in raw_Element_bufs:
+            try:
+                spec = NDFD_S3_ELEMENTS[elem_key]
+                resp = session.get(f"{NDFD_CONUS_BASE}/{spec['tgftp']}", timeout=25)
+                if resp.status_code == 200 and len(resp.content) > 1000:
+                    raw_Element_bufs[elem_key] = [(anchor_utc, resp.content)]
+                    issue_labels[elem_key] = "live-TGFTP"
+            except Exception:
+                pass
+
+    if not raw_Element_bufs:
+        print("  [!] Skipping docs/ndfd_fgz_grid.json: no NDFD MinT/MaxT binary available.")
+        return
+
+    # Decode native 2D FGZ subarray + exact grid metadata on first message
+    grid_meta = None
+    sub_slices = None
+    fgz_mask_2d = None
+    clat_sub, clon_sub = None, None
+    decoded_2d = {"min": [], "max": []}
+
+    for elem_key, buf_list in raw_Element_bufs.items():
+        seen_ends = set()
+        for _iss_dt, buf in buf_list:
+            pos = 0
+            n_len = len(buf)
+            while True:
+                idx = buf.find(b"GRIB", pos)
+                if idx < 0 or idx + 16 > n_len:
+                    break
+                msg_len = int.from_bytes(buf[idx + 8 : idx + 16], "big")
+                if msg_len <= 16 or idx + msg_len > n_len:
+                    pos = idx + 4
+                    continue
+                msg_bytes = buf[idx : idx + msg_len]
+                pos = idx + msg_len
+
+                gid = eccodes.codes_new_from_message(msg_bytes)
+                if gid is None:
+                    continue
+                try:
+                    ni = int(eccodes.codes_get(gid, "Nx"))
+                    nj = int(eccodes.codes_get(gid, "Ny"))
+                    if sub_slices is None:
+                        lats_all = eccodes.codes_get_array(gid, "latitudes").reshape((nj, ni))
+                        lons_raw = eccodes.codes_get_array(gid, "longitudes").reshape((nj, ni))
+                        lons_all = np.where(lons_raw > 180.0, lons_raw - 360.0, lons_raw)
+
+                        # Bounding box around WFO Flagstaff CWA
+                        in_box = (
+                            (lats_all >= 33.55) & (lats_all <= 37.15)
+                            & (lons_all >= -113.55) & (lons_all <= -108.90)
+                        )
+                        rows_hit, cols_hit = np.where(in_box)
+                        if len(rows_hit) == 0:
+                            continue
+                        r0 = max(0, int(rows_hit.min()) - 1)
+                        r1 = min(nj - 1, int(rows_hit.max()) + 1)
+                        c0 = max(0, int(cols_hit.min()) - 1)
+                        c1 = min(ni - 1, int(cols_hit.max()) + 1)
+                        sub_slices = (r0, r1 + 1, c0, c1 + 1)
+
+                        lat_sub = lats_all[r0 : r1 + 1, c0 : c1 + 1]
+                        lon_sub = lons_all[r0 : r1 + 1, c0 : c1 + 1]
+                        clat_sub, clon_sub = _compute_exact_cell_corners_2d(lat_sub, lon_sub)
+
+                        pts = np.column_stack([lon_sub.ravel(), lat_sub.ravel()])
+                        inside = np.zeros(len(pts), dtype=bool)
+                        for mp in mpl_paths:
+                            inside |= mp.contains_points(pts)
+                        fgz_mask_2d = inside.reshape(lat_sub.shape)
+
+                        try:
+                            dx_m = float(eccodes.codes_get(gid, "DxInMetres"))
+                            dy_m = float(eccodes.codes_get(gid, "DyInMetres"))
+                        except Exception:
+                            dx_m, dy_m = 2539.703, 2539.703
+
+                        grid_meta = {
+                            "conus_nx": ni,
+                            "conus_ny": nj,
+                            "dx_meters": round(dx_m, 3),
+                            "dy_meters": round(dy_m, 3),
+                            "fgz_j_start": r0,
+                            "fgz_i_start": c0,
+                            "ny": int(lat_sub.shape[0]),
+                            "nx": int(lat_sub.shape[1]),
+                            "active_fgz_cells": int(np.sum(fgz_mask_2d)),
+                        }
+
+                    valid_utc, end_utc = _parse_grib_valid_and_end_utc(gid)
+                    if end_utc in seen_ends:
+                        continue
+                    seen_ends.add(end_utc)
+
+                    vals_1d = _eccodes_get_aligned_values(gid)
+                    if vals_1d.size != ni * nj:
+                        continue
+                    vals_2d = vals_1d.reshape((nj, ni))
+                    r0, r1_ex, c0, c1_ex = sub_slices
+                    sub_k = vals_2d[r0:r1_ex, c0:c1_ex]
+                    valid_k = (sub_k >= 180.0) & (sub_k <= 340.0) & fgz_mask_2d
+                    sub_f = np.where(valid_k, np.round((sub_k - 273.15) * 9.0 / 5.0 + 32.0, 1), np.nan)
+                    if np.any(np.isfinite(sub_f)):
+                        decoded_2d[elem_key].append((valid_utc, end_utc, sub_f))
+                except Exception:
+                    pass
+                finally:
+                    eccodes.codes_release(gid)
+
+    if sub_slices is None or fgz_mask_2d is None:
+        print("  [!] Could not extract FGZ subarray from NDFD GRIB2.")
+        return
+
+    for k in ("min", "max"):
+        decoded_2d[k].sort(key=lambda x: x[0])
+
+    # Match each active synoptic cycle period (`min_1`, `max_1`, `min_2`, `max_2`) to its NDFD grid
+    sample_eqs = next(iter(stations.values()))["cycles"][chosen_cyc]
+    periods_out = {}
+
+    for pk, eq in sample_eqs.items():
+        kind = eq["kind"]
+        target_vdate = get_verify_date_mst(chosen_init, eq["fhrs"])
+        target_mid_u = chosen_init + datetime.timedelta(hours=0.5 * (eq["fhrs"][0] + eq["fhrs"][-1]))
+
+        best_item = None
+        best_score = 999.0
+        for (v_utc, e_utc, arr_f) in decoded_2d.get(kind, []):
+            mid_u = v_utc + 0.5 * (e_utc - v_utc)
+            diff_h = abs((mid_u - target_mid_u).total_seconds()) / 3600.0
+            ref_u = (e_utc - datetime.timedelta(hours=2)) if kind == "min" else mid_u
+            msg_mst_date = ref_u.replace(tzinfo=datetime.timezone.utc).astimezone(az_tz).date()
+
+            if msg_mst_date == target_vdate and diff_h <= 14.0:
+                score = diff_h
+            elif diff_h <= 8.5:
+                score = diff_h + 4.0
+            else:
+                continue
+
+            if score < best_score:
+                best_score = score
+                best_item = (v_utc, e_utc, arr_f)
+
+        if best_item is not None:
+            v_utc, e_utc, arr_f = best_item
+            finite_vals = arr_f[np.isfinite(arr_f)]
+            if finite_vals.size > 0:
+                flat_list = [round(float(x), 1) if np.isfinite(x) else None for x in arr_f.ravel()]
+                periods_out[pk] = {
+                    "key": pk,
+                    "kind": kind,
+                    "label": eq["label"],
+                    "verify_date": target_vdate.strftime("%a, %b %d"),
+                    "ndfd_valid_start_utc": v_utc.strftime("%Y-%m-%d %H:%MZ"),
+                    "ndfd_valid_end_utc": e_utc.strftime("%Y-%m-%d %H:%MZ"),
+                    "min_f": round(float(np.min(finite_vals)), 1),
+                    "max_f": round(float(np.max(finite_vals)), 1),
+                    "values": flat_list,
+                }
+
+    # Also expose chronological NDFD grids directly (`all_ndfd_slices`) in case a user wants raw NDFD periods
+    anchor_az = anchor_utc.replace(tzinfo=datetime.timezone.utc).astimezone(az_tz)
+    payload = {
+        "anchor_utc": anchor_utc.strftime("%Y-%m-%d %H:%MZ"),
+        "anchor_cycle": f"{anchor_utc.hour:02d}Z",
+        "anchor_mst": anchor_az.strftime("%a %b %d, %I:%M %p MST"),
+        "ndfd_issues_utc": issue_labels,
+        "hrrr_synoptic_cycle": chosen_cyc,
+        "grid": grid_meta,
+        "corner_lats": [round(float(x), 4) for x in clat_sub.ravel()],
+        "corner_lons": [round(float(x), 4) for x in clon_sub.ravel()],
+        "cwa_outline_rings": outline_rings,
+        "periods": periods_out,
+    }
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w") as f:
+        json.dump(payload, f, separators=(",", ":"))
+
+    print(
+        f"  [NDFD-GRID] Wrote exact {grid_meta['nx']}x{grid_meta['ny']} FGZ NDFD 2.5km mesh "
+        f"({grid_meta['active_fgz_cells']:,} active CWA cells, anchor {payload['anchor_utc']}, "
+        f"{len(periods_out)} periods) to {out_path}."
+    )
 
 
 # ==============================================================================
@@ -1615,7 +1976,6 @@ def is_cycle_missing_in_history(
     """
     Checks whether >10% of stations are missing ANY MOS product (`mos_f`, `super_mos_f`,
     `hyper_mos_f`, or `raw_f`), `nbm_f`, or finalized `ndfd_f` for primary `min_1`/`max_1` windows.
-    Returns `(needs_mos, needs_nbm, needs_ndfd)`.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][cyc]
     checks = []
@@ -1985,7 +2345,7 @@ def main():
     t0_wall = time.monotonic()
     parser = argparse.ArgumentParser()
     parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
-    parser.add_argument("--backfill-days", type=int, default=0, help="Trigger backfill across the full 60-day verification window for ALL missing systems (Original/Super/Hyper MOS, Raw HRRR, NBM, 09Z/21Z NDFD).")
+    parser.add_argument("--backfill-days", type=int, default=0, help="Trigger backfill across the full 60-day verification window for ALL missing systems.")
     parser.add_argument("--max-mos-backfill-runs", type=int, default=DEFAULT_MAX_MOS_BACKFILL_RUNS, help="Max full 36-fhr HRRR+Ensemble MOS cycles to evaluate per workflow run before checkpointing.")
     parser.add_argument("--max-backfill-minutes", type=float, default=DEFAULT_MAX_BACKFILL_MINUTES, help="Wall-clock safety cutoff (minutes) for backfilling so the active cycle and git commit always succeed.")
     args = parser.parse_args()
@@ -2140,7 +2500,6 @@ def main():
         if remaining_mos > 0:
             print(f"  [Checkpoint] {remaining_mos} historical MOS cycles remain—trigger `backfill_7d` again after this commit to backfill the next batch.")
 
-    # Always lock in any recent (<48h) cycles whose 09Z or 21Z NDFD anchor has now finalized
     refresh_newly_finalized_ndfd_anchors(chosen_init, now_utc, stations, hist_records, lookback_hours=48)
 
     print(f"Evaluating active HRRR + Global Ensemble + NBM + NDFD cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})...")
@@ -2149,6 +2508,11 @@ def main():
         super_packs, hyper_packs, reg_hyper, az_tz, today_mst, now_utc,
         build_full_output=True, need_nbm=True, need_ndfd=True,
     )
+
+    try:
+        build_and_write_fgz_ndfd_grid_json(chosen_init, chosen_cyc, now_utc, stations, az_tz, out_path=NDFD_GRID_OUT_JSON)
+    except Exception as exc:
+        print(f"  [!] NDFD FGZ native grid export warning: {exc}")
 
     base_meta = {
         "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
