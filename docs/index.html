@@ -918,7 +918,7 @@
       });
     }
 
-    // --- Helper: Forecast Initialization Timestamp for Hover Tooltips ---
+    // --- Helper: Forecast Initialization / NDFD Anchor Timestamp for Hover Tooltips ---
     function getForecastInitText(row, seriesKey, cyc, kind) {
       if (seriesKey === "obs") return null;
 
@@ -945,11 +945,16 @@
         }
       }
       if (seriesKey === "ndfd") {
+        if (row.ndfd_anchor_utc) {
+          const suffix = row.ndfd_final === false ? " (provisional)" : "";
+          return `NDFD Anchor: ${row.ndfd_anchor_utc}${suffix}`;
+        }
         const dt = new Date(initStr.replace(" ", "T").replace("Z", ":00Z").replace(":00:00Z", ":00Z"));
         if (!isNaN(dt.getTime())) {
-          dt.setUTCMinutes(dt.getUTCMinutes() + 105);
+          const anchorHour = (cyc === "12Z" || cyc === "18Z") ? 21 : 9;
+          dt.setUTCHours(anchorHour, 0, 0, 0);
           const iso = dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
-          return `Issued: ≤ ${iso}`;
+          return `NDFD Anchor: ${iso}`;
         }
       }
       return `Init: ${initStr}`;
@@ -992,7 +997,6 @@
       const curSlice = pages[activeWeekPageIdx] || null;
       const uniformRange = formatUniformWeekPill(curSlice);
 
-      // Fixed-width pill + uniform date formatting keeps ◀ and ▶ locked in place across every page
       if (prevBtn && nextBtn && rangeLblEl) {
         prevBtn.disabled = pages.length <= 1 || activeWeekPageIdx >= pages.length - 1;
         nextBtn.disabled = activeWeekPageIdx <= 0;
@@ -1133,7 +1137,7 @@
         const val = getDisplayValue(stn, activeModel, activeP);
         const descMap = {
           raw:  `<strong>Raw HRRR:</strong> Direct, unadjusted 2-meter temperature output from NOAA's high-resolution HRRRv4 weather model (long-term avg error at this site: <strong>${activeP.holdout_raw_mae}°F</strong>).`,
-          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service gridded forecast produced by WFO Flagstaff forecasters, synchronized to the same cycle issuance window as HRRR-MOS.`,
+          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service MinT/MaxT gridded forecast produced by WFO Flagstaff. Verification pairs <strong>12Z &amp; 18Z</strong> MOS runs against the finalized <strong>21Z</strong> afternoon package and <strong>00Z &amp; 06Z</strong> MOS runs against the finalized <strong>09Z</strong> overnight package.`,
           nbm:  `<strong>NBM:</strong> NOAA's National Blend of Models (2.5 km CONUS grid), combining dozens of national and global models with statistical bias correction.`
         };
         superBox.style.display = "block";
