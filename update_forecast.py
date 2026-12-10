@@ -1032,7 +1032,7 @@ def fetch_ndfd_for_hrrr_run(
     return (ndfd_out, is_finalized, anchor_tag)
 
 
-def refresh_ newly_finalized_ndfd_anchors(
+def refresh_newly_finalized_ndfd_anchors(
     chosen_init: datetime.datetime,
     now_utc: datetime.datetime,
     stations: dict,
