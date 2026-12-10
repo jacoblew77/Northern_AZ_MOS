@@ -2,19 +2,19 @@
 update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS (J2 Min / J4 Max)
 1. Fetches the latest complete synoptic HRRR run (00Z, 06Z, 12Z, 18Z) from AWS S3.
 2. Fetches time-matched NBM CONUS 2.5km guidance (+1h cycle: 01Z, 07Z, 13Z, 19Z on AWS S3)
-   and time-matched NWS CONUS NDFD MaxT/MinT/Temp grids from the NOAA Open Data AWS S3 archive
-   (`s3://noaa-ndfd-pds/wmo/{maxt,mint,temp}/YYYY/MM/DD/`, with live NOAA TGFTP fallback),
-   explicitly unflipping GRIB2 boustrophedon row scanning (`alternativeRowScanning=1`, scan mode 80)
-   so odd-row stations (like KFLG, KPRC, KSEZ, KPAN, KCMR) map to Northern AZ.
-3. Strictly enforces causal NDFD issuance cutoffs (`hrrr_init + 1h45m`: 01:45Z, 07:45Z, 13:45Z,
-   19:45Z) during both live runs and backfills, capturing WFO Flagstaff's afternoon (>18Z) and
-   overnight (>06Z) forecast packages available at each HRRR-MOS cycle runtime.
+   and official NWS CONUS NDFD MaxT/MinT grids (with hourly Temp fallback only if needed) from
+   `s3://noaa-ndfd-pds/wmo/{maxt,mint,temp}/YYYY/MM/DD/` (with live NOAA TGFTP fallback),
+   explicitly unflipping GRIB2 boustrophedon row scanning (`alternativeRowScanning=1`, scan mode 80).
+3. Anchors NDFD verification to WFO Flagstaff's two daily finalized forecast packages:
+     - 12Z & 18Z HRRR-MOS runs -> paired with the finalized ~21:00Z NDFD package (post ~18:30Z update).
+     - 00Z & 06Z HRRR-MOS runs -> paired with the finalized ~09:00Z NDFD package (post ~06:30Z update).
+   Strictly enforces `cutoff = min(anchor_utc, now_utc)` on live runs so zero future leakage occurs,
+   and automatically locks in finalized 09Z/21Z NDFD grids once their anchor timestamps pass.
 4. Fetches the matching Northern AZ bounding-box slice of GFS 0.25°, 51-mem IFS ENS,
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
 5. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
-6. Retains 60 days of verification history and backfills ALL missing systems (Original MOS,
-   Super MOS, Hyper MOS, Raw HRRR, NBM, and NDFD) chronologically across the full 60-day window
+6. Retains 60 days of verification history and backfills ALL missing systems chronologically
    with a built-in run/time checkpoint so GitHub Actions commits progress cleanly without timeouts.
 """
 import argparse
@@ -345,9 +345,10 @@ OUT_JSON = "docs/latest_forecasts.json"
 HIST_JSON = "docs/verification_history.json"
 NBM_CACHE_DIR = "nbm_cache"
 
-HIST_SCHEMA_VERSION = 3
+# Bumped from 3 -> 4 to re-anchor historical NDFD verification to finalized 09Z/21Z packages
+# while keeping 100% of existing Original/Super/Hyper MOS, Raw HRRR, and NBM history intact!
+HIST_SCHEMA_VERSION = 4
 
-# Default cap per workflow run so GitHub Actions commits progress safely well within timeout limits
 DEFAULT_MAX_MOS_BACKFILL_RUNS = 60
 DEFAULT_MAX_BACKFILL_MINUTES = 42.0
 
@@ -364,6 +365,7 @@ _NBM_MEM_CACHE: dict = {}
 _NBM_GRID_IDX_CACHE: dict = {}
 _NDFD_S3_LIST_CACHE: dict = {}
 _NDFD_S3_DECODED_CACHE: dict = {}
+_NDFD_ANCHOR_RESULT_CACHE: dict = {}
 _DYNAMICAL_DS_CACHE: dict = {}
 
 HRRR_IDX_PATTERNS = {
@@ -463,7 +465,7 @@ def _to_f(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
 
 
 # ==============================================================================
-# NBM (AWS S3 CONUS 2.5km) & NWS NDFD (AWS S3 ARCHIVE + TGFTP FALLBACK) FETCHERS
+# NBM (AWS S3 CONUS 2.5km) & NWS NDFD (09Z / 21Z ANCHORED S3 + TGFTP FALLBACK)
 # ==============================================================================
 def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: dict) -> dict:
     """Byte-range fetches NBM deterministic 2m temperature with boustrophedon unflip + disk/memory cache."""
@@ -609,8 +611,35 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
     return nbm_out
 
 
+def get_ndfd_anchor_utc_for_run(hrrr_init: datetime.datetime, hrrr_cyc: str) -> datetime.datetime:
+    """
+    Maps each HRRR-MOS synoptic run to WFO Flagstaff's corresponding finalized twice-daily NDFD package:
+      - 12Z (05:00 AM MST) & 18Z (11:00 AM MST) -> same UTC day's 21:00Z (02:00 PM MST) finalized grid
+        (captures the ~18:30Z afternoon forecast package that could have used 12Z/18Z MOS).
+      - 00Z (05:00 PM MST) & 06Z (11:00 PM MST) -> upcoming 09:00Z (02:00 AM MST) finalized grid
+        (captures the ~06:30Z overnight forecast package that could have used 00Z/06Z MOS).
+        For 00Z on day D, upcoming 09:00Z is `D + 9h` (same UTC day 09:00Z? Wait: 00Z on day D is 5:00 PM MST
+        on day D-1, so 9 hours later is 09:00Z on day D = 2:00 AM MST on day D! For 06Z on day D = 11:00 PM MST
+        on day D-1, 3 hours later is ALSO 09:00Z on day D = 2:00 AM MST on day D!).
+    Notice how clean that is in UTC:
+      - `2026-12-09 00:00Z` (Dec 8 5 PM MST) + 9h -> `2026-12-09 09:00Z` (Dec 9 2 AM MST)
+      - `2026-12-09 06:00Z` (Dec 8 11 PM MST) + 3h -> `2026-12-09 09:00Z` (Dec 9 2 AM MST)
+      - `2026-12-09 12:00Z` (Dec 9 5 AM MST) + 9h -> `2026-12-09 21:00Z` (Dec 9 2 PM MST)
+      - `2026-12-09 18:00Z` (Dec 9 11 AM MST) + 3h -> `2026-12-09 21:00Z` (Dec 9 2 PM MST)
+    In ALL four cycles, `00Z` and `06Z` share the exact same `YYYY-MM-DD 09:00Z` anchor,
+    and `12Z` and `18Z` share the exact same `YYYY-MM-DD 21:00Z` anchor!
+    """
+    if hrrr_cyc in ("12Z", "18Z"):
+        return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 21, 0)
+    return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 9, 0)
+
+
 def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
-    """Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows."""
+    """
+    Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows and recording
+    both the start (`valid_utc`) and end (`end_utc`) of each message's statistical period so ongoing
+    overnight MinT grids issued around 06:30Z–09:00Z match cleanly without ambiguity.
+    """
     results = []
     grid_idx_map = None
     pos = 0
@@ -646,6 +675,32 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
             vdate = int(eccodes.codes_get(gid, "validityDate"))
             vtime = int(eccodes.codes_get(gid, "validityTime"))
             valid_utc = datetime.datetime.strptime(f"{vdate:08d}{vtime:04d}", "%Y%m%d%H%M")
+
+            end_utc = None
+            try:
+                ey = int(eccodes.codes_get(gid, "yearOfEndOfOverallTimeInterval"))
+                emo = int(eccodes.codes_get(gid, "monthOfEndOfOverallTimeInterval"))
+                ed = int(eccodes.codes_get(gid, "dayOfEndOfOverallTimeInterval"))
+                eh = int(eccodes.codes_get(gid, "hourOfEndOfOverallTimeInterval"))
+                emn = int(eccodes.codes_get(gid, "minuteOfEndOfOverallTimeInterval"))
+                if 2000 <= ey <= 2100 and 1 <= emo <= 12 and 1 <= ed <= 31:
+                    cand_end = datetime.datetime(ey, emo, ed, eh, emn)
+                    if cand_end >= valid_utc:
+                        end_utc = cand_end
+            except Exception:
+                end_utc = None
+
+            if end_utc is None:
+                try:
+                    len_tr = int(eccodes.codes_get(gid, "lengthOfTimeRange"))
+                    if 1 <= len_tr <= 36:
+                        end_utc = valid_utc + datetime.timedelta(hours=len_tr)
+                except Exception:
+                    end_utc = None
+
+            if end_utc is None:
+                end_utc = valid_utc + datetime.timedelta(hours=12)
+
             vals = _eccodes_get_aligned_values(gid)
 
             stn_temps = {}
@@ -654,7 +709,7 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
                 if 180.0 <= kv <= 340.0:
                     stn_temps[sid] = round((kv - 273.15) * 9.0 / 5.0 + 32.0, 2)
             if stn_temps:
-                results.append((valid_utc, stn_temps))
+                results.append((valid_utc, end_utc, stn_temps))
         except Exception:
             pass
         finally:
@@ -735,20 +790,24 @@ def _list_ndfd_s3_day_files(session, elem_key: str, dt_date: datetime.date) -> l
 
 
 def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
-    """Downloads and decodes one archived NDFD WMO GRIB2 bulletin with memory + disk caching."""
+    """Downloads and decodes one archived NDFD WMO GRIB2 bulletin with memory + disk caching (`v3` stores valid+end UTC)."""
     if s3_key in _NDFD_S3_DECODED_CACHE:
         return _NDFD_S3_DECODED_CACHE[s3_key]
 
     os.makedirs(NBM_CACHE_DIR, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", s3_key)
-    disk_path = os.path.join(NBM_CACHE_DIR, f"ndfd_v2_{safe_name}.json")
+    disk_path = os.path.join(NBM_CACHE_DIR, f"ndfd_v3_{safe_name}.json")
     if os.path.exists(disk_path):
         try:
             with open(disk_path, "r") as f:
                 raw_list = json.load(f)
             decoded = [
-                (datetime.datetime.strptime(v_str, "%Y-%m-%dT%H:%M:%S"), {str(k).upper(): float(v) for k, v in stn_t.items()})
-                for v_str, stn_t in raw_list
+                (
+                    datetime.datetime.strptime(v_str, "%Y-%m-%dT%H:%M:%S"),
+                    datetime.datetime.strptime(e_str, "%Y-%m-%dT%H:%M:%S"),
+                    {str(k).upper(): float(v) for k, v in stn_t.items()},
+                )
+                for v_str, e_str, stn_t in raw_list
             ]
             if decoded:
                 _NDFD_S3_DECODED_CACHE[s3_key] = decoded
@@ -764,7 +823,10 @@ def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
         if decoded:
             _NDFD_S3_DECODED_CACHE[s3_key] = decoded
             try:
-                serializable = [[v_u.strftime("%Y-%m-%dT%H:%M:%S"), stn_t] for v_u, stn_t in decoded]
+                serializable = [
+                    [v_u.strftime("%Y-%m-%dT%H:%M:%S"), e_u.strftime("%Y-%m-%dT%H:%M:%S"), stn_t]
+                    for v_u, e_u, stn_t in decoded
+                ]
                 with open(disk_path, "w") as f:
                     json.dump(serializable, f, separators=(",", ":"))
             except Exception:
@@ -774,11 +836,97 @@ def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
         return []
 
 
-def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict, allow_tgftp_fallback: bool = True, primary_only: bool = False) -> dict:
+def _load_ndfd_package_at_cutoff(
+    cutoff_utc: datetime.datetime,
+    stations: dict,
+    allow_tgftp_fallback: bool = False,
+) -> tuple:
     """
-    Fetches time-matched NWS CONUS NDFD guidance available at `cutoff_utc = hrrr_init + 1h45m`
-    from NOAA's AWS Open Data NDFD archive (`s3://noaa-ndfd-pds/wmo/`), falling back to live
-    NOAA TGFTP only on the active live cycle if S3 lags by a few minutes.
+    Loads the single finalized NDFD MinT & MaxT package as of `cutoff_utc` (typically `YYYY-MM-DD 09:00Z`
+    or `YYYY-MM-DD 21:00Z`, or `now_utc` on an in-progress live cycle).
+    Because `00Z` & `06Z` share the exact same `09:00Z` anchor (and `12Z` & `18Z` share the exact same
+    `21:00Z` anchor), caching by `cutoff_utc` guarantees both cycles in a pair use the EXACT same NDFD
+    bulletin and cuts S3 NDFD lookups in half!
+    """
+    cache_key = (cutoff_utc.strftime("%Y-%m-%dT%H:%M"), bool(allow_tgftp_fallback))
+    if cache_key in _NDFD_ANCHOR_RESULT_CACHE:
+        return _NDFD_ANCHOR_RESULT_CACHE[cache_key]
+
+    earliest_utc = cutoff_utc - datetime.timedelta(hours=18)
+    search_dates = sorted({earliest_utc.date(), cutoff_utc.date()})
+    session = create_sync_session()
+
+    decoded = {}
+    chosen_issues = {}
+
+    # Load latest finalized MinT & MaxT grids up to cutoff_utc (and previous bulletin within 4h in case
+    # an ongoing overnight MinT valid period rolled off right at 08Z-09Z while finalized at 06:30Z).
+    for elem_key in ("max", "min"):
+        cands = []
+        for dt_d in search_dates:
+            cands.extend(_list_ndfd_s3_day_files(session, elem_key, dt_d))
+        valid_cands = [x for x in cands if earliest_utc <= x[0] <= cutoff_utc]
+        if valid_cands:
+            issue_dt, best_key = valid_cands[-1]
+            msgs = list(_fetch_decoded_ndfd_s3_key(session, best_key, stations))
+            chosen_issues[elem_key] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
+
+            # If this is a 09Z anchor and a late ~07:30Z-08:59Z amendment dropped the ongoing morning's
+            # MinT valid period that was present in the ~06:30Z finalized package, merge any earlier
+            # valid periods from the ~05:30Z-07:30Z finalized bulletin without overwriting newer periods!
+            if elem_key == "min" and len(valid_cands) >= 2:
+                existing_ends = {m[1] for m in msgs}
+                window_floor = cutoff_utc - datetime.timedelta(hours=4)
+                for prev_dt, prev_key in reversed(valid_cands[:-1]):
+                    if prev_dt < window_floor:
+                        break
+                    prev_msgs = _fetch_decoded_ndfd_s3_key(session, prev_key, stations)
+                    added = False
+                    for pm in prev_msgs:
+                        if pm[1] not in existing_ends:
+                            msgs.append(pm)
+                            existing_ends.add(pm[1])
+                            added = True
+                    if added:
+                        msgs.sort(key=lambda x: x[0])
+                        break
+
+            if msgs:
+                decoded[elem_key] = msgs
+
+    if allow_tgftp_fallback and not decoded:
+        for key in ("max", "min", "temp"):
+            spec = NDFD_S3_ELEMENTS[key]
+            try:
+                resp = session.get(f"{NDFD_CONUS_BASE}/{spec['tgftp']}", timeout=25)
+                if resp.status_code == 200 and len(resp.content) > 1000:
+                    decoded[key] = _decode_grib2_messages_for_stations(resp.content, stations)
+                    chosen_issues[key] = "live-TGFTP"
+            except Exception as exc:
+                print(f"  [!] Live NDFD {spec['tgftp']} fallback skipped: {exc}")
+
+    res = (decoded, chosen_issues)
+    _NDFD_ANCHOR_RESULT_CACHE[cache_key] = res
+    return res
+
+
+def fetch_ndfd_for_hrrr_run(
+    hrrr_init: datetime.datetime,
+    hrrr_cyc: str,
+    stations: dict,
+    now_utc: datetime.datetime = None,
+    allow_tgftp_fallback: bool = True,
+    primary_only: bool = False,
+) -> tuple:
+    """
+    Fetches official NWS NDFD MinT/MaxT guidance anchored to WFO Flagstaff's twice-daily finalized packages:
+      - `12Z` & `18Z` runs -> paired with `YYYY-MM-DD 21:00Z` NDFD anchor (post ~18:30Z finalization).
+      - `00Z` & `06Z` runs -> paired with `YYYY-MM-DD 09:00Z` NDFD anchor (post ~06:30Z finalization).
+    Causality protection:
+      - `effective_cutoff = min(anchor_utc, now_utc)` when `now_utc` is provided, so live runs executing
+        before `09:00Z` or `21:00Z` never peek into the future.
+      - Returns `(ndfd_out, is_finalized_anchor, anchor_label)` so `verification_history.json` knows
+        whether the slot's 09Z/21Z NDFD anchor is finalized (`now_utc >= anchor_utc`) or provisional.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = (
@@ -787,51 +935,63 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
         else dict(sample_eqs)
     )
     if not target_periods:
-        return {}
+        return ({}, True, "")
 
-    cutoff_utc = hrrr_init + datetime.timedelta(hours=1, minutes=45)
-    earliest_utc = cutoff_utc - datetime.timedelta(hours=18)
-    search_dates = sorted({earliest_utc.date(), cutoff_utc.date()})
+    anchor_utc = get_ndfd_anchor_utc_for_run(hrrr_init, hrrr_cyc)
+    anchor_tag = f"{anchor_utc.strftime('%Y-%m-%d %H:%MZ')}"
+    if now_utc is not None and now_utc < anchor_utc:
+        cutoff_utc = now_utc
+        is_finalized = False
+    else:
+        cutoff_utc = anchor_utc
+        is_finalized = True
 
-    session = create_sync_session()
-    decoded = {}
-    chosen_issues = {}
+    decoded, chosen_issues = _load_ndfd_package_at_cutoff(
+        cutoff_utc, stations, allow_tgftp_fallback=(allow_tgftp_fallback and not is_finalized)
+    )
+    if not decoded and allow_tgftp_fallback:
+        decoded, chosen_issues = _load_ndfd_package_at_cutoff(cutoff_utc, stations, allow_tgftp_fallback=True)
 
-    for elem_key in ("max", "min"):
-        cands = []
-        for dt_d in search_dates:
-            cands.extend(_list_ndfd_s3_day_files(session, elem_key, dt_d))
-        valid_cands = [x for x in cands if earliest_utc <= x[0] <= cutoff_utc]
-        if valid_cands:
-            issue_dt, best_key = valid_cands[-1]
-            msgs = _fetch_decoded_ndfd_s3_key(session, best_key, stations)
-            if msgs:
-                decoded[elem_key] = msgs
-                chosen_issues[elem_key] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
+    az_tz = zoneinfo.ZoneInfo("America/Phoenix")
 
-    def _match_periods() -> tuple:
+    def _match_periods(dec_dict: dict) -> tuple:
         out_map = {sid: {} for sid in stations}
         needs_temp_fb = False
         for pk, eq in target_periods.items():
             kind = eq["kind"]
+            target_vdate = get_verify_date_mst(hrrr_init, eq["fhrs"])
             win_start_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][0] - 1)
             win_end_u = hrrr_init + datetime.timedelta(hours=eq["fhrs"][-1] + 2)
             target_mid_u = hrrr_init + datetime.timedelta(hours=0.5 * (eq["fhrs"][0] + eq["fhrs"][-1]))
 
             best_ext_msg = None
-            best_dt_diff = 999.0
-            for (v_utc, stn_t) in decoded.get(kind, []):
-                est_mid_u = v_utc + datetime.timedelta(hours=6)
-                diff_h = abs((est_mid_u - target_mid_u).total_seconds()) / 3600.0
-                if diff_h <= 8.5 and diff_h < best_dt_diff:
-                    best_dt_diff = diff_h
+            best_score = 999.0
+            for (v_utc, e_utc, stn_t) in dec_dict.get(kind, []):
+                mid_u = v_utc + 0.5 * (e_utc - v_utc)
+                diff_h = abs((mid_u - target_mid_u).total_seconds()) / 3600.0
+
+                # Local MST verification date of this NDFD MinT/MaxT grid:
+                #   - MinT period (typically 02Z-15Z or 00Z-14Z) verifies on the MST morning of `e_utc - 2h`.
+                #   - MaxT period (typically 14Z-02Z or 15Z-03Z) verifies on the MST afternoon of `mid_u`.
+                ref_u = (e_utc - datetime.timedelta(hours=2)) if kind == "min" else mid_u
+                msg_mst_date = ref_u.replace(tzinfo=datetime.timezone.utc).astimezone(az_tz).date()
+
+                if msg_mst_date == target_vdate and diff_h <= 14.0:
+                    score = diff_h
+                elif diff_h <= 8.5:
+                    score = diff_h + 4.0
+                else:
+                    continue
+
+                if score < best_score:
+                    best_score = score
                     best_ext_msg = stn_t
 
             if best_ext_msg is None:
                 needs_temp_fb = True
 
             matched_hr_msgs = [
-                stn_t for (v_utc, stn_t) in decoded.get("temp", [])
+                stn_t for (v_utc, _e_utc, stn_t) in dec_dict.get("temp", [])
                 if win_start_u <= v_utc <= win_end_u
             ]
 
@@ -844,9 +1004,13 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
                         out_map[sid][pk] = round(float(min(vals_hr) if kind == "min" else max(vals_hr)), 1)
         return out_map, needs_temp_fb
 
-    ndfd_out, needs_temp = _match_periods()
+    ndfd_out, needs_temp = _match_periods(decoded)
 
-    if needs_temp:
+    # Hourly Temp fallback ONLY if dedicated MinT/MaxT grids missed a period
+    if needs_temp and "temp" not in decoded:
+        earliest_utc = cutoff_utc - datetime.timedelta(hours=18)
+        search_dates = sorted({earliest_utc.date(), cutoff_utc.date()})
+        session = create_sync_session()
         t_cands = []
         for dt_d in search_dates:
             t_cands.extend(_list_ndfd_s3_day_files(session, "temp", dt_d))
@@ -855,26 +1019,71 @@ def fetch_ndfd_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, station
             issue_dt, best_t_key = valid_t[-1]
             t_msgs = _fetch_decoded_ndfd_s3_key(session, best_t_key, stations)
             if t_msgs:
+                decoded = dict(decoded)
                 decoded["temp"] = t_msgs
+                chosen_issues = dict(chosen_issues)
                 chosen_issues["temp"] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
-                ndfd_out, _ = _match_periods()
-
-    if allow_tgftp_fallback and sum(1 for s in ndfd_out.values() if s) == 0:
-        for key, spec in NDFD_S3_ELEMENTS.items():
-            try:
-                resp = session.get(f"{NDFD_CONUS_BASE}/{spec['tgftp']}", timeout=25)
-                if resp.status_code == 200 and len(resp.content) > 1000:
-                    decoded[key] = _decode_grib2_messages_for_stations(resp.content, stations)
-                    chosen_issues[key] = "live-TGFTP"
-            except Exception as exc:
-                print(f"  [!] Live NDFD {spec['tgftp']} fallback skipped: {exc}")
-        if decoded:
-            ndfd_out, _ = _match_periods()
+                ndfd_out, _ = _match_periods(decoded)
 
     filled_cnt = sum(1 for s in ndfd_out.values() if s)
     src_desc = ", ".join(f"{k}={v}" for k, v in chosen_issues.items()) or "unavailable"
-    print(f"  [NDFD] Matched NWS NDFD ({src_desc}; cutoff {cutoff_utc.strftime('%H:%MZ')}) for {filled_cnt}/{len(stations)} stations ({hrrr_cyc}).")
-    return ndfd_out
+    status_str = f"anchor {anchor_tag} [FINAL]" if is_finalized else f"live pre-anchor ({cutoff_utc.strftime('%H:%MZ')} < {anchor_utc.strftime('%H:%MZ')}) [PROVISIONAL]"
+    print(f"  [NDFD] Matched NWS NDFD ({src_desc}; {status_str}) for {filled_cnt}/{len(stations)} stations ({hrrr_cyc}).")
+    return (ndfd_out, is_finalized, anchor_tag)
+
+
+def refresh_ newly_finalized_ndfd_anchors(
+    chosen_init: datetime.datetime,
+    now_utc: datetime.datetime,
+    stations: dict,
+    hist_records: dict,
+    lookback_hours: int = 48,
+) -> None:
+    """
+    On every routine 6-hourly run (even without `--backfill-days`), checks the last 48 hours of
+    synoptic cycles whose `09:00Z` or `21:00Z` NDFD anchor has NOW passed (`now_utc >= anchor_utc`)
+    and upgrades any provisional or missing `ndfd_f` slots to their finalized 09Z/21Z NDFD value.
+    For example:
+      - When `18Z` runs live at `19:30Z`, `21:00Z` hasn't happened yet, so `12Z` and `18Z` hold provisional NDFD.
+      - When `00Z` runs live at `01:30Z` (after `21:00Z`), this sweep automatically locks in the finalized
+        `21:00Z` NDFD grid onto yesterday's `12Z` and `18Z` verification records!
+    """
+    cur = chosen_init - datetime.timedelta(hours=lookback_hours)
+    while cur <= chosen_init:
+        cyc = f"{cur.hour:02d}Z"
+        anchor_u = get_ndfd_anchor_utc_for_run(cur, cyc)
+        if now_utc >= anchor_u:
+            sample_eqs = next(iter(stations.values()))["cycles"][cyc]
+            checks = []
+            for p_key in ("min_1", "max_1"):
+                if p_key in sample_eqs:
+                    v_iso = get_verify_date_mst(cur, sample_eqs[p_key]["fhrs"]).isoformat()
+                    checks.append((p_key, v_iso, sample_eqs[p_key]["kind"]))
+            need_lock = 0
+            for sid in stations:
+                stn_h = hist_records.get(sid, {})
+                if any(
+                    stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("ndfd_f") is None
+                    or not stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("ndfd_final", False)
+                    for _pk, v_iso, kind in checks
+                ):
+                    need_lock += 1
+            if (need_lock / max(len(stations), 1)) > 0.05:
+                ndfd_by_stn, is_fin, anchor_tag = fetch_ndfd_for_hrrr_run(
+                    cur, cyc, stations, now_utc=now_utc, allow_tgftp_fallback=False, primary_only=True
+                )
+                if is_fin and any(ndfd_by_stn.values()):
+                    for sid in stations:
+                        stn_hist = hist_records.setdefault(sid, {})
+                        for p_key, v_iso, kind in checks:
+                            if p_key in ndfd_by_stn.get(sid, {}):
+                                rec = stn_hist.setdefault(v_iso, {}).setdefault(cyc, {}).setdefault(
+                                    kind, {"init_utc": cur.strftime("%Y-%m-%d %H:%MZ")}
+                                )
+                                rec["ndfd_f"] = ndfd_by_stn[sid][p_key]
+                                rec["ndfd_final"] = True
+                                rec["ndfd_anchor_utc"] = anchor_tag
+        cur += datetime.timedelta(hours=6)
 
 
 # ==============================================================================
@@ -1261,6 +1470,8 @@ def _build_8d_verification_slice(
                 "ndfd_f": ndfdf,
                 "raw_f": rf,
                 "init_utc": fcst.get("init_utc"),
+                "ndfd_anchor_utc": fcst.get("ndfd_anchor_utc"),
+                "ndfd_final": fcst.get("ndfd_final"),
             })
         if e_mos: slice_out[f"{kind}_mos_mae"] = round(float(np.mean(e_mos)), 2)
         if e_raw: slice_out[f"{kind}_raw_mae"] = round(float(np.mean(e_raw)), 2)
@@ -1394,10 +1605,16 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
     return curated
 
 
-def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: dict, hist_records: dict) -> tuple:
+def is_cycle_missing_in_history(
+    init_dt: datetime.datetime,
+    cyc: str,
+    stations: dict,
+    hist_records: dict,
+    now_utc: datetime.datetime,
+) -> tuple:
     """
     Checks whether >10% of stations are missing ANY MOS product (`mos_f`, `super_mos_f`,
-    `hyper_mos_f`, or `raw_f`), `nbm_f`, or `ndfd_f` for primary `min_1`/`max_1` windows of `(init_dt, cyc)`.
+    `hyper_mos_f`, or `raw_f`), `nbm_f`, or finalized `ndfd_f` for primary `min_1`/`max_1` windows.
     Returns `(needs_mos, needs_nbm, needs_ndfd)`.
     """
     sample_eqs = next(iter(stations.values()))["cycles"][cyc]
@@ -1409,6 +1626,7 @@ def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: 
     if not checks:
         return (False, False, False)
 
+    anchor_passed = now_utc >= get_ndfd_anchor_utc_for_run(init_dt, cyc)
     miss_mos, miss_nbm, miss_ndfd = 0, 0, 0
     mos_keys = ("mos_f", "super_mos_f", "hyper_mos_f", "raw_f")
     for sid in stations:
@@ -1420,7 +1638,11 @@ def is_cycle_missing_in_history(init_dt: datetime.datetime, cyc: str, stations: 
             miss_mos += 1
         if any(stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("nbm_f") is None for v_iso, kind in checks):
             miss_nbm += 1
-        if any(stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("ndfd_f") is None for v_iso, kind in checks):
+        if any(
+            stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("ndfd_f") is None
+            or (anchor_passed and not stn_h.get(v_iso, {}).get(cyc, {}).get(kind, {}).get("ndfd_final", False))
+            for v_iso, kind in checks
+        ):
             miss_ndfd += 1
 
     denom = max(len(stations), 1)
@@ -1436,17 +1658,23 @@ def backfill_benchmarks_only_for_run(
     run_cyc: str,
     stations: dict,
     hist_records: dict,
+    now_utc: datetime.datetime,
     need_nbm: bool,
     need_ndfd: bool,
 ) -> None:
-    """Fast benchmark-only backfill: populates missing NBM and/or historical S3 NDFD without re-downloading HRRR GRIBs."""
+    """Fast benchmark-only backfill: populates missing NBM and/or 09Z/21Z-anchored S3 NDFD without re-downloading HRRR."""
     sample_eqs = next(iter(stations.values()))["cycles"][run_cyc]
     target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
     if not target_periods:
         return
 
     nbm_by_stn = fetch_nbm_for_hrrr_run(run_init, run_cyc, stations, primary_only=True) if need_nbm else {}
-    ndfd_by_stn = fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=False, primary_only=True) if need_ndfd else {}
+    if need_ndfd:
+        ndfd_by_stn, ndfd_fin, anchor_tag = fetch_ndfd_for_hrrr_run(
+            run_init, run_cyc, stations, now_utc=now_utc, allow_tgftp_fallback=False, primary_only=True
+        )
+    else:
+        ndfd_by_stn, ndfd_fin, anchor_tag = {}, True, ""
 
     for sid in stations:
         stn_hist = hist_records.setdefault(sid, {})
@@ -1459,6 +1687,8 @@ def backfill_benchmarks_only_for_run(
                 rec["nbm_f"] = nbm_by_stn[sid][p_key]
             if need_ndfd and sid in ndfd_by_stn and p_key in ndfd_by_stn[sid]:
                 rec["ndfd_f"] = ndfd_by_stn[sid][p_key]
+                rec["ndfd_final"] = bool(ndfd_fin)
+                rec["ndfd_anchor_utc"] = anchor_tag
 
 
 def evaluate_synoptic_run(
@@ -1474,14 +1704,14 @@ def evaluate_synoptic_run(
     reg_hyper: dict,
     az_tz: zoneinfo.ZoneInfo,
     today_mst: datetime.date,
+    now_utc: datetime.datetime,
     build_full_output: bool = True,
     need_nbm: bool = True,
     need_ndfd: bool = True,
 ) -> dict:
     """
-    Fetches HRRR + Global Ensembles (+ NBM/NDFD only if needed or on the live active cycle),
-    evaluates Original, Super, and Hyper MOS, updates hist_records, and optionally returns all_stations_out.
-    Skipping already-saved NBM/NDFD during historical MOS backfills makes MOS backfills significantly faster!
+    Fetches HRRR + Global Ensembles (+ NBM/NDFD as needed), evaluates Original, Super, and Hyper MOS,
+    updates hist_records with 09Z/21Z-anchored NDFD, and optionally returns all_stations_out.
     """
     fhrs_to_fetch = list(range(1, 37))
     with ThreadPoolExecutor(max_workers=16) as pool:
@@ -1497,11 +1727,15 @@ def evaluate_synoptic_run(
         if (build_full_output or need_nbm)
         else {}
     )
-    ndfd_by_stn = (
-        fetch_ndfd_for_hrrr_run(run_init, run_cyc, stations, allow_tgftp_fallback=build_full_output, primary_only=(not build_full_output))
-        if (build_full_output or need_ndfd)
-        else {}
-    )
+    if build_full_output or need_ndfd:
+        ndfd_by_stn, ndfd_fin, anchor_tag = fetch_ndfd_for_hrrr_run(
+            run_init, run_cyc, stations,
+            now_utc=now_utc,
+            allow_tgftp_fallback=build_full_output,
+            primary_only=(not build_full_output),
+        )
+    else:
+        ndfd_by_stn, ndfd_fin, anchor_tag = {}, True, get_ndfd_anchor_utc_for_run(run_init, run_cyc).strftime("%Y-%m-%d %H:%MZ")
 
     var_arrays_by_stn = {}
     sample_cycle_eqs = next(iter(stations.values()))["cycles"][run_cyc]
@@ -1698,7 +1932,10 @@ def evaluate_synoptic_run(
             if p_key in ("min_1", "max_1") or kind not in cyc_slot:
                 prev_rec = cyc_slot.get(kind, {}) or {}
                 nbm_val = nbm_by_stn.get(sid, {}).get(p_key, prev_rec.get("nbm_f"))
-                ndfd_val = ndfd_by_stn.get(sid, {}).get(p_key, prev_rec.get("ndfd_f"))
+                has_new_ndfd = p_key in ndfd_by_stn.get(sid, {})
+                ndfd_val = ndfd_by_stn[sid][p_key] if has_new_ndfd else prev_rec.get("ndfd_f")
+                ndfd_is_fin = bool(ndfd_fin) if has_new_ndfd else bool(prev_rec.get("ndfd_final", False))
+                ndfd_anc = anchor_tag if has_new_ndfd else prev_rec.get("ndfd_anchor_utc", anchor_tag)
                 cyc_slot[kind] = {
                     "mos_f": round(ols_active, 1),
                     "super_mos_f": round(super_active, 1),
@@ -1707,6 +1944,8 @@ def evaluate_synoptic_run(
                     "hyper_base_f": round(hyper_base, 2),
                     "nbm_f": nbm_val,
                     "ndfd_f": ndfd_val,
+                    "ndfd_final": ndfd_is_fin,
+                    "ndfd_anchor_utc": ndfd_anc,
                     "glob_f": round(s82_val, 2),
                     "raw_f": round(raw_val, 1),
                     "used_raw_fallback": ols_fb,
@@ -1746,7 +1985,7 @@ def main():
     t0_wall = time.monotonic()
     parser = argparse.ArgumentParser()
     parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
-    parser.add_argument("--backfill-days", type=int, default=0, help="Trigger backfill across the full 60-day verification window for ALL missing systems (Original/Super/Hyper MOS, Raw HRRR, NBM, NDFD).")
+    parser.add_argument("--backfill-days", type=int, default=0, help="Trigger backfill across the full 60-day verification window for ALL missing systems (Original/Super/Hyper MOS, Raw HRRR, NBM, 09Z/21Z NDFD).")
     parser.add_argument("--max-mos-backfill-runs", type=int, default=DEFAULT_MAX_MOS_BACKFILL_RUNS, help="Max full 36-fhr HRRR+Ensemble MOS cycles to evaluate per workflow run before checkpointing.")
     parser.add_argument("--max-backfill-minutes", type=float, default=DEFAULT_MAX_BACKFILL_MINUTES, help="Wall-clock safety cutoff (minutes) for backfilling so the active cycle and git commit always succeed.")
     args = parser.parse_args()
@@ -1777,11 +2016,8 @@ def main():
         raise RuntimeError("Could not find a complete synoptic HRRR run on AWS S3.")
     print(f"Active HRRR Cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})")
 
-    # When backfill is requested (e.g., `backfill_7d: true` passing `--backfill-days 7`),
-    # expand the backfill span across the entire 60-day history for ALL systems!
     full_bf_span = max(args.backfill_days, HISTORY_RETENTION_DAYS) if args.backfill_days > 0 else 0
 
-    # Extra +25d observation buffer before earliest backfilled cycle so causal EWMA/J4 lag features have obs
     obs_lookback_days = max(HISTORY_RETENTION_DAYS + 25, 25 + full_bf_span)
     session = create_sync_session()
     syn_ids = [sid for sid, s in stations.items() if s["meta"].get("network") != "AZCLIMATE"]
@@ -1796,10 +2032,10 @@ def main():
     if os.path.exists(HIST_JSON):
         hb = json.load(open(HIST_JSON, "r"))
         old_ver = hb.get("schema_version")
-        if old_ver in (2, HIST_SCHEMA_VERSION):
+        if old_ver in (2, 3, HIST_SCHEMA_VERSION):
             hist_records = {k: v for k, v in hb.get("records", {}).items() if k in stations}
             if old_ver == 2:
-                print("Migrating verification_history.json v2 -> v3: purging scan-mode-80 corrupted nbm_f/ndfd_f values (keeping all MOS history).")
+                print("Migrating verification_history.json v2 -> v4: purging old nbm_f/ndfd_f values (keeping all MOS history).")
                 for stn_d in hist_records.values():
                     for cyc_d in stn_d.values():
                         if not isinstance(cyc_d, dict):
@@ -1811,6 +2047,22 @@ def main():
                                 if isinstance(slot_d, dict):
                                     slot_d.pop("nbm_f", None)
                                     slot_d.pop("ndfd_f", None)
+                                    slot_d.pop("ndfd_final", None)
+                                    slot_d.pop("ndfd_anchor_utc", None)
+            elif old_ver == 3:
+                print("Migrating verification_history.json v3 -> v4: clearing pre-anchor ndfd_f so 09Z/21Z finalized NDFD anchors re-sync cleanly (keeping 100% of MOS & NBM history).")
+                for stn_d in hist_records.values():
+                    for cyc_d in stn_d.values():
+                        if not isinstance(cyc_d, dict):
+                            continue
+                        for kind_d in cyc_d.values():
+                            if not isinstance(kind_d, dict):
+                                continue
+                            for slot_d in kind_d.values():
+                                if isinstance(slot_d, dict):
+                                    slot_d.pop("ndfd_f", None)
+                                    slot_d.pop("ndfd_final", None)
+                                    slot_d.pop("ndfd_anchor_utc", None)
 
     reg_hyper = {}
     reg_pkl = os.path.join(HYPER_DIR, "_regional_pooled.pkl")
@@ -1836,7 +2088,7 @@ def main():
         backfill_plan = []
         for dt_i in cand_inits:
             cyc_i = f"{dt_i.hour:02d}Z"
-            need_mos, need_nbm, need_ndfd = is_cycle_missing_in_history(dt_i, cyc_i, stations, hist_records)
+            need_mos, need_nbm, need_ndfd = is_cycle_missing_in_history(dt_i, cyc_i, stations, hist_records, now_utc)
             if need_mos or need_nbm or need_ndfd:
                 backfill_plan.append((dt_i, cyc_i, need_mos, need_nbm, need_ndfd))
 
@@ -1858,12 +2110,11 @@ def main():
 
             if need_mos:
                 if mos_done >= args.max_mos_backfill_runs:
-                    # Still finish any remaining fast NBM/NDFD-only cycles if time permits
                     if need_nbm or need_ndfd:
                         tags = "+".join([t for t, fl in (("NBM", need_nbm), ("NDFD", need_ndfd)) if fl])
                         print(f"  [Backfill {idx}/{len(backfill_plan)}] Fast {tags}-only backfill for {bf_init.strftime('%Y-%m-%d %H:%MZ')} ({bf_cyc})...")
                         backfill_benchmarks_only_for_run(
-                            bf_init, bf_cyc, stations, hist_records, need_nbm=need_nbm, need_ndfd=need_ndfd,
+                            bf_init, bf_cyc, stations, hist_records, now_utc, need_nbm=need_nbm, need_ndfd=need_ndfd,
                         )
                     continue
 
@@ -1875,24 +2126,27 @@ def main():
                 )
                 evaluate_synoptic_run(
                     bf_init, bf_cyc, stations, all_meta, topo, obs_maps, hist_records,
-                    super_packs, hyper_packs, reg_hyper, az_tz, today_mst,
+                    super_packs, hyper_packs, reg_hyper, az_tz, today_mst, now_utc,
                     build_full_output=False, need_nbm=need_nbm, need_ndfd=need_ndfd,
                 )
             else:
                 tags = "+".join([t for t, fl in (("NBM", need_nbm), ("NDFD", need_ndfd)) if fl])
                 print(f"  [Backfill {idx}/{len(backfill_plan)}] Fast {tags}-only backfill for {bf_init.strftime('%Y-%m-%d %H:%MZ')} ({bf_cyc})...")
                 backfill_benchmarks_only_for_run(
-                    bf_init, bf_cyc, stations, hist_records, need_nbm=need_nbm, need_ndfd=need_ndfd,
+                    bf_init, bf_cyc, stations, hist_records, now_utc, need_nbm=need_nbm, need_ndfd=need_ndfd,
                 )
 
         remaining_mos = max(0, total_mos_needed - mos_done)
         if remaining_mos > 0:
             print(f"  [Checkpoint] {remaining_mos} historical MOS cycles remain—trigger `backfill_7d` again after this commit to backfill the next batch.")
 
+    # Always lock in any recent (<48h) cycles whose 09Z or 21Z NDFD anchor has now finalized
+    refresh_newly_finalized_ndfd_anchors(chosen_init, now_utc, stations, hist_records, lookback_hours=48)
+
     print(f"Evaluating active HRRR + Global Ensemble + NBM + NDFD cycle: {chosen_init.strftime('%Y-%m-%d %H:%MZ')} ({chosen_cyc})...")
     all_stations_out = evaluate_synoptic_run(
         chosen_init, chosen_cyc, stations, all_meta, topo, obs_maps, hist_records,
-        super_packs, hyper_packs, reg_hyper, az_tz, today_mst,
+        super_packs, hyper_packs, reg_hyper, az_tz, today_mst, now_utc,
         build_full_output=True, need_nbm=True, need_ndfd=True,
     )
 
