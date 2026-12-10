@@ -215,7 +215,7 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 8px 10px;
-      width: 236px;
+      width: 248px;
       font-size: 0.73rem;
       box-shadow: 0 3px 12px var(--pin-shadow);
     }
@@ -290,7 +290,7 @@
       cursor: pointer;
     }
     .ndfd-colorbar {
-      height: 10px;
+      height: 11px;
       border-radius: 4px;
       border: 1px solid var(--border);
       width: 100%;
@@ -307,9 +307,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 0.69rem;
+      gap: 6px;
+      font-size: 0.68rem;
       color: var(--text-soft);
+      flex-wrap: wrap;
     }
     .ndfd-chk-row label {
       display: inline-flex;
@@ -574,23 +575,27 @@
             <span style="color:var(--muted); font-weight:600;">Period:</span>
             <select id="ndfd-period-select"></select>
           </div>
-          <div class="ndfd-colorbar" id="ndfd-colorbar"></div>
+          <div class="ndfd-colorbar" id="ndfd-colorbar" title="AWIPS / GFE Temperature Color Scale (°F)"></div>
           <div class="ndfd-cbar-ticks" id="ndfd-cbar-ticks">
             <span>--</span><span>--</span><span>--</span><span>--</span><span>--</span>
           </div>
           <div class="ndfd-ctrl-row">
             <span style="color:var(--muted); font-weight:600;">Opacity:</span>
-            <input type="range" id="ndfd-opacity-slider" min="15" max="92" value="58" />
-            <span id="ndfd-opacity-lbl" style="width:30px; text-align:right; font-variant-numeric:tabular-nums;">58%</span>
+            <input type="range" id="ndfd-opacity-slider" min="15" max="95" value="66" />
+            <span id="ndfd-opacity-lbl" style="width:30px; text-align:right; font-variant-numeric:tabular-nums;">66%</span>
           </div>
           <div class="ndfd-chk-row">
+            <label title="Discrete 2°F AWIPS-style color bands (uncheck for smooth continuous shading)">
+              <input type="checkbox" id="ndfd-band-chk" checked />
+              <span>2°F Bands</span>
+            </label>
             <label title="Draw exact 2.5397 km NWS NDFD cell borders when zoomed in (zoom ≥ 9)">
               <input type="checkbox" id="ndfd-mesh-chk" checked />
-              <span>2.5km Mesh (z≥9)</span>
+              <span>Mesh (z≥9)</span>
             </label>
             <label title="Show WFO Flagstaff (FGZ) County Warning Area boundary">
               <input type="checkbox" id="ndfd-cwa-chk" checked />
-              <span>FGZ Border</span>
+              <span>FGZ</span>
             </label>
           </div>
         </div>
@@ -697,7 +702,8 @@
     let ndfdGridFetchPromise = null;
     let ndfdGridEnabled = false;
     let ndfdSelectedPeriodKey = null;
-    let ndfdOpacity = 0.58;
+    let ndfdOpacity = 0.66;
+    let ndfdDiscreteBands = true;
     let ndfdShowMesh = true;
     let ndfdShowCwaBorder = true;
     let ndfdCanvasLayer = null;
@@ -737,30 +743,56 @@
 
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    // NWS-style continuous temperature color ramp (°F -> [R, G, B])
-    const TEMP_COLOR_STOPS = [
-      [-20, [216, 180, 254]],
-      [ -5, [147,  51, 234]],
-      [ 10, [ 59, 130, 246]],
-      [ 24, [  6, 182, 212]],
-      [ 32, [ 16, 185, 129]],
-      [ 45, [132, 204,  22]],
-      [ 58, [250, 204,  21]],
-      [ 72, [249, 115,  22]],
-      [ 86, [239,  68,  68]],
-      [100, [185,  28,  28]],
-      [114, [136,  19,  55]]
+    // Operational AWIPS-II / GFE Temperature Color Table (°F -> [R, G, B])
+    // High-contrast hue transitions every 5-10°F with a crisp 32°F freeze-line break (Cyan -> Deep Green).
+    const AWIPS_TEMP_STOPS = [
+      [-30.0, [255, 190, 255]], // Extreme Arctic Pink-White
+      [-20.0, [240,  70, 255]], // Bright Magenta
+      [-10.0, [185,   0, 235]], // Vivid Purple
+      [ -0.1, [120,   0, 195]], // Deep Violet (sub-zero boundary)
+      [  0.0, [ 70,   0, 185]], // 0°F Break: Deep Indigo
+      [ 10.0, [  0,  55, 230]], // Royal Blue
+      [ 20.0, [  0, 145, 255]], // Dodger / Sky Blue
+      [ 28.0, [  0, 215, 255]], // Bright Cyan
+      [ 31.9, [135, 250, 255]], // Ice Cyan right below freezing
+      [ 32.0, [  0, 125,  65]], // 32°F Freeze Line Break: Deep Forest/Emerald Green
+      [ 40.0, [  0, 185,  55]], // Rich Kelly Green
+      [ 48.0, [115, 225,  25]], // Vivid Lime / Chartreuse
+      [ 55.0, [235, 240,   0]], // Lemon Yellow
+      [ 62.0, [255, 200,   0]], // Golden Amber
+      [ 70.0, [255, 130,   0]], // Vivid Orange
+      [ 78.0, [245,  55,   0]], // Red-Orange
+      [ 85.0, [215,   0,  15]], // True AWIPS Red
+      [ 92.0, [150,   0,  35]], // Deep Crimson
+      [ 98.0, [110,   0,  65]], // Dark Maroon / Wine
+      [104.0, [235,  95, 165]], // Desert Heat Hot Pink
+      [112.0, [255, 185, 215]], // Pale Pink
+      [120.0, [250, 245, 250]]  // Extreme Heat White
     ];
 
-    function tempToRgb(tempF) {
-      if (tempF <= TEMP_COLOR_STOPS[0][0]) return TEMP_COLOR_STOPS[0][1];
-      const last = TEMP_COLOR_STOPS[TEMP_COLOR_STOPS.length - 1];
+    function tempToRgb(rawTempF) {
+      // Optional 2°F discrete AWIPS/GFE contour banding (preserves exact 32.0°F freeze break & 0.0°F zero break)
+      let tempF = rawTempF;
+      if (ndfdDiscreteBands) {
+        if (rawTempF >= 32.0) {
+          tempF = 32.0 + Math.floor((rawTempF - 32.0) / 2.0) * 2.0 + 0.5;
+        } else {
+          tempF = 32.0 - Math.ceil((32.0 - rawTempF) / 2.0) * 2.0 + 0.5;
+          if (tempF >= 32.0) tempF = 31.5;
+        }
+      }
+
+      if (tempF <= AWIPS_TEMP_STOPS[0][0]) return AWIPS_TEMP_STOPS[0][1];
+      const last = AWIPS_TEMP_STOPS[AWIPS_TEMP_STOPS.length - 1];
       if (tempF >= last[0]) return last[1];
-      for (let i = 0; i < TEMP_COLOR_STOPS.length - 1; i++) {
-        const [t0, c0] = TEMP_COLOR_STOPS[i];
-        const [t1, c1] = TEMP_COLOR_STOPS[i + 1];
+
+      for (let i = 0; i < AWIPS_TEMP_STOPS.length - 1; i++) {
+        const [t0, c0] = AWIPS_TEMP_STOPS[i];
+        const [t1, c1] = AWIPS_TEMP_STOPS[i + 1];
         if (tempF >= t0 && tempF <= t1) {
-          const f = (tempF - t0) / (t1 - t0);
+          const span = t1 - t0;
+          if (span <= 0.15) return tempF < t1 ? c0 : c1;
+          const f = (tempF - t0) / span;
           return [
             Math.round(c0[0] + f * (c1[0] - c0[0])),
             Math.round(c0[1] + f * (c1[1] - c0[1])),
@@ -775,14 +807,16 @@
       const bar = document.getElementById("ndfd-colorbar");
       const ticksEl = document.getElementById("ndfd-cbar-ticks");
       if (!bar || !ticksEl) return;
-      const lo = Math.floor(minF);
-      const hi = Math.ceil(maxF);
-      const span = Math.max(4, hi - lo);
+      const lo = Math.floor(minF / 2) * 2;
+      const hi = Math.ceil(maxF / 2) * 2;
+      const span = Math.max(6, hi - lo);
+      const steps = 36;
       const stops = [];
-      for (let s = 0; s <= 10; s++) {
-        const tf = lo + (span * s) / 10;
+      for (let s = 0; s <= steps; s++) {
+        const pct = ((s / steps) * 100).toFixed(1);
+        const tf = lo + (span * s) / steps;
         const [r, g, b] = tempToRgb(tf);
-        stops.push(`rgb(${r},${g},${b}) ${s * 10}%`);
+        stops.push(`rgb(${r},${g},${b}) ${pct}%`);
       }
       bar.style.background = `linear-gradient(90deg, ${stops.join(", ")})`;
       const tVals = [0, 0.25, 0.5, 0.75, 1].map(f => `${Math.round(lo + span * f)}°F`);
@@ -965,7 +999,6 @@
     const map = L.map("map", { center: [35.25, -110.95], zoom: 7, layers: [osmLayer] });
     L.control.layers({ "Standard Map": osmLayer, "USGS Topo (Terrain)": usgsTopo, "USGS Satellite": usgsSatellite }).addTo(map);
 
-    // Dedicated pane below station markers (markerPane is z-index 600) so station badges stay crisp on top
     map.createPane("ndfdGridPane");
     map.getPane("ndfdGridPane").style.zIndex = 360;
     map.getPane("ndfdGridPane").style.pointerEvents = "none";
@@ -976,7 +1009,6 @@
 
     markersLayer.addTo(map);
 
-    // Prevent clicks/drags on the NDFD control card from panning/zooming the map underneath
     L.DomEvent.disableClickPropagation(document.getElementById("ndfd-grid-ctrl"));
     L.DomEvent.disableScrollPropagation(document.getElementById("ndfd-grid-ctrl"));
 
@@ -984,7 +1016,7 @@
     // 1. HIGH-RES (~10m USGS 3DEP) LIVE MOUSE ELEVATION READOUT (AWS Terrarium)
     // =========================================================================
     const TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
-    const elevTileCache = new Map(); // key "z/x/y" -> { status, pixels: Uint8ClampedArray | null, callbacks: [] }
+    const elevTileCache = new Map();
     const ELEV_CACHE_MAX = 140;
     const offscreenElevCanvas = document.createElement("canvas");
     offscreenElevCanvas.width = 256;
@@ -992,7 +1024,6 @@
     const offscreenElevCtx = offscreenElevCanvas.getContext("2d", { willReadFrequently: true });
 
     function getTerrariumZoom() {
-      // Zoom 12 (~19m/px) when zoomed out for broad coverage; up to zoom 14 (~4.8m/px, USGS 3DEP 1/3 arc-sec) when zoomed in
       const mz = map.getZoom();
       return Math.max(12, Math.min(14, mz + 3));
     }
@@ -1205,7 +1236,6 @@
         const clons = ndfdGridData.corner_lons;
         const vals = pObj.values;
 
-        // Pre-project all (ny+1)*(nx+1) cell corners once per redraw (~28k points -> <4 ms!)
         const pxX = new Float32Array(ch * cw);
         const pxY = new Float32Array(ch * cw);
         for (let idx = 0, tot = ch * cw; idx < tot; idx++) {
@@ -1217,7 +1247,7 @@
         const zoom = this._map.getZoom();
         const drawMesh = ndfdShowMesh && zoom >= 9;
         const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-        const meshStroke = isDark ? "rgba(15, 23, 42, 0.36)" : "rgba(15, 23, 42, 0.24)";
+        const meshStroke = isDark ? "rgba(15, 23, 42, 0.42)" : "rgba(15, 23, 42, 0.28)";
 
         for (let r = 0; r < ny; r++) {
           const rowOff = r * nx;
@@ -1261,7 +1291,6 @@
               ctx.strokeStyle = meshStroke;
               ctx.stroke();
             } else {
-              // Hairline same-color stroke prevents subpixel canvas antialiasing seams between adjacent quads
               ctx.lineWidth = 0.45;
               ctx.strokeStyle = fillStr;
               ctx.stroke();
@@ -1280,9 +1309,9 @@
       const latLngRings = ndfdGridData.cwa_outline_rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
       ndfdCwaBorderLayer = L.polyline(latLngRings, {
         pane: "ndfdBorderPane",
-        color: "#10b981",
-        weight: 2.0,
-        opacity: 0.9,
+        color: "#f8fafc",
+        weight: 2.2,
+        opacity: 0.92,
         interactive: false
       }).addTo(map);
     }
@@ -1381,6 +1410,11 @@
       ndfdOpacity = pct / 100;
       document.getElementById("ndfd-opacity-lbl").textContent = `${pct}%`;
       if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
+    };
+
+    document.getElementById("ndfd-band-chk").onchange = (e) => {
+      ndfdDiscreteBands = e.target.checked;
+      refreshNdfdOverlayUI();
     };
 
     document.getElementById("ndfd-mesh-chk").onchange = (e) => {
@@ -1630,7 +1664,6 @@
               activeVerifKind = bp.kind;
               document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
 
-              // Sync NDFD 2.5km Grid overlay period automatically when active
               if (ndfdGridData && ndfdGridData.periods?.[bp.key]) {
                 ndfdSelectedPeriodKey = bp.key;
                 document.getElementById("ndfd-period-select").value = bp.key;
@@ -2093,7 +2126,6 @@
 
         renderMarkers();
         renderStation(selectedStn);
-        // Pre-load NDFD FGZ grid metadata silently in background so toggling ON is instant
         ensureNdfdGridLoaded();
       })
       .catch(() => {
