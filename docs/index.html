@@ -160,7 +160,7 @@
     }
 
     .layout { display: grid; grid-template-columns: 1.12fr 1fr; height: calc(100vh - 52px); }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; height: auto; } .map-wrap { height: 430px; } }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; height: auto; } .map-wrap { height: 460px; } }
     .map-wrap { position: relative; width: 100%; height: 100%; }
     #map { width: 100%; height: 100%; z-index: 1; background: var(--bg); }
     .map-status-pill {
@@ -179,6 +179,145 @@
       pointer-events: none;
     }
     .map-status-pill span { color: var(--accent); }
+
+    /* Bottom-Left Mouse Elevation + NDFD Cell Readout HUD */
+    .map-cursor-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 500;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      line-height: 1.38;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 3px 10px var(--pin-shadow);
+      pointer-events: none;
+      min-width: 235px;
+    }
+    .map-cursor-hud .hud-row { display: flex; justify-content: space-between; gap: 10px; }
+    .map-cursor-hud .hud-lbl { color: var(--muted); font-weight: 600; }
+    .map-cursor-hud .hud-val { color: var(--text); font-weight: 700; }
+    .map-cursor-hud .hud-ndfd { color: #10b981; font-weight: 700; }
+
+    /* Bottom-Right NDFD 2.5km Native Grid Control Card */
+    .ndfd-grid-ctrl {
+      position: absolute;
+      bottom: 24px;
+      right: 12px;
+      z-index: 500;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      width: 236px;
+      font-size: 0.73rem;
+      box-shadow: 0 3px 12px var(--pin-shadow);
+    }
+    .ndfd-ctrl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ndfd-toggle-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ndfd-toggle-btn:hover { border-color: #10b981; }
+    .ndfd-toggle-btn.active {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.15);
+    }
+    .ndfd-badge {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .ndfd-toggle-btn.active .ndfd-badge {
+      background: #10b981;
+      border-color: #10b981;
+      color: #052e16;
+      font-weight: 800;
+    }
+    .ndfd-ctrl-body {
+      margin-top: 7px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ndfd-ctrl-body.open { display: flex; }
+    .ndfd-ctrl-meta {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .ndfd-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ndfd-ctrl-row select {
+      flex: 1;
+      font-size: 0.72rem;
+      padding: 3px 6px;
+      max-width: none;
+    }
+    .ndfd-ctrl-row input[type="range"] {
+      flex: 1;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
+    .ndfd-colorbar {
+      height: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+    .ndfd-cbar-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+      margin-top: -2px;
+    }
+    .ndfd-chk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.69rem;
+      color: var(--text-soft);
+    }
+    .ndfd-chk-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
     [data-theme="dark"] .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(94%) contrast(90%); }
     [data-theme="light"] .dark-tiles { filter: none; }
 
@@ -404,6 +543,59 @@
   <div class="layout">
     <div class="map-wrap">
       <div class="map-status-pill" id="map-status-pill">Map: <span>Loading...</span></div>
+
+      <!-- Bottom-Left Live Mouse Elevation (~10m USGS 3DEP) + NDFD Cell Readout -->
+      <div class="map-cursor-hud" id="map-cursor-hud">
+        <div class="hud-row">
+          <span class="hud-lbl">Cursor:</span>
+          <span class="hud-val" id="hud-latlon">Move mouse over map</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-lbl">Elevation (3DEP):</span>
+          <span class="hud-val" id="hud-elev">--</span>
+        </div>
+        <div class="hud-row" id="hud-ndfd-row" style="display:none;">
+          <span class="hud-lbl">NDFD 2.5km Cell:</span>
+          <span class="hud-ndfd" id="hud-ndfd-val">--</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Native FGZ NDFD 2.5km Grid Overlay Control -->
+      <div class="ndfd-grid-ctrl" id="ndfd-grid-ctrl">
+        <div class="ndfd-ctrl-head">
+          <button type="button" class="ndfd-toggle-btn" id="ndfd-grid-toggle">
+            <span>NDFD 2.5km Grid (FGZ)</span>
+            <span class="ndfd-badge" id="ndfd-grid-badge">OFF</span>
+          </button>
+        </div>
+        <div class="ndfd-ctrl-body" id="ndfd-ctrl-body">
+          <div class="ndfd-ctrl-meta" id="ndfd-grid-meta">Loading latest 09Z/21Z NDFD grid...</div>
+          <div class="ndfd-ctrl-row">
+            <span style="color:var(--muted); font-weight:600;">Period:</span>
+            <select id="ndfd-period-select"></select>
+          </div>
+          <div class="ndfd-colorbar" id="ndfd-colorbar"></div>
+          <div class="ndfd-cbar-ticks" id="ndfd-cbar-ticks">
+            <span>--</span><span>--</span><span>--</span><span>--</span><span>--</span>
+          </div>
+          <div class="ndfd-ctrl-row">
+            <span style="color:var(--muted); font-weight:600;">Opacity:</span>
+            <input type="range" id="ndfd-opacity-slider" min="15" max="92" value="58" />
+            <span id="ndfd-opacity-lbl" style="width:30px; text-align:right; font-variant-numeric:tabular-nums;">58%</span>
+          </div>
+          <div class="ndfd-chk-row">
+            <label title="Draw exact 2.5397 km NWS NDFD cell borders when zoomed in (zoom ≥ 9)">
+              <input type="checkbox" id="ndfd-mesh-chk" checked />
+              <span>2.5km Mesh (z≥9)</span>
+            </label>
+            <label title="Show WFO Flagstaff (FGZ) County Warning Area boundary">
+              <input type="checkbox" id="ndfd-cwa-chk" checked />
+              <span>FGZ Border</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
       <div id="map"></div>
     </div>
 
@@ -478,7 +670,7 @@
 
       <div class="attribution-note">
         Guidance derived from NOAA HRRRv4, NBM, NWS NDFD, GFS, GEFS (31-mem), and ECMWF IFS ENS (51-mem) via AWS Open Data, NWS TGFTP &amp; dynamical.org.
-        Surface observations provided via <strong>Synoptic Data</strong>, <strong>Iowa Environmental Mesonet (IEM)</strong>, and <strong>NOAA/NWS</strong>.
+        Terrain elevation (~10 m USGS 3DEP) via AWS Terrain Tiles. Surface observations via <strong>Synoptic Data</strong>, <strong>IEM</strong>, and <strong>NOAA/NWS</strong>.
       </div>
     </div>
   </div>
@@ -491,7 +683,7 @@
     let activeModel = "hyper";
     let activeVerifKind = "min";
     let activeVerifCycle = "06Z";
-    let activeWeekPageIdx = 0; // 0 = latest week, 1 = 1 week prior, etc.
+    let activeWeekPageIdx = 0;
     let openInfoTerms = new Set();
     let openDriverTerms = new Set();
     let markersLayer = L.layerGroup();
@@ -499,6 +691,19 @@
 
     let userCustomizedChartSeries = false;
     let visibleChartSeries = new Set(["obs", "hyper", "ndfd"]);
+
+    // NDFD 2.5km Native Grid State
+    let ndfdGridData = null;
+    let ndfdGridFetchPromise = null;
+    let ndfdGridEnabled = false;
+    let ndfdSelectedPeriodKey = null;
+    let ndfdOpacity = 0.58;
+    let ndfdShowMesh = true;
+    let ndfdShowCwaBorder = true;
+    let ndfdCanvasLayer = null;
+    let ndfdCwaBorderLayer = null;
+    let ndfdSpatialIndex = null;
+    let lastMouseLatLng = null;
 
     const TABLE_ROWS = [
       { key: "original", label: "Original MOS", desc: "Classic linear regression on HRRR" },
@@ -531,6 +736,58 @@
     };
 
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    // NWS-style continuous temperature color ramp (°F -> [R, G, B])
+    const TEMP_COLOR_STOPS = [
+      [-20, [216, 180, 254]],
+      [ -5, [147,  51, 234]],
+      [ 10, [ 59, 130, 246]],
+      [ 24, [  6, 182, 212]],
+      [ 32, [ 16, 185, 129]],
+      [ 45, [132, 204,  22]],
+      [ 58, [250, 204,  21]],
+      [ 72, [249, 115,  22]],
+      [ 86, [239,  68,  68]],
+      [100, [185,  28,  28]],
+      [114, [136,  19,  55]]
+    ];
+
+    function tempToRgb(tempF) {
+      if (tempF <= TEMP_COLOR_STOPS[0][0]) return TEMP_COLOR_STOPS[0][1];
+      const last = TEMP_COLOR_STOPS[TEMP_COLOR_STOPS.length - 1];
+      if (tempF >= last[0]) return last[1];
+      for (let i = 0; i < TEMP_COLOR_STOPS.length - 1; i++) {
+        const [t0, c0] = TEMP_COLOR_STOPS[i];
+        const [t1, c1] = TEMP_COLOR_STOPS[i + 1];
+        if (tempF >= t0 && tempF <= t1) {
+          const f = (tempF - t0) / (t1 - t0);
+          return [
+            Math.round(c0[0] + f * (c1[0] - c0[0])),
+            Math.round(c0[1] + f * (c1[1] - c0[1])),
+            Math.round(c0[2] + f * (c1[2] - c0[2]))
+          ];
+        }
+      }
+      return [56, 189, 248];
+    }
+
+    function updateColorbarForRange(minF, maxF) {
+      const bar = document.getElementById("ndfd-colorbar");
+      const ticksEl = document.getElementById("ndfd-cbar-ticks");
+      if (!bar || !ticksEl) return;
+      const lo = Math.floor(minF);
+      const hi = Math.ceil(maxF);
+      const span = Math.max(4, hi - lo);
+      const stops = [];
+      for (let s = 0; s <= 10; s++) {
+        const tf = lo + (span * s) / 10;
+        const [r, g, b] = tempToRgb(tf);
+        stops.push(`rgb(${r},${g},${b}) ${s * 10}%`);
+      }
+      bar.style.background = `linear-gradient(90deg, ${stops.join(", ")})`;
+      const tVals = [0, 0.25, 0.5, 0.75, 1].map(f => `${Math.round(lo + span * f)}°F`);
+      ticksEl.innerHTML = tVals.map(v => `<span>${v}</span>`).join("");
+    }
 
     function formatUniformWeekPill(sliceObj) {
       if (!sliceObj) return "--";
@@ -568,6 +825,7 @@
       if (forecastData && forecastData.stations[selectedStn]) {
         renderVerificationChart(forecastData.stations[selectedStn]);
       }
+      if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
     }
 
     (function initTheme() {
@@ -695,6 +953,486 @@
       return mapCls[net] || "pin-label";
     }
 
+    // --- Leaflet Map Setup ---
+    const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      className: "dark-tiles",
+      attribution: "&copy; OpenStreetMap contributors"
+    });
+    const usgsTopo = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "USGS" });
+    const usgsSatellite = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "USGS" });
+
+    const map = L.map("map", { center: [35.25, -110.95], zoom: 7, layers: [osmLayer] });
+    L.control.layers({ "Standard Map": osmLayer, "USGS Topo (Terrain)": usgsTopo, "USGS Satellite": usgsSatellite }).addTo(map);
+
+    // Dedicated pane below station markers (markerPane is z-index 600) so station badges stay crisp on top
+    map.createPane("ndfdGridPane");
+    map.getPane("ndfdGridPane").style.zIndex = 360;
+    map.getPane("ndfdGridPane").style.pointerEvents = "none";
+
+    map.createPane("ndfdBorderPane");
+    map.getPane("ndfdBorderPane").style.zIndex = 375;
+    map.getPane("ndfdBorderPane").style.pointerEvents = "none";
+
+    markersLayer.addTo(map);
+
+    // Prevent clicks/drags on the NDFD control card from panning/zooming the map underneath
+    L.DomEvent.disableClickPropagation(document.getElementById("ndfd-grid-ctrl"));
+    L.DomEvent.disableScrollPropagation(document.getElementById("ndfd-grid-ctrl"));
+
+    // =========================================================================
+    // 1. HIGH-RES (~10m USGS 3DEP) LIVE MOUSE ELEVATION READOUT (AWS Terrarium)
+    // =========================================================================
+    const TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
+    const elevTileCache = new Map(); // key "z/x/y" -> { status, pixels: Uint8ClampedArray | null, callbacks: [] }
+    const ELEV_CACHE_MAX = 140;
+    const offscreenElevCanvas = document.createElement("canvas");
+    offscreenElevCanvas.width = 256;
+    offscreenElevCanvas.height = 256;
+    const offscreenElevCtx = offscreenElevCanvas.getContext("2d", { willReadFrequently: true });
+
+    function getTerrariumZoom() {
+      // Zoom 12 (~19m/px) when zoomed out for broad coverage; up to zoom 14 (~4.8m/px, USGS 3DEP 1/3 arc-sec) when zoomed in
+      const mz = map.getZoom();
+      return Math.max(12, Math.min(14, mz + 3));
+    }
+
+    function latLonToTilePixel(lat, lon, z) {
+      const latRad = (lat * Math.PI) / 180;
+      const n = Math.pow(2, z);
+      const fx = ((lon + 180) / 360) * n;
+      const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+      const tx = Math.floor(fx);
+      const ty = Math.floor(fy);
+      const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256)));
+      const py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
+      return { z, tx, ty, px, py };
+    }
+
+    function decodeTerrariumPixelMeters(pixels, px, py) {
+      const idx = (py * 256 + px) * 4;
+      const r = pixels[idx];
+      const g = pixels[idx + 1];
+      const b = pixels[idx + 2];
+      return (r * 256 + g + b / 256) - 32768;
+    }
+
+    function sampleHighResElevation(lat, lon, onResult) {
+      const { z, tx, ty, px, py } = latLonToTilePixel(lat, lon, getTerrariumZoom());
+      if (tx < 0 || ty < 0) return;
+      const key = `${z}/${tx}/${ty}`;
+      const existing = elevTileCache.get(key);
+
+      if (existing) {
+        if (existing.status === "ready" && existing.pixels) {
+          onResult(decodeTerrariumPixelMeters(existing.pixels, px, py));
+          return;
+        }
+        if (existing.status === "loading") {
+          existing.latestCb = (pixels) => {
+            if (pixels) onResult(decodeTerrariumPixelMeters(pixels, px, py));
+          };
+          return;
+        }
+        return;
+      }
+
+      if (elevTileCache.size >= ELEV_CACHE_MAX) {
+        const oldestKey = elevTileCache.keys().next().value;
+        elevTileCache.delete(oldestKey);
+      }
+
+      const entry = { status: "loading", pixels: null, latestCb: null };
+      entry.latestCb = (pixels) => {
+        if (pixels) onResult(decodeTerrariumPixelMeters(pixels, px, py));
+      };
+      elevTileCache.set(key, entry);
+
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.onload = () => {
+        try {
+          offscreenElevCtx.clearRect(0, 0, 256, 256);
+          offscreenElevCtx.drawImage(img, 0, 0, 256, 256);
+          entry.pixels = offscreenElevCtx.getImageData(0, 0, 256, 256).data;
+          entry.status = "ready";
+          if (entry.latestCb) entry.latestCb(entry.pixels);
+        } catch (_e) {
+          entry.status = "error";
+        }
+      };
+      img.onerror = () => { entry.status = "error"; };
+      img.src = `${TERRARIUM_URL}/${z}/${tx}/${ty}.png`;
+    }
+
+    // =========================================================================
+    // 2. EXACT NATIVE 2.5KM NDFD GRID OVERLAY (CANVAS LAYER + SPATIAL LOOKUP)
+    // =========================================================================
+    function buildNdfdSpatialIndex(gridBundle) {
+      const ny = gridBundle.grid.ny;
+      const nx = gridBundle.grid.nx;
+      const cw = nx + 1;
+      const clats = gridBundle.corner_lats;
+      const clons = gridBundle.corner_lons;
+      const buckets = new Map();
+      const binSize = 0.1;
+
+      for (let r = 0; r < ny; r++) {
+        for (let c = 0; c < nx; c++) {
+          const i00 = r * cw + c;
+          const i01 = i00 + 1;
+          const i11 = (r + 1) * cw + c + 1;
+          const i10 = (r + 1) * cw + c;
+
+          const minLat = Math.min(clats[i00], clats[i01], clats[i11], clats[i10]);
+          const maxLat = Math.max(clats[i00], clats[i01], clats[i11], clats[i10]);
+          const minLon = Math.min(clons[i00], clons[i01], clons[i11], clons[i10]);
+          const maxLon = Math.max(clons[i00], clons[i01], clons[i11], clons[i10]);
+
+          const bLat0 = Math.floor(minLat / binSize);
+          const bLat1 = Math.floor(maxLat / binSize);
+          const bLon0 = Math.floor(minLon / binSize);
+          const bLon1 = Math.floor(maxLon / binSize);
+          const flatIdx = r * nx + c;
+
+          for (let by = bLat0; by <= bLat1; by++) {
+            for (let bx = bLon0; bx <= bLon1; bx++) {
+              const bKey = `${by}_${bx}`;
+              let arr = buckets.get(bKey);
+              if (!arr) { arr = []; buckets.set(bKey, arr); }
+              arr.push(flatIdx);
+            }
+          }
+        }
+      }
+      return { buckets, binSize };
+    }
+
+    function pointInQuad(lat, lon, la0, lo0, la1, lo1, la2, lo2, la3, lo3) {
+      const lats = [la0, la1, la2, la3];
+      const lons = [lo0, lo1, lo2, lo3];
+      let inside = false;
+      for (let i = 0, j = 3; i < 4; j = i++) {
+        const yi = lats[i], xi = lons[i];
+        const yj = lats[j], xj = lons[j];
+        const intersect = ((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function lookupNdfdCellAtLatLon(lat, lon) {
+      if (!ndfdGridData || !ndfdSpatialIndex || !ndfdSelectedPeriodKey) return null;
+      const pObj = ndfdGridData.periods?.[ndfdSelectedPeriodKey];
+      if (!pObj || !pObj.values) return null;
+
+      const by = Math.floor(lat / ndfdSpatialIndex.binSize);
+      const bx = Math.floor(lon / ndfdSpatialIndex.binSize);
+      const cands = ndfdSpatialIndex.buckets.get(`${by}_${bx}`);
+      if (!cands) return null;
+
+      const nx = ndfdGridData.grid.nx;
+      const cw = nx + 1;
+      const clats = ndfdGridData.corner_lats;
+      const clons = ndfdGridData.corner_lons;
+
+      for (let k = 0; k < cands.length; k++) {
+        const flatIdx = cands[k];
+        const val = pObj.values[flatIdx];
+        if (val === null || val === undefined) continue;
+        const r = Math.floor(flatIdx / nx);
+        const c = flatIdx - r * nx;
+        const i00 = r * cw + c;
+        const i01 = i00 + 1;
+        const i11 = (r + 1) * cw + c + 1;
+        const i10 = (r + 1) * cw + c;
+        if (pointInQuad(lat, lon, clats[i00], clons[i00], clats[i01], clons[i01], clats[i11], clons[i11], clats[i10], clons[i10])) {
+          return {
+            tempF: val,
+            conusI: ndfdGridData.grid.fgz_i_start + c,
+            conusJ: ndfdGridData.grid.fgz_j_start + r,
+            periodLabel: pObj.label
+          };
+        }
+      }
+      return null;
+    }
+
+    const FgzNdfdCanvasLayer = L.Layer.extend({
+      onAdd: function (m) {
+        this._map = m;
+        this._canvas = L.DomUtil.create("canvas", "leaflet-zoom-animated");
+        this._canvas.style.pointerEvents = "none";
+        m.getPane("ndfdGridPane").appendChild(this._canvas);
+        m.on("moveend zoomend resize", this._resetAndDraw, this);
+        this._resetAndDraw();
+      },
+      onRemove: function (m) {
+        m.off("moveend zoomend resize", this._resetAndDraw, this);
+        if (this._canvas && this._canvas.parentNode) {
+          this._canvas.parentNode.removeChild(this._canvas);
+        }
+        this._canvas = null;
+      },
+      redraw: function () {
+        if (this._map && this._canvas) this._resetAndDraw();
+      },
+      _resetAndDraw: function () {
+        if (!this._map || !this._canvas) return;
+        const size = this._map.getSize();
+        const topLeft = this._map.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(this._canvas, topLeft);
+
+        const dpr = window.devicePixelRatio || 1;
+        this._canvas.width = size.x * dpr;
+        this._canvas.height = size.y * dpr;
+        this._canvas.style.width = `${size.x}px`;
+        this._canvas.style.height = `${size.y}px`;
+
+        const ctx = this._canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size.x, size.y);
+
+        if (!ndfdGridEnabled || !ndfdGridData || !ndfdSelectedPeriodKey) return;
+        const pObj = ndfdGridData.periods?.[ndfdSelectedPeriodKey];
+        if (!pObj || !pObj.values) return;
+
+        const ny = ndfdGridData.grid.ny;
+        const nx = ndfdGridData.grid.nx;
+        const cw = nx + 1;
+        const ch = ny + 1;
+        const clats = ndfdGridData.corner_lats;
+        const clons = ndfdGridData.corner_lons;
+        const vals = pObj.values;
+
+        // Pre-project all (ny+1)*(nx+1) cell corners once per redraw (~28k points -> <4 ms!)
+        const pxX = new Float32Array(ch * cw);
+        const pxY = new Float32Array(ch * cw);
+        for (let idx = 0, tot = ch * cw; idx < tot; idx++) {
+          const pt = this._map.latLngToContainerPoint([clats[idx], clons[idx]]);
+          pxX[idx] = pt.x;
+          pxY[idx] = pt.y;
+        }
+
+        const zoom = this._map.getZoom();
+        const drawMesh = ndfdShowMesh && zoom >= 9;
+        const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
+        const meshStroke = isDark ? "rgba(15, 23, 42, 0.36)" : "rgba(15, 23, 42, 0.24)";
+
+        for (let r = 0; r < ny; r++) {
+          const rowOff = r * nx;
+          const cRow0 = r * cw;
+          const cRow1 = (r + 1) * cw;
+          for (let c = 0; c < nx; c++) {
+            const v = vals[rowOff + c];
+            if (v === null || v === undefined) continue;
+
+            const i00 = cRow0 + c;
+            const i01 = i00 + 1;
+            const i11 = cRow1 + c + 1;
+            const i10 = cRow1 + c;
+
+            const x0 = pxX[i00], y0 = pxY[i00];
+            const x1 = pxX[i01], y1 = pxY[i01];
+            const x2 = pxX[i11], y2 = pxY[i11];
+            const x3 = pxX[i10], y3 = pxY[i10];
+
+            if ((x0 < -40 && x1 < -40 && x2 < -40 && x3 < -40) ||
+                (x0 > size.x + 40 && x1 > size.x + 40 && x2 > size.x + 40 && x3 > size.x + 40) ||
+                (y0 < -40 && y1 < -40 && y2 < -40 && y3 < -40) ||
+                (y0 > size.y + 40 && y1 > size.y + 40 && y2 > size.y + 40 && y3 > size.y + 40)) {
+              continue;
+            }
+
+            const [cr, cg, cb] = tempToRgb(v);
+            const fillStr = `rgba(${cr},${cg},${cb},${ndfdOpacity})`;
+
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x3, y3);
+            ctx.closePath();
+            ctx.fillStyle = fillStr;
+            ctx.fill();
+
+            if (drawMesh) {
+              ctx.lineWidth = zoom >= 11 ? 0.75 : 0.45;
+              ctx.strokeStyle = meshStroke;
+              ctx.stroke();
+            } else {
+              // Hairline same-color stroke prevents subpixel canvas antialiasing seams between adjacent quads
+              ctx.lineWidth = 0.45;
+              ctx.strokeStyle = fillStr;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    });
+
+    function syncCwaBorderLayer() {
+      if (ndfdCwaBorderLayer) {
+        map.removeLayer(ndfdCwaBorderLayer);
+        ndfdCwaBorderLayer = null;
+      }
+      if (!ndfdGridEnabled || !ndfdShowCwaBorder || !ndfdGridData?.cwa_outline_rings) return;
+      const latLngRings = ndfdGridData.cwa_outline_rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
+      ndfdCwaBorderLayer = L.polyline(latLngRings, {
+        pane: "ndfdBorderPane",
+        color: "#10b981",
+        weight: 2.0,
+        opacity: 0.9,
+        interactive: false
+      }).addTo(map);
+    }
+
+    function refreshNdfdOverlayUI() {
+      const btn = document.getElementById("ndfd-grid-toggle");
+      const badge = document.getElementById("ndfd-grid-badge");
+      const body = document.getElementById("ndfd-ctrl-body");
+      const hudRow = document.getElementById("hud-ndfd-row");
+
+      btn.classList.toggle("active", ndfdGridEnabled);
+      badge.textContent = ndfdGridEnabled ? "ON" : "OFF";
+      body.classList.toggle("open", ndfdGridEnabled);
+      hudRow.style.display = ndfdGridEnabled ? "flex" : "none";
+
+      if (ndfdGridData && ndfdSelectedPeriodKey && ndfdGridData.periods?.[ndfdSelectedPeriodKey]) {
+        const pObj = ndfdGridData.periods[ndfdSelectedPeriodKey];
+        const g = ndfdGridData.grid;
+        const dxKm = (g.dx_meters / 1000).toFixed(2);
+        document.getElementById("ndfd-grid-meta").innerHTML =
+          `Anchor: <strong>${ndfdGridData.anchor_utc}</strong> (${ndfdGridData.anchor_cycle} pkg)<br>` +
+          `Native ${dxKm} km mesh • ${g.active_fgz_cells.toLocaleString()} FGZ cells`;
+        updateColorbarForRange(pObj.min_f, pObj.max_f);
+      }
+
+      syncCwaBorderLayer();
+      if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
+      updateMapStatusPill();
+      if (lastMouseLatLng) updateCursorHudNdfd(lastMouseLatLng.lat, lastMouseLatLng.lng);
+    }
+
+    function ensureNdfdGridLoaded() {
+      if (ndfdGridData) return Promise.resolve(ndfdGridData);
+      if (ndfdGridFetchPromise) return ndfdGridFetchPromise;
+
+      ndfdGridFetchPromise = fetch(`./ndfd_fgz_grid.json?t=${Date.now()}`, { cache: "no-store" })
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then(data => {
+          ndfdGridData = data;
+          ndfdSpatialIndex = buildNdfdSpatialIndex(data);
+
+          const sel = document.getElementById("ndfd-period-select");
+          sel.innerHTML = "";
+          const pKeys = Object.keys(data.periods || {});
+          pKeys.forEach(pk => {
+            const p = data.periods[pk];
+            const opt = document.createElement("option");
+            opt.value = pk;
+            opt.textContent = `${p.label} (${p.verify_date}) [${Math.round(p.min_f)}°..${Math.round(p.max_f)}°F]`;
+            sel.appendChild(opt);
+          });
+
+          if (selectedPeriodKey && data.periods?.[selectedPeriodKey]) {
+            ndfdSelectedPeriodKey = selectedPeriodKey;
+          } else {
+            ndfdSelectedPeriodKey = pKeys[0] || null;
+          }
+          if (ndfdSelectedPeriodKey) sel.value = ndfdSelectedPeriodKey;
+
+          if (!ndfdCanvasLayer) {
+            ndfdCanvasLayer = new FgzNdfdCanvasLayer();
+            ndfdCanvasLayer.addTo(map);
+          }
+          refreshNdfdOverlayUI();
+          return data;
+        })
+        .catch(() => {
+          ndfdGridFetchPromise = null;
+          document.getElementById("ndfd-grid-meta").textContent =
+            "Run GitHub Action once to generate ndfd_fgz_grid.json";
+          return null;
+        });
+
+      return ndfdGridFetchPromise;
+    }
+
+    document.getElementById("ndfd-grid-toggle").onclick = () => {
+      ndfdGridEnabled = !ndfdGridEnabled;
+      if (ndfdGridEnabled) {
+        ensureNdfdGridLoaded().then(() => refreshNdfdOverlayUI());
+      } else {
+        refreshNdfdOverlayUI();
+      }
+    };
+
+    document.getElementById("ndfd-period-select").onchange = (e) => {
+      ndfdSelectedPeriodKey = e.target.value;
+      refreshNdfdOverlayUI();
+    };
+
+    document.getElementById("ndfd-opacity-slider").oninput = (e) => {
+      const pct = parseInt(e.target.value, 10);
+      ndfdOpacity = pct / 100;
+      document.getElementById("ndfd-opacity-lbl").textContent = `${pct}%`;
+      if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
+    };
+
+    document.getElementById("ndfd-mesh-chk").onchange = (e) => {
+      ndfdShowMesh = e.target.checked;
+      if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
+    };
+
+    document.getElementById("ndfd-cwa-chk").onchange = (e) => {
+      ndfdShowCwaBorder = e.target.checked;
+      syncCwaBorderLayer();
+    };
+
+    function updateCursorHudNdfd(lat, lon) {
+      if (!ndfdGridEnabled) return;
+      const el = document.getElementById("hud-ndfd-val");
+      if (!ndfdGridData) {
+        el.textContent = "Loading...";
+        return;
+      }
+      const hit = lookupNdfdCellAtLatLon(lat, lon);
+      if (hit) {
+        el.textContent = `${hit.tempF.toFixed(1)}°F  [i=${hit.conusI}, j=${hit.conusJ}]`;
+      } else {
+        el.textContent = "Outside FGZ CWA";
+      }
+    }
+
+    map.on("mousemove", (e) => {
+      lastMouseLatLng = e.latlng;
+      const lat = e.latlng.lat;
+      const lon = e.latlng.lng;
+      document.getElementById("hud-latlon").textContent = `${lat.toFixed(4)}°N, ${Math.abs(lon).toFixed(4)}°W`;
+
+      sampleHighResElevation(lat, lon, (elevM) => {
+        if (!lastMouseLatLng) return;
+        const elevFt = Math.round(elevM * 3.28084);
+        const elevMeters = Math.round(elevM);
+        document.getElementById("hud-elev").textContent = `${elevFt.toLocaleString()} ft (${elevMeters.toLocaleString()} m)`;
+      });
+
+      if (ndfdGridEnabled) {
+        updateCursorHudNdfd(lat, lon);
+      }
+    });
+
+    map.on("mouseout", () => {
+      lastMouseLatLng = null;
+      document.getElementById("hud-latlon").textContent = "Move mouse over map";
+      document.getElementById("hud-elev").textContent = "--";
+      if (ndfdGridEnabled) document.getElementById("hud-ndfd-val").textContent = "--";
+    });
+
     function getPredictorInfo(term, period) {
       const winText = period.window_desc || "target forecast hours";
       const isMin = period.kind === "min";
@@ -772,19 +1510,6 @@
       };
     }
 
-    // --- Leaflet Map ---
-    const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
-      className: "dark-tiles",
-      attribution: "&copy; OpenStreetMap contributors"
-    });
-    const usgsTopo = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "USGS" });
-    const usgsSatellite = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "USGS" });
-
-    const map = L.map("map", { center: [35.25, -110.95], zoom: 7, layers: [osmLayer] });
-    L.control.layers({ "Standard Map": osmLayer, "USGS Topo (Terrain)": usgsTopo, "USGS Satellite": usgsSatellite }).addTo(map);
-    markersLayer.addTo(map);
-
     function updateMapStatusPill() {
       const pill = document.getElementById("map-status-pill");
       if (!forecastData || !pill) return;
@@ -792,7 +1517,10 @@
       const p = stn ? getPeriodByKey(stn, activeModel, selectedPeriodKey) : null;
       const mLabel = MODEL_META[activeModel]?.label || "Hyper MOS";
       const pLabel = p ? `${p.label} (${p.verify_date})` : "Latest Period";
-      pill.innerHTML = `Map: <span>${mLabel}</span> • ${pLabel}`;
+      const gridSuffix = (ndfdGridEnabled && ndfdGridData && ndfdSelectedPeriodKey && ndfdGridData.periods?.[ndfdSelectedPeriodKey])
+        ? ` • <span style="color:#10b981;">NDFD Grid (${ndfdGridData.anchor_cycle})</span>`
+        : "";
+      pill.innerHTML = `Pins: <span>${mLabel}</span> • ${pLabel}${gridSuffix}`;
     }
 
     function renderMarkers() {
@@ -901,6 +1629,14 @@
               selectedPeriodKey = bp.key;
               activeVerifKind = bp.kind;
               document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
+
+              // Sync NDFD 2.5km Grid overlay period automatically when active
+              if (ndfdGridData && ndfdGridData.periods?.[bp.key]) {
+                ndfdSelectedPeriodKey = bp.key;
+                document.getElementById("ndfd-period-select").value = bp.key;
+                if (ndfdGridEnabled) refreshNdfdOverlayUI();
+              }
+
               renderMarkers();
               renderForecastMatrix(stn);
               const nextP = getPeriodByKey(stn, activeModel, selectedPeriodKey);
@@ -1137,7 +1873,7 @@
         const val = getDisplayValue(stn, activeModel, activeP);
         const descMap = {
           raw:  `<strong>Raw HRRR:</strong> Direct, unadjusted 2-meter temperature output from NOAA's high-resolution HRRRv4 weather model (long-term avg error at this site: <strong>${activeP.holdout_raw_mae}°F</strong>).`,
-          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service MinT/MaxT gridded forecast produced by WFO Flagstaff. Verification pairs <strong>12Z &amp; 18Z</strong> MOS runs against the finalized <strong>21Z</strong> afternoon package and <strong>00Z &amp; 06Z</strong> MOS runs against the finalized <strong>09Z</strong> overnight package.`,
+          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service MinT/MaxT 2.5397 km gridded forecast produced by WFO Flagstaff. Verification pairs <strong>12Z &amp; 18Z</strong> MOS runs against the finalized <strong>21Z</strong> afternoon package and <strong>00Z &amp; 06Z</strong> MOS runs against the finalized <strong>09Z</strong> overnight package.`,
           nbm:  `<strong>NBM:</strong> NOAA's National Blend of Models (2.5 km CONUS grid), combining dozens of national and global models with statistical bias correction.`
         };
         superBox.style.display = "block";
@@ -1357,6 +2093,8 @@
 
         renderMarkers();
         renderStation(selectedStn);
+        // Pre-load NDFD FGZ grid metadata silently in background so toggling ON is instant
+        ensureNdfdGridLoaded();
       })
       .catch(() => {
         document.getElementById("run-meta").textContent = "Run GitHub Action first to generate all_forecasts.json";
