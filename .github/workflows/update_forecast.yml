@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   update-forecasts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +33,14 @@ jobs:
       - name: Install GRIB, Global Ensemble & ML packages
         if: inputs.latest_only != true
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev zstd
+          sudo apt-get update -qq
+          ECCODES_PKG=""
+          if apt-cache show libeccodes-dev >/dev/null 2>&1; then
+            ECCODES_PKG="libeccodes-dev"
+          elif apt-cache show libeccodes0 >/dev/null 2>&1; then
+            ECCODES_PKG="libeccodes0"
+          fi
+          sudo apt-get install -y -qq zstd ${ECCODES_PKG}
           pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
 
       - name: Download trained Super & Hyper MOS model bundle
