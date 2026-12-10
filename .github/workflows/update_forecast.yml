@@ -41,7 +41,7 @@ jobs:
             ECCODES_PKG="libeccodes0"
           fi
           sudo apt-get install -y -qq zstd ${ECCODES_PKG}
-          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
+          pip install -q "dynamical-catalog>=1.1.0" "icechunk>=2.0" catboost eccodes lightgbm matplotlib numpy pandas requests scikit-learn scipy tqdm xarray "zarr>=3.2"
 
       - name: Download trained Super & Hyper MOS model bundle
         if: inputs.latest_only != true
@@ -80,6 +80,9 @@ jobs:
             git add docs/latest_forecasts.json
           else
             git add docs/latest_forecasts.json docs/all_forecasts.json docs/verification_history.json
+            if [ -f docs/ndfd_fgz_grid.json ]; then
+              git add docs/ndfd_fgz_grid.json
+            fi
           fi
           if ! git diff --quiet || ! git diff --staged --quiet; then
             git commit -m "Update HRRR MOS forecasts"
