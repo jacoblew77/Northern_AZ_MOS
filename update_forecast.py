@@ -30,6 +30,20 @@ HISTORY_RETENTION_DAYS = 60
 BEST_SCHEMA_HALFLIFE_DAYS = 6.0
 BEST_SCHEMA_MIN_OBS = 3
 BEST_SCHEMA_FLIP_MARGIN_F = 0.15
+CANDIDATE_SCHEMAS = ("hyper", "super", "original", "nbm")
+
+
+def _round_ndfd_whole(val):
+    """Rounds NDFD temperature values to nearest whole °F."""
+    if val is None:
+        return None
+    try:
+        fv = float(val)
+        if _math.isnan(fv) or _math.isinf(fv):
+            return None
+        return int(round(fv))
+    except (TypeError, ValueError):
+        return val
 
 
 def _extract_full_rows_for_cycle_kind(cyc_v: dict, kind: str) -> list:
@@ -104,7 +118,7 @@ def _infer_ref_date_from_p7d(p7d: dict) -> _dt.date:
 
 
 def _select_schema_with_margin(scores: dict, incumbent: str = "hyper", margin: float = BEST_SCHEMA_FLIP_MARGIN_F) -> str:
-    """Selects lowest-MAE schema while requiring challengers to beat the incumbent ('hyper') by `margin` °F."""
+    """Selects lowest-MAE schema (including NBM) while requiring challengers to beat the incumbent by `margin` °F."""
     if not scores:
         return incumbent
     best_sch = min(scores, key=lambda k: scores[k])
@@ -117,7 +131,7 @@ def _select_schema_with_margin(scores: dict, incumbent: str = "hyper", margin: f
 
 def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str, ref_date: _dt.date = None) -> str:
     """
-    Returns 'hyper', 'super', or 'original' using recency-weighted MAE (~6d half-life) across
+    Returns 'hyper', 'super', 'original', or 'nbm' using recency-weighted MAE (~6d half-life) across
     completed observations in the 60-day history, with minimum-observation fallback across cycles
     and a ~0.15°F flip margin against noisy switching.
     """
@@ -130,6 +144,7 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str,
         ("hyper", "hyper_mos_f", f"{kind}_hyper_wmae", f"{kind}_hyper_mae"),
         ("super", "super_mos_f", f"{kind}_super_wmae", f"{kind}_super_mae"),
         ("original", "mos_f", f"{kind}_mos_wmae", f"{kind}_mos_mae"),
+        ("nbm", "nbm_f", f"{kind}_nbm_wmae", f"{kind}_nbm_mae"),
     )
 
     cyc_rows = _extract_full_rows_for_cycle_kind(cyc_v, kind)
@@ -192,26 +207,100 @@ def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str,
     return "hyper"
 
 
-def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) -> list:
-    models = stn_src.get("models", {}) or {}
-    if schema != "best_7d":
-        return models.get(schema, {}).get("periods") or stn_src.get("periods", [])
+def _build_nbm_periods_for_station(stn_src: dict, base_periods: list) -> dict:
+    """Constructs NBM period entries from station benchmarks/periods when NBM is selected."""
+    nbm_bench = (stn_src.get("benchmarks") or {}).get("nbm") or {}
+    out = {}
+    for p in base_periods:
+        pk = p.get("key")
+        val = nbm_bench.get(pk)
+        if val is not None:
+            raw_f = p.get("raw_hrrr_f")
+            ndfd_w = _round_ndfd_whole(p.get("ndfd_f"))
+            delta = round(float(val) - float(ndfd_w), 1) if ndfd_w is not None else p.get("delta_f")
+            out[pk] = {
+                **p,
+                "selected_schema": "nbm",
+                "mos_f": round(float(val), 1),
+                "mos_eq_f": round(float(val), 1),
+                "raw_hrrr_f": raw_f,
+                "delta_f": delta,
+                "breakdown": [
+                    {"term": "NBM Guidance", "value": round(float(val), 1), "weight": 1.0, "contrib": round(float(val), 2)}
+                ],
+            }
+    return out
 
+
+def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) -> tuple:
+    """
+    Returns (selected_periods, best_by_kind, primary_schema, prefer_day1_min).
+    When Max and Min use different schemas, defaults primary focus to Day 1 Min T.
+    """
+    models = stn_src.get("models", {}) or {}
     base_periods = models.get("hyper", {}).get("periods") or stn_src.get("periods", [])
+
+    if schema == "nbm":
+        nbm_map = _build_nbm_periods_for_station(stn_src, base_periods)
+        chosen = [nbm_map.get(p["key"], {**p, "selected_schema": "nbm"}) for p in base_periods]
+        return chosen, {"min": "nbm", "max": "nbm"}, "nbm", False
+
+    if schema != "best_7d":
+        chosen = [{**p, "selected_schema": schema} for p in (models.get(schema, {}).get("periods") or base_periods)]
+        return chosen, {"min": schema, "max": schema}, schema, False
+
     by_schema_key = {
-        sch: {p["key"]: p for p in models.get(sch, {}).get("periods", [])}
+        sch: {p["key"]: {**p, "selected_schema": sch} for p in models.get(sch, {}).get("periods", [])}
         for sch in ("original", "super", "hyper")
     }
+    by_schema_key["nbm"] = _build_nbm_periods_for_station(stn_src, base_periods)
+
     ref_dt = _infer_ref_date_from_p7d(stn_src.get("past_7d_verification", {}) or {})
     best_by_kind = {
         kind: _pick_best_7d_schema_for_kind(stn_src, synoptic_cycle, kind, ref_date=ref_dt)
         for kind in ("min", "max")
     }
+    min_sch = best_by_kind.get("min", "hyper")
+    max_sch = best_by_kind.get("max", min_sch)
+    prefer_day1_min = min_sch != max_sch
+    primary_schema = min_sch
+
     selected = []
     for p in base_periods:
-        win_sch = best_by_kind.get(p["kind"], "hyper")
-        selected.append(by_schema_key.get(win_sch, {}).get(p["key"], p))
-    return selected
+        win_sch = best_by_kind.get(p["kind"], primary_schema)
+        chosen_p = by_schema_key.get(win_sch, {}).get(p["key"]) or {**p, "selected_schema": win_sch}
+        selected.append(chosen_p)
+    return selected, best_by_kind, primary_schema, prefer_day1_min
+
+
+def _format_clean_latest_periods(chosen_periods: list, primary_schema: str) -> list:
+    clean_periods = []
+    for p in chosen_periods:
+        ndfd_whole = _round_ndfd_whole(p.get("ndfd_f"))
+        mos_f = p.get("mos_f")
+        delta_f = (
+            round(float(mos_f) - float(ndfd_whole), 1)
+            if (mos_f is not None and ndfd_whole is not None)
+            else p.get("delta_f")
+        )
+        clean_periods.append({
+            "key": p["key"],
+            "kind": p["kind"],
+            "label": p["label"],
+            "fhrs": p["fhrs"],
+            "window_desc": p["window_desc"],
+            "verify_date": p["verify_date"],
+            "selected_schema": p.get("selected_schema", primary_schema),
+            "raw_hrrr_f": p.get("raw_hrrr_f"),
+            "mos_f": mos_f,
+            "mos_eq_f": p.get("mos_eq_f"),
+            "ndfd_f": ndfd_whole,
+            "delta_f": delta_f,
+            "holdout_mos_mae": p.get("holdout_mos_mae"),
+            "holdout_raw_mae": p.get("holdout_raw_mae"),
+            "breakdown": p.get("breakdown"),
+        })
+    return clean_periods
 
 
 def _fast_rebuild_latest(
@@ -230,9 +319,9 @@ def _fast_rebuild_latest(
         with open(control_path, "r") as f:
             ctrl = json.load(f)
 
-    schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
-    if schema not in ("original", "super", "hyper", "best_7d"):
-        schema = "hyper"
+    schema = str(ctrl.get("_output_mos_schema", "best_7d")).strip().lower()
+    if schema not in ("original", "super", "hyper", "nbm", "best_7d"):
+        schema = "best_7d"
 
     synoptic_cycle = str(all_bundle.get("synoptic_cycle", ""))
     all_stations_out = all_bundle.get("stations", {})
@@ -244,24 +333,18 @@ def _fast_rebuild_latest(
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
-        chosen_periods = _select_periods_for_schema(stn_src, schema, synoptic_cycle)
-        clean_periods = [
-            {
-                "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
-                "window_desc": p["window_desc"], "verify_date": p["verify_date"],
-                "raw_hrrr_f": p["raw_hrrr_f"], "mos_f": p["mos_f"], "mos_eq_f": p["mos_eq_f"],
-                "used_raw_fallback": p["used_raw_fallback"], "delta_f": p["delta_f"],
-                "holdout_mos_mae": p["holdout_mos_mae"], "holdout_raw_mae": p["holdout_raw_mae"],
-                "breakdown": p["breakdown"],
-            }
-            for p in chosen_periods
-        ]
+        chosen_periods, best_by_kind, primary_schema, prefer_day1_min = _select_periods_for_schema(
+            stn_src, schema, synoptic_cycle
+        )
         curated[sid] = {
             "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
             "lat": stn_src["lat"], "lon": stn_src["lon"], "elev_ft": stn_src["elev_ft"],
             "obs_date_label": stn_src.get("obs_date_label"),
             "prev_obs_min": stn_src.get("prev_obs_min"), "prev_obs_max": stn_src.get("prev_obs_max"),
-            "periods": clean_periods,
+            "primary_schema": primary_schema,
+            "best_by_kind": best_by_kind,
+            "prefer_day1_min": prefer_day1_min,
+            "periods": _format_clean_latest_periods(chosen_periods, primary_schema),
             "hourly_curve": stn_src.get("hourly_curve", []),
             "past_7d_verification": stn_src.get("past_7d_verification", {}),
             "control_city": city_label,
@@ -364,8 +447,6 @@ NDFD_S3_ELEMENTS = {
     "temp": {"folder": "temp", "wmo_prefixes": ("YEUZ98_KWBN",), "tgftp": "ds.temp.bin"},
 }
 
-# Exact fallback polygon for WFO Flagstaff (FGZ) CWA (Apache, Navajo, Coconino, Yavapai, N Gila counties)
-# Used only if NOAA ArcGIS REST and api.weather.gov are both unreachable during an Action run.
 FGZ_FALLBACK_RING = [
     [-113.33, 36.99], [-109.045, 36.999], [-109.045, 33.78], [-109.48, 33.78],
     [-109.85, 33.85], [-110.00, 34.02], [-110.45, 34.05], [-110.75, 33.88],
@@ -407,20 +488,12 @@ HRRR_IDX_PATTERNS = {
 
 
 def _open_dynamical_dataset_cached(cat_id: str):
-    """Opens each dynamical.org Icechunk catalog once per process instead of re-opening on every backfill cycle."""
     if cat_id not in _DYNAMICAL_DS_CACHE:
         _DYNAMICAL_DS_CACHE[cat_id] = dynamical_catalog.open(cat_id, chunks=None)
     return _DYNAMICAL_DS_CACHE[cat_id]
 
 
 def _eccodes_get_aligned_values(gid) -> np.ndarray:
-    """
-    Returns GRIB2 `values` aligned 1-to-1 with `eccodes.codes_get_array(gid, 'latitudes')`.
-    NBM CONUS (`.co.grib2`, 2345x1597) and NWS NDFD CONUS (`AR.conus`, 2145x1377) use GRIB2
-    `scanningMode = 80` (`alternativeRowScanning = 1`, boustrophedon/serpentine), where odd rows
-    (`j = 1, 3, 5, ...`) are packed East-to-West in `values`, while ecCodes' Lambert geoiterator
-    emits `latitudes`/`longitudes` West-to-East on every row. Reversing odd rows aligns all grid points!
-    """
     vals = np.asarray(eccodes.codes_get_values(gid), dtype=np.float64)
     try:
         alt_scan = int(eccodes.codes_get(gid, "alternativeRowScanning"))
@@ -478,11 +551,7 @@ def _to_f(arr: np.ndarray, units_attr: str = "") -> np.ndarray:
     return arr * 9.0 / 5.0 + 32.0
 
 
-# ==============================================================================
-# NBM (AWS S3 CONUS 2.5km) & NWS NDFD (09Z / 21Z ANCHORED S3 + TGFTP FALLBACK)
-# ==============================================================================
 def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: dict) -> dict:
-    """Byte-range fetches NBM deterministic 2m temperature with boustrophedon unflip + disk/memory cache."""
     cache_key = f"v2_{nbm_init.strftime('%Y%m%d_%H')}_f{fhr:03d}"
     if cache_key in _NBM_MEM_CACHE:
         return _NBM_MEM_CACHE[cache_key]
@@ -575,11 +644,6 @@ def _nbm_fetch_single_fhr_tmp(nbm_init: datetime.datetime, fhr: int, stations: d
 
 
 def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations: dict, primary_only: bool = False) -> dict:
-    """
-    Fetches the NBM run corresponding to the same operational window as the HRRR-MOS cycle:
-      - Primary: NBM +1h cycle (01Z for 00Z HRRR, 07Z for 06Z, 13Z for 12Z, 19Z for 18Z).
-      - Fallback: Same-hour NBM cycle (00Z, 06Z, 12Z, 18Z).
-    """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = (
         {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
@@ -626,18 +690,12 @@ def fetch_nbm_for_hrrr_run(hrrr_init: datetime.datetime, hrrr_cyc: str, stations
 
 
 def get_ndfd_anchor_utc_for_run(hrrr_init: datetime.datetime, hrrr_cyc: str) -> datetime.datetime:
-    """
-    Maps each HRRR-MOS synoptic run to WFO Flagstaff's corresponding finalized twice-daily NDFD package:
-      - 12Z (05:00 AM MST) & 18Z (11:00 AM MST) -> same UTC day's 21:00Z (02:00 PM MST) finalized grid.
-      - 00Z (05:00 PM MST) & 06Z (11:00 PM MST) -> same UTC day's 09:00Z (02:00 AM MST) finalized grid.
-    """
     if hrrr_cyc in ("12Z", "18Z"):
         return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 21, 0)
     return datetime.datetime(hrrr_init.year, hrrr_init.month, hrrr_init.day, 9, 0)
 
 
 def get_most_recent_completed_ndfd_anchor(now_utc: datetime.datetime) -> datetime.datetime:
-    """Returns the most recent finalized 09:00Z or 21:00Z NDFD package timestamp <= `now_utc`."""
     d_cur = datetime.date(now_utc.year, now_utc.month, now_utc.day)
     a21 = datetime.datetime(d_cur.year, d_cur.month, d_cur.day, 21, 0)
     a09 = datetime.datetime(d_cur.year, d_cur.month, d_cur.day, 9, 0)
@@ -683,7 +741,6 @@ def _parse_grib_valid_and_end_utc(gid) -> tuple:
 
 
 def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
-    """Iterates all GRIB2 messages inside an NDFD binary file, unflipping scan-mode-80 rows."""
     results = []
     grid_idx_map = None
     pos = 0
@@ -723,7 +780,7 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
             for sid, g_idx in grid_idx_map.items():
                 kv = float(vals[g_idx])
                 if 180.0 <= kv <= 340.0:
-                    stn_temps[sid] = round((kv - 273.15) * 9.0 / 5.0 + 32.0, 2)
+                    stn_temps[sid] = int(round((kv - 273.15) * 9.0 / 5.0 + 32.0))
             if stn_temps:
                 results.append((valid_utc, end_utc, stn_temps))
         except Exception:
@@ -734,7 +791,6 @@ def _decode_grib2_messages_for_stations(buf: bytes, stations: dict) -> list:
 
 
 def _list_ndfd_s3_day_files(session, elem_key: str, dt_date: datetime.date) -> list:
-    """Lists archived CONUS Days 1-3 NDFD WMO files for `(elem_key, dt_date)` from `s3://noaa-ndfd-pds/wmo/`."""
     spec = NDFD_S3_ELEMENTS[elem_key]
     folder = spec["folder"]
     wmo_prefixes = tuple(p.upper() for p in spec["wmo_prefixes"])
@@ -806,7 +862,6 @@ def _list_ndfd_s3_day_files(session, elem_key: str, dt_date: datetime.date) -> l
 
 
 def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
-    """Downloads and decodes one archived NDFD WMO GRIB2 bulletin with memory + disk caching (`v3` stores valid+end UTC)."""
     if s3_key in _NDFD_S3_DECODED_CACHE:
         return _NDFD_S3_DECODED_CACHE[s3_key]
 
@@ -821,7 +876,7 @@ def _fetch_decoded_ndfd_s3_key(session, s3_key: str, stations: dict) -> list:
                 (
                     datetime.datetime.strptime(v_str, "%Y-%m-%dT%H:%M:%S"),
                     datetime.datetime.strptime(e_str, "%Y-%m-%dT%H:%M:%S"),
-                    {str(k).upper(): float(v) for k, v in stn_t.items()},
+                    {str(k).upper(): int(round(float(v))) for k, v in stn_t.items() if v is not None},
                 )
                 for v_str, e_str, stn_t in raw_list
             ]
@@ -857,7 +912,6 @@ def _load_ndfd_package_at_cutoff(
     stations: dict,
     allow_tgftp_fallback: bool = False,
 ) -> tuple:
-    """Loads the single finalized NDFD MinT & MaxT package as of `cutoff_utc`."""
     cache_key = (cutoff_utc.strftime("%Y-%m-%dT%H:%M"), bool(allow_tgftp_fallback))
     if cache_key in _NDFD_ANCHOR_RESULT_CACHE:
         return _NDFD_ANCHOR_RESULT_CACHE[cache_key]
@@ -923,11 +977,6 @@ def fetch_ndfd_for_hrrr_run(
     allow_tgftp_fallback: bool = True,
     primary_only: bool = False,
 ) -> tuple:
-    """
-    Fetches official NWS NDFD MinT/MaxT guidance anchored to WFO Flagstaff's twice-daily finalized packages:
-      - `12Z` & `18Z` runs -> paired with `YYYY-MM-DD 21:00Z` NDFD anchor (post ~18:30Z finalization).
-      - `00Z` & `06Z` runs -> paired with `YYYY-MM-DD 09:00Z` NDFD anchor (post ~06:30Z finalization).
-    """
     sample_eqs = next(iter(stations.values()))["cycles"][hrrr_cyc]
     target_periods = (
         {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
@@ -993,11 +1042,11 @@ def fetch_ndfd_for_hrrr_run(
 
             for sid in stations:
                 if best_ext_msg is not None and sid in best_ext_msg:
-                    out_map[sid][pk] = round(float(best_ext_msg[sid]), 1)
+                    out_map[sid][pk] = int(round(float(best_ext_msg[sid])))
                 elif len(matched_hr_msgs) >= 2:
                     vals_hr = [m[sid] for m in matched_hr_msgs if sid in m]
                     if len(vals_hr) >= 2:
-                        out_map[sid][pk] = round(float(min(vals_hr) if kind == "min" else max(vals_hr)), 1)
+                        out_map[sid][pk] = int(round(float(min(vals_hr) if kind == "min" else max(vals_hr))))
         return out_map, needs_temp_fb
 
     ndfd_out, needs_temp = _match_periods(decoded)
@@ -1034,7 +1083,6 @@ def refresh_newly_finalized_ndfd_anchors(
     hist_records: dict,
     lookback_hours: int = 48,
 ) -> None:
-    """Upgrades any recent (<48h) verification slots whose 09:00Z or 21:00Z NDFD anchor has now finalized."""
     cur = chosen_init - datetime.timedelta(hours=lookback_hours)
     while cur <= chosen_init:
         cyc = f"{cur.hour:02d}Z"
@@ -1067,17 +1115,13 @@ def refresh_newly_finalized_ndfd_anchors(
                                 rec = stn_hist.setdefault(v_iso, {}).setdefault(cyc, {}).setdefault(
                                     kind, {"init_utc": cur.strftime("%Y-%m-%d %H:%MZ")}
                                 )
-                                rec["ndfd_f"] = ndfd_by_stn[sid][p_key]
+                                rec["ndfd_f"] = _round_ndfd_whole(ndfd_by_stn[sid][p_key])
                                 rec["ndfd_final"] = True
                                 rec["ndfd_anchor_utc"] = anchor_tag
         cur += datetime.timedelta(hours=6)
 
 
-# ==============================================================================
-# EXACT NATIVE 2.5KM NDFD GRID OVERLAY FOR WFO FLAGSTAFF (FGZ) DOMAIN
-# ==============================================================================
 def _extract_rings_from_geojson_geom(geom: dict) -> list:
-    """Returns list of exterior `[lon, lat]` rings from a GeoJSON Polygon or MultiPolygon."""
     if not isinstance(geom, dict):
         return []
     gtype = geom.get("type")
@@ -1093,15 +1137,6 @@ def _extract_rings_from_geojson_geom(geom: dict) -> list:
 
 
 def fetch_fgz_cwa_boundary_rings(session) -> tuple:
-    """
-    Fetches official WFO Flagstaff (FGZ) CWA polygon rings `[[[lon, lat], ...], ...]`:
-      1. Local disk cache (`nbm_cache/fgz_cwa_rings_v1.json`).
-      2. Official NOAA NWS Reference MapServer (`NWS_Weather_Forecast_Offices`, `CWA='FGZ'`).
-      3. Official NWS API (`api.weather.gov/zones?type=forecast&area=AZ` filtered to `cwa='FGZ'`).
-      4. Built-in Northern AZ FGZ CWA boundary fallback.
-    Returns `(mask_rings, outline_rings)` where `mask_rings` tests point-in-CWA and `outline_rings`
-    draws the FGZ domain border on the Leaflet map.
-    """
     os.makedirs(NBM_CACHE_DIR, exist_ok=True)
     cache_path = os.path.join(NBM_CACHE_DIR, "fgz_cwa_rings_v1.json")
     if os.path.exists(cache_path):
@@ -1115,7 +1150,6 @@ def fetch_fgz_cwa_boundary_rings(session) -> tuple:
 
     headers = {"User-Agent": "Northern_AZ_MOS/1.0 (github.com/jacoblew77/Northern_AZ_MOS)"}
 
-    # Source 1: NOAA MapServices official WFO CWA single-polygon boundary
     arcgis_urls = (
         "https://mapservices.weather.noaa.gov/static/rest/services/nws_reference_maps/NWS_Weather_Forecast_Offices/MapServer/0/query",
         "https://mapservices.weather.noaa.gov/static/rest/services/nws_reference_maps/nws_reference_map/MapServer/1/query",
@@ -1144,7 +1178,6 @@ def fetch_fgz_cwa_boundary_rings(session) -> tuple:
         except Exception:
             pass
 
-    # Source 2: Official api.weather.gov forecast zones belonging to WFO FGZ
     try:
         r = session.get(
             "https://api.weather.gov/zones",
@@ -1181,29 +1214,18 @@ def fetch_fgz_cwa_boundary_rings(session) -> tuple:
 
 
 def _compute_exact_cell_corners_2d(lat2d: np.ndarray, lon2d: np.ndarray) -> tuple:
-    """
-    Computes exact `(H+1, W+1)` cell corner latitudes and longitudes from `(H, W)` NDFD Lambert
-    Conformal grid-point centers via bilinear midpoint interpolation + half-cell edge extrapolation.
-    Every cell `(r, c)` has exact 4 corners:
-      `(clat[r,c], clon[r,c])`, `(clat[r,c+1], clon[r,c+1])`,
-      `(clat[r+1,c+1], clon[r+1,c+1])`, `(clat[r+1,c], clon[r+1,c])`!
-    """
     h, w = lat2d.shape
     clat = np.empty((h + 1, w + 1), dtype=np.float64)
     clon = np.empty((h + 1, w + 1), dtype=np.float64)
 
     for arr_in, arr_out in ((lat2d, clat), (lon2d, clon)):
-        # Interior corners: exact 4-center average
         arr_out[1:h, 1:w] = 0.25 * (
             arr_in[:-1, :-1] + arr_in[:-1, 1:] + arr_in[1:, :-1] + arr_in[1:, 1:]
         )
-        # Top and bottom edges
         arr_out[0, 1:w] = 2.0 * (0.5 * (arr_in[0, :-1] + arr_in[0, 1:])) - arr_out[1, 1:w]
         arr_out[h, 1:w] = 2.0 * (0.5 * (arr_in[-1, :-1] + arr_in[-1, 1:])) - arr_out[h - 1, 1:w]
-        # Left and right edges
         arr_out[1:h, 0] = 2.0 * (0.5 * (arr_in[:-1, 0] + arr_in[1:, 0])) - arr_out[1:h, 1]
         arr_out[1:h, w] = 2.0 * (0.5 * (arr_in[:-1, -1] + arr_in[1:, -1])) - arr_out[1:h, w - 1]
-        # 4 outer corners
         arr_out[0, 0] = arr_out[0, 1] + arr_out[1, 0] - arr_out[1, 1]
         arr_out[0, w] = arr_out[0, w - 1] + arr_out[1, w] - arr_out[1, w - 1]
         arr_out[h, 0] = arr_out[h - 1, 0] + arr_out[h, 1] - arr_out[h - 1, 1]
@@ -1220,10 +1242,6 @@ def build_and_write_fgz_ndfd_grid_json(
     az_tz: zoneinfo.ZoneInfo,
     out_path: str = NDFD_GRID_OUT_JSON,
 ) -> None:
-    """
-    Builds `docs/ndfd_fgz_grid.json` containing the exact native NWS NDFD 2.5397 km grid cells
-    across WFO Flagstaff's (FGZ) domain from the most recent completed 09:00Z or 21:00Z NDFD package.
-    """
     session = create_sync_session()
     anchor_utc = get_most_recent_completed_ndfd_anchor(now_utc)
     earliest_utc = anchor_utc - datetime.timedelta(hours=18)
@@ -1232,7 +1250,7 @@ def build_and_write_fgz_ndfd_grid_json(
     mask_rings, outline_rings = fetch_fgz_cwa_boundary_rings(session)
     mpl_paths = [MplPath(np.asarray(ring, dtype=np.float64)) for ring in mask_rings if len(ring) >= 4]
 
-    raw_Element_bufs = {}
+    raw_element_bufs = {}
     issue_labels = {}
     for elem_key in ("min", "max"):
         cands = []
@@ -1244,9 +1262,8 @@ def build_and_write_fgz_ndfd_grid_json(
             try:
                 resp = session.get(f"{NDFD_S3_BASE}/{best_key.lstrip('/')}", timeout=28)
                 if resp.status_code == 200 and len(resp.content) > 1000:
-                    raw_Element_bufs[elem_key] = [(issue_dt, resp.content)]
+                    raw_element_bufs[elem_key] = [(issue_dt, resp.content)]
                     issue_labels[elem_key] = issue_dt.strftime("%Y-%m-%d %H:%MZ")
-                    # Also grab prior ~06:30Z bulletin if 09Z MinT rolled off ongoing morning low
                     if elem_key == "min" and len(valid_cands) >= 2:
                         window_floor = anchor_utc - datetime.timedelta(hours=4)
                         for prev_dt, prev_key in reversed(valid_cands[:-1]):
@@ -1254,33 +1271,32 @@ def build_and_write_fgz_ndfd_grid_json(
                                 break
                             pr = session.get(f"{NDFD_S3_BASE}/{prev_key.lstrip('/')}", timeout=25)
                             if pr.status_code == 200 and len(pr.content) > 1000:
-                                raw_Element_bufs[elem_key].append((prev_dt, pr.content))
+                                raw_element_bufs[elem_key].append((prev_dt, pr.content))
                             break
             except Exception as exc:
                 print(f"  [!] Failed S3 NDFD grid download for {elem_key}: {exc}")
 
-        if elem_key not in raw_Element_bufs:
+        if elem_key not in raw_element_bufs:
             try:
                 spec = NDFD_S3_ELEMENTS[elem_key]
                 resp = session.get(f"{NDFD_CONUS_BASE}/{spec['tgftp']}", timeout=25)
                 if resp.status_code == 200 and len(resp.content) > 1000:
-                    raw_Element_bufs[elem_key] = [(anchor_utc, resp.content)]
+                    raw_element_bufs[elem_key] = [(anchor_utc, resp.content)]
                     issue_labels[elem_key] = "live-TGFTP"
             except Exception:
                 pass
 
-    if not raw_Element_bufs:
+    if not raw_element_bufs:
         print("  [!] Skipping docs/ndfd_fgz_grid.json: no NDFD MinT/MaxT binary available.")
         return
 
-    # Decode native 2D FGZ subarray + exact grid metadata on first message
     grid_meta = None
     sub_slices = None
     fgz_mask_2d = None
     clat_sub, clon_sub = None, None
     decoded_2d = {"min": [], "max": []}
 
-    for elem_key, buf_list in raw_Element_bufs.items():
+    for elem_key, buf_list in raw_element_bufs.items():
         seen_ends = set()
         for _iss_dt, buf in buf_list:
             pos = 0
@@ -1307,7 +1323,6 @@ def build_and_write_fgz_ndfd_grid_json(
                         lons_raw = eccodes.codes_get_array(gid, "longitudes").reshape((nj, ni))
                         lons_all = np.where(lons_raw > 180.0, lons_raw - 360.0, lons_raw)
 
-                        # Bounding box around WFO Flagstaff CWA
                         in_box = (
                             (lats_all >= 33.55) & (lats_all <= 37.15)
                             & (lons_all >= -113.55) & (lons_all <= -108.90)
@@ -1361,7 +1376,7 @@ def build_and_write_fgz_ndfd_grid_json(
                     r0, r1_ex, c0, c1_ex = sub_slices
                     sub_k = vals_2d[r0:r1_ex, c0:c1_ex]
                     valid_k = (sub_k >= 180.0) & (sub_k <= 340.0) & fgz_mask_2d
-                    sub_f = np.where(valid_k, np.round((sub_k - 273.15) * 9.0 / 5.0 + 32.0, 1), np.nan)
+                    sub_f = np.where(valid_k, np.rint((sub_k - 273.15) * 9.0 / 5.0 + 32.0), np.nan)
                     if np.any(np.isfinite(sub_f)):
                         decoded_2d[elem_key].append((valid_utc, end_utc, sub_f))
                 except Exception:
@@ -1376,7 +1391,6 @@ def build_and_write_fgz_ndfd_grid_json(
     for k in ("min", "max"):
         decoded_2d[k].sort(key=lambda x: x[0])
 
-    # Match each active synoptic cycle period (`min_1`, `max_1`, `min_2`, `max_2`) to its NDFD grid
     sample_eqs = next(iter(stations.values()))["cycles"][chosen_cyc]
     periods_out = {}
 
@@ -1408,7 +1422,7 @@ def build_and_write_fgz_ndfd_grid_json(
             v_utc, e_utc, arr_f = best_item
             finite_vals = arr_f[np.isfinite(arr_f)]
             if finite_vals.size > 0:
-                flat_list = [round(float(x), 1) if np.isfinite(x) else None for x in arr_f.ravel()]
+                flat_list = [int(round(float(x))) if np.isfinite(x) else None for x in arr_f.ravel()]
                 periods_out[pk] = {
                     "key": pk,
                     "kind": kind,
@@ -1416,12 +1430,11 @@ def build_and_write_fgz_ndfd_grid_json(
                     "verify_date": target_vdate.strftime("%a, %b %d"),
                     "ndfd_valid_start_utc": v_utc.strftime("%Y-%m-%d %H:%MZ"),
                     "ndfd_valid_end_utc": e_utc.strftime("%Y-%m-%d %H:%MZ"),
-                    "min_f": round(float(np.min(finite_vals)), 1),
-                    "max_f": round(float(np.max(finite_vals)), 1),
+                    "min_f": int(round(float(np.min(finite_vals)))),
+                    "max_f": int(round(float(np.max(finite_vals)))),
                     "values": flat_list,
                 }
 
-    # Also expose chronological NDFD grids directly (`all_ndfd_slices`) in case a user wants raw NDFD periods
     anchor_az = anchor_utc.replace(tzinfo=datetime.timezone.utc).astimezone(az_tz)
     payload = {
         "anchor_utc": anchor_utc.strftime("%Y-%m-%d %H:%MZ"),
@@ -1447,11 +1460,7 @@ def build_and_write_fgz_ndfd_grid_json(
     )
 
 
-# ==============================================================================
-# GLOBAL ENSEMBLES, CAUSAL MEMORY, AND OBSERVATIONS
-# ==============================================================================
 def fetch_live_global_ensembles(chosen_init: datetime.datetime, all_meta: dict) -> dict:
-    """Fetches single-run Northern AZ slices of GFS 0.25°, 51-mem IFS ENS, and 31-mem GEFS ENS."""
     live = {"gfs": None, "ifs": None, "gefs": None}
 
     def _spatial_idx(ds):
@@ -1555,7 +1564,6 @@ def extract_live_mm_window(sid: str, fhrs: list, kind: str, live_mm: dict) -> di
 
 
 def compute_live_j4_memory_features(feats: dict, stn_hist: dict, obs_map: dict, chosen_cyc: str, verify_dt: datetime.date, h_slot: dict) -> dict:
-    """Computes strictly causal (>=2d lag) error memory features for J4 Max T from verification_history + obs_map."""
     cutoff_iso = (verify_dt - datetime.timedelta(days=2)).isoformat()
     min_iso = (verify_dt - datetime.timedelta(days=35)).isoformat()
     med_h_off = float(h_slot.get("med_hrrr_off", 0.0))
@@ -1628,7 +1636,6 @@ def compute_live_ewma_drift(stn_hist: dict, obs_map: dict, cyc: str, kind: str, 
 
 
 def fetch_synoptic_recent_obs_batch(session, stations: dict, syn_ids: list, start_dt: datetime.date, today_mst: datetime.date, now_utc: datetime.datetime, token: str) -> dict:
-    """Aggregates UTC diurnal windows and gates Today's incomplete diurnal windows."""
     obs_maps = {sid: {} for sid in syn_ids}
     start_str = start_dt.strftime("%Y%m%d") + "0000"
     end_str = (today_mst + datetime.timedelta(days=1)).strftime("%Y%m%d") + "0600"
@@ -1789,7 +1796,6 @@ def _build_8d_verification_slice(
     today_mst: datetime.date,
     week_offset: int,
 ) -> dict:
-    """Builds one 8-day verification slice ending on `end_date` (`end_date - 7d` .. `end_date`)."""
     eval_dates = [end_date - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
     start_dt, end_dt = eval_dates[0], eval_dates[-1]
     range_label = f"{start_dt.strftime('%b %d')} – {end_dt.strftime('%b %d')}"
@@ -1812,7 +1818,8 @@ def _build_8d_verification_slice(
             obs_v = obs_map.get(d_iso, {}).get(kind)
             mf, rf = fcst.get("mos_f"), fcst.get("raw_f")
             sf, hf = fcst.get("super_mos_f"), fcst.get("hyper_mos_f")
-            nbmf, ndfdf = fcst.get("nbm_f"), fcst.get("ndfd_f")
+            nbmf = fcst.get("nbm_f")
+            ndfdf = _round_ndfd_whole(fcst.get("ndfd_f"))
             if obs_v is not None:
                 if mf is not None: e_mos.append(abs(mf - obs_v))
                 if rf is not None: e_raw.append(abs(rf - obs_v))
@@ -1910,7 +1917,7 @@ def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict
                     "super_mos_f": fcst.get("super_mos_f"),
                     "hyper_mos_f": fcst.get("hyper_mos_f"),
                     "nbm_f": fcst.get("nbm_f"),
-                    "ndfd_f": fcst.get("ndfd_f"),
+                    "ndfd_f": _round_ndfd_whole(fcst.get("ndfd_f")),
                     "raw_f": fcst.get("raw_f"),
                 })
             for m_tag, field in (("mos", "mos_f"), ("super", "super_mos_f"), ("hyper", "hyper_mos_f"), ("nbm", "nbm_f"), ("ndfd", "ndfd_f"), ("raw", "raw_f")):
@@ -1928,9 +1935,9 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
     with open(control_path, "r") as f:
         ctrl = json.load(f)
 
-    schema = str(ctrl.get("_output_mos_schema", "hyper")).strip().lower()
-    if schema not in ("original", "super", "hyper", "best_7d"):
-        schema = "hyper"
+    schema = str(ctrl.get("_output_mos_schema", "best_7d")).strip().lower()
+    if schema not in ("original", "super", "hyper", "nbm", "best_7d"):
+        schema = "best_7d"
     print(f"Building {OUT_JSON} using control schema: '{schema}'")
 
     curated = {}
@@ -1941,24 +1948,18 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
-        chosen_periods = _select_periods_for_schema(stn_src, schema, synoptic_cycle)
-        clean_periods = [
-            {
-                "key": p["key"], "kind": p["kind"], "label": p["label"], "fhrs": p["fhrs"],
-                "window_desc": p["window_desc"], "verify_date": p["verify_date"],
-                "raw_hrrr_f": p["raw_hrrr_f"], "mos_f": p["mos_f"], "mos_eq_f": p["mos_eq_f"],
-                "used_raw_fallback": p["used_raw_fallback"], "delta_f": p["delta_f"],
-                "holdout_mos_mae": p["holdout_mos_mae"], "holdout_raw_mae": p["holdout_raw_mae"],
-                "breakdown": p["breakdown"],
-            }
-            for p in chosen_periods
-        ]
+        chosen_periods, best_by_kind, primary_schema, prefer_day1_min = _select_periods_for_schema(
+            stn_src, schema, synoptic_cycle
+        )
         curated[sid] = {
             "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
             "lat": stn_src["lat"], "lon": stn_src["lon"], "elev_ft": stn_src["elev_ft"],
             "obs_date_label": stn_src["obs_date_label"],
             "prev_obs_min": stn_src["prev_obs_min"], "prev_obs_max": stn_src["prev_obs_max"],
-            "periods": clean_periods,
+            "primary_schema": primary_schema,
+            "best_by_kind": best_by_kind,
+            "prefer_day1_min": prefer_day1_min,
+            "periods": _format_clean_latest_periods(chosen_periods, primary_schema),
             "hourly_curve": stn_src["hourly_curve"],
             "past_7d_verification": stn_src["past_7d_verification"],
             "control_city": city_label,
@@ -1973,10 +1974,6 @@ def is_cycle_missing_in_history(
     hist_records: dict,
     now_utc: datetime.datetime,
 ) -> tuple:
-    """
-    Checks whether >10% of stations are missing ANY MOS product (`mos_f`, `super_mos_f`,
-    `hyper_mos_f`, or `raw_f`), `nbm_f`, or finalized `ndfd_f` for primary `min_1`/`max_1` windows.
-    """
     sample_eqs = next(iter(stations.values()))["cycles"][cyc]
     checks = []
     for p_key in ("min_1", "max_1"):
@@ -2022,7 +2019,6 @@ def backfill_benchmarks_only_for_run(
     need_nbm: bool,
     need_ndfd: bool,
 ) -> None:
-    """Fast benchmark-only backfill: populates missing NBM and/or 09Z/21Z-anchored S3 NDFD without re-downloading HRRR."""
     sample_eqs = next(iter(stations.values()))["cycles"][run_cyc]
     target_periods = {pk: sample_eqs[pk] for pk in ("min_1", "max_1") if pk in sample_eqs}
     if not target_periods:
@@ -2046,7 +2042,7 @@ def backfill_benchmarks_only_for_run(
             if need_nbm and sid in nbm_by_stn and p_key in nbm_by_stn[sid]:
                 rec["nbm_f"] = nbm_by_stn[sid][p_key]
             if need_ndfd and sid in ndfd_by_stn and p_key in ndfd_by_stn[sid]:
-                rec["ndfd_f"] = ndfd_by_stn[sid][p_key]
+                rec["ndfd_f"] = _round_ndfd_whole(ndfd_by_stn[sid][p_key])
                 rec["ndfd_final"] = bool(ndfd_fin)
                 rec["ndfd_anchor_utc"] = anchor_tag
 
@@ -2069,10 +2065,6 @@ def evaluate_synoptic_run(
     need_nbm: bool = True,
     need_ndfd: bool = True,
 ) -> dict:
-    """
-    Fetches HRRR + Global Ensembles (+ NBM/NDFD as needed), evaluates Original, Super, and Hyper MOS,
-    updates hist_records with 09Z/21Z-anchored NDFD, and optionally returns all_stations_out.
-    """
     fhrs_to_fetch = list(range(1, 37))
     with ThreadPoolExecutor(max_workers=16) as pool:
         fhr_results = dict(zip(fhrs_to_fetch, pool.map(lambda fh: fetch_fhr_all_stations(run_init, fh, stations), fhrs_to_fetch)))
@@ -2135,6 +2127,8 @@ def evaluate_synoptic_run(
                     hourly_curve.append({"fhr": fh, "time_mst": valid_az.strftime("%a %I %p"), "raw_temp_f": round((float(kv) - 273.15) * 9.0 / 5.0 + 32.0, 1)})
 
         orig_periods, super_periods, hyper_periods = [], [], []
+        stn_ndfd_map = {pk: _round_ndfd_whole(v) for pk, v in (ndfd_by_stn.get(sid) or {}).items()}
+
         for p_key, eq in s_info["cycles"][run_cyc].items():
             if not build_full_output and p_key not in ("min_1", "max_1"):
                 continue
@@ -2149,6 +2143,7 @@ def evaluate_synoptic_run(
             doy = pd.Timestamp(verify_dt).dayofyear
             win_desc = format_fhr_window_desc(run_init, eq["fhrs"], az_tz) if build_full_output else ""
             raw_val = float(feats["hrrr_ext_t"])
+            p_ndfd = stn_ndfd_map.get(p_key)
 
             # --- 1. Original MOS ---
             ols_eq_val = float(eq["intercept"] + sum(w * feats[v] for v, w in zip(eq["predictors"], eq["weights"])))
@@ -2162,8 +2157,9 @@ def evaluate_synoptic_run(
                 p_orig = {
                     "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
                     "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
-                    "mos_f": round(ols_active, 1), "mos_eq_f": round(ols_eq_val, 1), "used_raw_fallback": ols_fb,
-                    "delta_f": round(ols_active - raw_val, 1),
+                    "mos_f": round(ols_active, 1), "mos_eq_f": round(ols_eq_val, 1), "ndfd_f": p_ndfd,
+                    "used_raw_fallback": ols_fb,
+                    "delta_f": round(ols_active - p_ndfd, 1) if p_ndfd is not None else round(ols_active - raw_val, 1),
                     "holdout_mos_mae": eq["holdout_mos_mae"], "holdout_raw_mae": eq["holdout_raw_mae"],
                     "breakdown": ols_bd,
                 }
@@ -2191,8 +2187,9 @@ def evaluate_synoptic_run(
                     super_periods.append({
                         "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
                         "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
-                        "mos_f": round(super_active, 1), "mos_eq_f": round(super_base, 1), "used_raw_fallback": sp_fb,
-                        "delta_f": round(super_active - raw_val, 1),
+                        "mos_f": round(super_active, 1), "mos_eq_f": round(super_base, 1), "ndfd_f": p_ndfd,
+                        "used_raw_fallback": sp_fb,
+                        "delta_f": round(super_active - p_ndfd, 1) if p_ndfd is not None else round(super_active - raw_val, 1),
                         "holdout_mos_mae": sp_slot["holdout_mos_mae"], "holdout_raw_mae": sp_slot["holdout_raw_mae"],
                         "ridge_alpha": sp_slot["ridge_alpha"], "ewma_obs_days": ew_cnt,
                         "breakdown": [
@@ -2274,8 +2271,9 @@ def evaluate_synoptic_run(
                     hyper_periods.append({
                         "key": p_key, "kind": kind, "label": eq["label"], "fhrs": eq["fhrs"], "window_desc": win_desc,
                         "verify_date": verify_dt.strftime("%a, %b %d"), "raw_hrrr_f": round(raw_val, 1),
-                        "mos_f": round(hyper_active, 1), "mos_eq_f": round(hyper_base, 1), "used_raw_fallback": hp_fb,
-                        "delta_f": round(hyper_active - raw_val, 1),
+                        "mos_f": round(hyper_active, 1), "mos_eq_f": round(hyper_base, 1), "ndfd_f": p_ndfd,
+                        "used_raw_fallback": hp_fb,
+                        "delta_f": round(hyper_active - p_ndfd, 1) if p_ndfd is not None else round(hyper_active - raw_val, 1),
                         "holdout_mos_mae": hp_slot["holdout_mos_mae"], "holdout_raw_mae": hp_slot["holdout_raw_mae"],
                         "hyper_arch": hp_slot["arch"], "super82_mean_f": round(s82_val, 1),
                         "super82_spread_f": round(float(feats["super82_spread_t"]), 2), "ewma_obs_days": h_ew_cnt,
@@ -2292,8 +2290,8 @@ def evaluate_synoptic_run(
             if p_key in ("min_1", "max_1") or kind not in cyc_slot:
                 prev_rec = cyc_slot.get(kind, {}) or {}
                 nbm_val = nbm_by_stn.get(sid, {}).get(p_key, prev_rec.get("nbm_f"))
-                has_new_ndfd = p_key in ndfd_by_stn.get(sid, {})
-                ndfd_val = ndfd_by_stn[sid][p_key] if has_new_ndfd else prev_rec.get("ndfd_f")
+                has_new_ndfd = p_key in stn_ndfd_map
+                ndfd_val = stn_ndfd_map[p_key] if has_new_ndfd else _round_ndfd_whole(prev_rec.get("ndfd_f"))
                 ndfd_is_fin = bool(ndfd_fin) if has_new_ndfd else bool(prev_rec.get("ndfd_final", False))
                 ndfd_anc = anchor_tag if has_new_ndfd else prev_rec.get("ndfd_anchor_utc", anchor_tag)
                 cyc_slot[kind] = {
@@ -2332,7 +2330,7 @@ def evaluate_synoptic_run(
                 },
                 "benchmarks": {
                     "nbm": nbm_by_stn.get(sid, {}),
-                    "ndfd": ndfd_by_stn.get(sid, {}),
+                    "ndfd": stn_ndfd_map,
                 },
                 "hourly_curve": hourly_curve,
                 "past_7d_verification": build_station_7d_verification(sid, obs_map, hist_records, today_mst),
