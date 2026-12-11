@@ -77,7 +77,7 @@
     }
     header h1 { font-size: 1.02rem; font-weight: 700; }
     .controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .filter-btn, .vtoggle-btn, .vcyc-btn, .theme-btn, .week-nav-btn {
+    .filter-btn, .vtoggle-btn, .vcyc-btn, .theme-btn, .week-nav-btn, .expand-btn {
       background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
@@ -88,6 +88,8 @@
       font-weight: 600;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
     }
+    .expand-btn { color: var(--text); display: inline-flex; align-items: center; gap: 5px; }
+    .expand-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
     .filter-btn.active, .vtoggle-btn.active, .vcyc-btn.active {
       color: var(--text);
       border-color: var(--accent);
@@ -180,7 +182,6 @@
     }
     .map-status-pill span { color: var(--accent); }
 
-    /* Bottom-Left Mouse Elevation + NDFD Cell Readout HUD */
     .map-cursor-hud {
       position: absolute;
       bottom: 12px;
@@ -204,7 +205,6 @@
     .map-cursor-hud .hud-val { color: var(--text); font-weight: 700; }
     .map-cursor-hud .hud-ndfd { color: #10b981; font-weight: 700; }
 
-    /* Bottom-Right NDFD 2.5km Native Grid Control Card */
     .ndfd-grid-ctrl {
       position: absolute;
       bottom: 24px;
@@ -343,7 +343,6 @@
     }
     .btn-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
-    /* Unified Forecast Matrix Table */
     .matrix-table { width: 100%; border-collapse: separate; border-spacing: 5px; table-layout: fixed; }
     .matrix-table th {
       text-align: center;
@@ -356,6 +355,7 @@
     }
     .matrix-table th.col-model { text-align: left; width: 32%; padding-left: 4px; }
     .matrix-table th .p-date { display: block; font-size: 0.69rem; font-weight: 500; color: var(--muted); margin-top: 1px; }
+    .matrix-table tr.secondary-row.collapsed { display: none; }
     .matrix-table td.model-name {
       padding: 5px 4px;
       border-bottom: none;
@@ -385,20 +385,7 @@
     .matrix-cell.min .m-temp { color: var(--min-color); }
     .matrix-cell.max .m-temp { color: var(--max-color); }
     .matrix-cell .m-sub { font-size: 0.67rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
-    .fb-pill {
-      display: inline-block;
-      font-size: 0.58rem;
-      background: rgba(244, 63, 94, 0.16);
-      color: #f43f5e;
-      border: 1px solid #f43f5e;
-      padding: 0 4px;
-      border-radius: 4px;
-      font-weight: 700;
-      margin-left: 3px;
-      vertical-align: middle;
-    }
 
-    /* 7-Day Winner Strip & Series Toggles */
     .winner-banner {
       display: flex;
       align-items: center;
@@ -466,7 +453,6 @@
     }
     .series-pill.active .series-dot { opacity: 1; }
 
-    /* Breakdown Tables */
     table.detail-table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
     table.detail-table th, table.detail-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     table.detail-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
@@ -497,7 +483,6 @@
     .info-drawer td { background: var(--surface); padding: 8px 11px; border-bottom: 1px solid var(--border); color: var(--text-soft); font-size: 0.79rem; line-height: 1.45; }
     .info-meta { margin-top: 4px; color: var(--accent); font-size: 0.74rem; font-weight: 600; }
 
-    /* Map Pins */
     .pin-label {
       display: inline-block;
       transform: translate(-50%, -50%);
@@ -545,7 +530,6 @@
     <div class="map-wrap">
       <div class="map-status-pill" id="map-status-pill">Map: <span>Loading...</span></div>
 
-      <!-- Bottom-Left Live Mouse Elevation (~10m USGS 3DEP) + NDFD Cell Readout -->
       <div class="map-cursor-hud" id="map-cursor-hud">
         <div class="hud-row">
           <span class="hud-lbl">Cursor:</span>
@@ -561,7 +545,6 @@
         </div>
       </div>
 
-      <!-- Bottom-Right Native FGZ NDFD 2.5km Grid Overlay Control -->
       <div class="ndfd-grid-ctrl" id="ndfd-grid-ctrl">
         <div class="ndfd-ctrl-head">
           <button type="button" class="ndfd-toggle-btn" id="ndfd-grid-toggle">
@@ -575,7 +558,7 @@
             <span style="color:var(--muted); font-weight:600;">Period:</span>
             <select id="ndfd-period-select"></select>
           </div>
-          <div class="ndfd-colorbar" id="ndfd-colorbar" title="AWIPS / GFE Temperature Color Scale (°F — Purples ≤20°F, Freeze Break 32°F)"></div>
+          <div class="ndfd-colorbar" id="ndfd-colorbar" title="Continuous Temperature Color Scale (°F — Purples ≤20°F, Freeze Break 32°F)"></div>
           <div class="ndfd-cbar-ticks" id="ndfd-cbar-ticks">
             <span>--</span><span>--</span><span>--</span><span>--</span><span>--</span>
           </div>
@@ -585,10 +568,6 @@
             <span id="ndfd-opacity-lbl" style="width:30px; text-align:right; font-variant-numeric:tabular-nums;">66%</span>
           </div>
           <div class="ndfd-chk-row">
-            <label title="Discrete 1°F AWIPS-style contour color bands (uncheck for smooth continuous shading)">
-              <input type="checkbox" id="ndfd-band-chk" checked />
-              <span>1°F Bands</span>
-            </label>
             <label title="Draw exact 2.5397 km NWS NDFD cell borders when zoomed in (zoom ≥ 9)">
               <input type="checkbox" id="ndfd-mesh-chk" checked />
               <span>Mesh (z≥9)</span>
@@ -613,7 +592,13 @@
       <div class="box">
         <div class="box-head">
           <h3>Forecast Comparison</h3>
-          <span style="font-size:0.74rem; color:var(--muted);">Click any forecast cell to update the map &amp; details</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:0.74rem; color:var(--muted);">Click any cell to verify vs. NDFD</span>
+            <button type="button" class="expand-btn" id="toggle-other-models-btn" aria-expanded="false">
+              <span id="other-models-arrow">▸</span>
+              <span id="other-models-label">More forecasts</span>
+            </button>
+          </div>
         </div>
         <table class="matrix-table" id="forecast-matrix">
           <thead id="matrix-head"></thead>
@@ -652,7 +637,7 @@
 
       <div class="box">
         <div class="box-head">
-          <h3 id="breakdown-title">How Hyper MOS Works</h3>
+          <h3 id="breakdown-title">How Strongest Forecast Works</h3>
         </div>
         <div class="window-sub" id="breakdown-window">Click any ⓘ button below for a plain-English explanation</div>
         <div id="super-explainer" class="super-note" style="display:none;"></div>
@@ -689,6 +674,7 @@
     let activeVerifKind = "min";
     let activeVerifCycle = "06Z";
     let activeWeekPageIdx = 0;
+    let showOtherForecasts = false;
     let openInfoTerms = new Set();
     let openDriverTerms = new Set();
     let markersLayer = L.layerGroup();
@@ -697,13 +683,13 @@
     let userCustomizedChartSeries = false;
     let visibleChartSeries = new Set(["obs", "hyper", "ndfd"]);
 
-    // NDFD 2.5km Native Grid State
+    // NDFD 2.5km Native Grid State (1°F discrete bands removed; whole-degree rounding applied)
     let ndfdGridData = null;
     let ndfdGridFetchPromise = null;
     let ndfdGridEnabled = false;
     let ndfdSelectedPeriodKey = null;
     let ndfdOpacity = 0.66;
-    let ndfdDiscreteBands = true;
+    let ndfdDiscreteBands = false;
     let ndfdShowMesh = true;
     let ndfdShowCwaBorder = true;
     let ndfdCanvasLayer = null;
@@ -711,16 +697,16 @@
     let ndfdSpatialIndex = null;
     let lastMouseLatLng = null;
 
-    const TABLE_ROWS = [
-      { key: "original", label: "Original MOS", desc: "Classic linear regression on HRRR" },
-      { key: "super",    label: "Super MOS",    desc: "Advanced ML blend using HRRR physics" },
+    const ALL_FORECAST_MODELS = [
       { key: "hyper",    label: "Hyper MOS",    desc: "82-member global ensemble + ML stack" },
-      { key: "ndfd",     label: "NWS NDFD",     desc: "Official NWS Flagstaff gridded forecast" },
+      { key: "super",    label: "Super MOS",    desc: "Advanced ML blend using HRRR physics" },
+      { key: "original", label: "Original MOS", desc: "Classic linear regression on HRRR" },
       { key: "nbm",      label: "NBM",          desc: "NOAA National Blend of Models" },
+      { key: "ndfd",     label: "NWS NDFD",     desc: "Official NWS Flagstaff gridded forecast" },
       { key: "raw",      label: "Raw HRRR",     desc: "Unadjusted HRRR 2m temperature" }
     ];
 
-    const MODEL_META = Object.fromEntries(TABLE_ROWS.map(r => [r.key, r]));
+    const MODEL_META = Object.fromEntries(ALL_FORECAST_MODELS.map(r => [r.key, r]));
 
     const CHART_SERIES_SPECS = [
       { key: "obs",      label: "Observed",     color: "#94a3b8", isBar: true },
@@ -743,43 +729,45 @@
 
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    // High-Contrast Operational AWIPS-II / GFE Temperature Color Table (°F -> [R, G, B])
-    // Purples begin right around 20°F, sharpening cold-pool contrast across high-elevation Northern AZ valleys,
-    // with crisp breaks at 20.0°F (Blue -> Purple), 32.0°F (Ice Cyan -> Deep Emerald), and tight 4-6°F warm hue shifts.
     const AWIPS_TEMP_STOPS = [
-      [-30.0, [250, 230, 255]], // Extreme Arctic White-Lavender
-      [-20.0, [255, 150, 245]], // Pale Arctic Orchid
-      [-10.0, [255,  65, 220]], // Hot Neon Pink
-      [  0.0, [225,   0, 185]], // 0°F Bright Magenta
-      [  5.0, [180,   0, 210]], // Rich Magenta-Violet
-      [ 10.0, [135,   0, 220]], // Deep Royal Purple
-      [ 15.0, [110,  25, 235]], // Vivid Purple
-      [ 20.0, [120,  55, 245]], // 20°F Purple Entry (Indigo-Purple)
-      [ 20.1, [ 25,  70, 235]], // >20°F Crisp Royal Blue
-      [ 24.0, [  0, 125, 255]], // Dodger Blue
-      [ 28.0, [  0, 195, 255]], // Bright Cyan-Blue
-      [ 31.9, [135, 250, 255]], // Ice Cyan right below freezing
-      [ 32.0, [  0, 120,  60]], // 32°F Freeze Line Break: Deep Forest/Emerald Green
-      [ 37.0, [  0, 168,  55]], // Kelly Green
-      [ 42.0, [ 45, 205,  40]], // Bright Spring Green
-      [ 47.0, [135, 230,  20]], // Vivid Chartreuse / Lime
-      [ 52.0, [215, 242,   0]], // Yellow-Lime
-      [ 57.0, [255, 232,   0]], // Pure Lemon Yellow
-      [ 62.0, [255, 190,   0]], // Golden Amber
-      [ 67.0, [255, 140,   0]], // Vivid Orange
-      [ 72.0, [255,  88,   0]], // Deep Orange
-      [ 77.0, [242,  38,   0]], // Red-Orange
-      [ 82.0, [215,   0,  15]], // True AWIPS Red
-      [ 87.0, [170,   0,  28]], // Crimson
-      [ 92.0, [128,   0,  48]], // Deep Wine / Maroon
-      [ 97.0, [165,  30, 105]], // Berry / Plum Heat
-      [102.0, [235,  90, 165]], // Desert Heat Hot Pink
-      [108.0, [255, 175, 212]], // Pale Pink
-      [116.0, [252, 242, 250]]  // Extreme Heat White
+      [-30.0, [250, 230, 255]],
+      [-20.0, [255, 150, 245]],
+      [-10.0, [255,  65, 220]],
+      [  0.0, [225,   0, 185]],
+      [  5.0, [180,   0, 210]],
+      [ 10.0, [135,   0, 220]],
+      [ 15.0, [110,  25, 235]],
+      [ 20.0, [120,  55, 245]],
+      [ 20.1, [ 25,  70, 235]],
+      [ 24.0, [  0, 125, 255]],
+      [ 28.0, [  0, 195, 255]],
+      [ 31.9, [135, 250, 255]],
+      [ 32.0, [  0, 120,  60]],
+      [ 37.0, [  0, 168,  55]],
+      [ 42.0, [ 45, 205,  40]],
+      [ 47.0, [135, 230,  20]],
+      [ 52.0, [215, 242,   0]],
+      [ 57.0, [255, 232,   0]],
+      [ 62.0, [255, 190,   0]],
+      [ 67.0, [255, 140,   0]],
+      [ 72.0, [255,  88,   0]],
+      [ 77.0, [242,  38,   0]],
+      [ 82.0, [215,   0,  15]],
+      [ 87.0, [170,   0,  28]],
+      [ 92.0, [128,   0,  48]],
+      [ 97.0, [165,  30, 105]],
+      [102.0, [235,  90, 165]],
+      [108.0, [255, 175, 212]],
+      [116.0, [252, 242, 250]]
     ];
 
+    function roundWholeF(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const n = Number(val);
+      return Number.isFinite(n) ? Math.round(n) : null;
+    }
+
     function tempToRgb(rawTempF) {
-      // Tight 1°F discrete AWIPS/GFE contour banding (preserves exact integer degree breaks at 20°F & 32°F)
       let tempF = rawTempF;
       if (ndfdDiscreteBands) {
         tempF = Math.floor(rawTempF) + 0.5;
@@ -853,7 +841,6 @@
       return "Past 7d";
     }
 
-    // --- Light / Dark Theme Handling ---
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem("az_mos_theme", theme);
@@ -885,7 +872,32 @@
       return stnNet === filterKey;
     }
 
+    function getPrimaryForecastKey(stn) {
+      if (stn?.primary_schema && MODEL_META[stn.primary_schema]) {
+        return stn.primary_schema;
+      }
+      const p0 = (stn?.periods || [])[0];
+      if (p0?.selected_schema && MODEL_META[p0.selected_schema]) {
+        return p0.selected_schema;
+      }
+      if (stn?.models?.hyper?.periods?.length) return "hyper";
+      if (stn?.models?.super?.periods?.length) return "super";
+      return "original";
+    }
+
+    function pickDay1MinPeriodKey(periods) {
+      if (!Array.isArray(periods) || !periods.length) return null;
+      const day1Min = periods.find(p => p.kind === "min" && /1/.test(String(p.key || p.label || "")));
+      if (day1Min) return day1Min.key;
+      const anyMin = periods.find(p => p.kind === "min");
+      return anyMin ? anyMin.key : periods[0].key;
+    }
+
     function getModelPeriods(stn, modelKey) {
+      const primaryKey = getPrimaryForecastKey(stn);
+      if (stn.periods && stn.periods.length && (modelKey === primaryKey || !stn.models)) {
+        return stn.periods;
+      }
       if (modelKey === "raw" || modelKey === "ndfd" || modelKey === "nbm") {
         return stn.models?.hyper?.periods || stn.models?.super?.periods || stn.periods || [];
       }
@@ -904,6 +916,10 @@
 
     function getBenchmarkValue(stn, benchKey, period) {
       if (!stn || !period) return null;
+      if (benchKey === "ndfd") {
+        if (period.ndfd_f !== undefined && period.ndfd_f !== null) return roundWholeF(period.ndfd_f);
+        if (stn.benchmarks?.ndfd?.[period.key] !== undefined) return roundWholeF(stn.benchmarks.ndfd[period.key]);
+      }
       if (stn.benchmarks && stn.benchmarks[benchKey] && stn.benchmarks[benchKey][period.key] !== undefined) {
         return stn.benchmarks[benchKey][period.key];
       }
@@ -920,7 +936,9 @@
         const dd = dtParts[2].padStart(2, "0");
         if (mm) {
           const hit = rows.find(r => r.date && r.date.endsWith(`-${mm}-${dd}`));
-          if (hit && hit[field] !== null && hit[field] !== undefined) return hit[field];
+          if (hit && hit[field] !== null && hit[field] !== undefined) {
+            return benchKey === "ndfd" ? roundWholeF(hit[field]) : hit[field];
+          }
         }
       }
       return null;
@@ -939,7 +957,8 @@
       const mosCands = [
         { key: "hyper",    mae: sliceObj[`${kind}_hyper_mae`] },
         { key: "super",    mae: sliceObj[`${kind}_super_mae`] },
-        { key: "original", mae: sliceObj[`${kind}_mos_mae`] }
+        { key: "original", mae: sliceObj[`${kind}_mos_mae`] },
+        { key: "nbm",      mae: sliceObj[`${kind}_nbm_mae`] }
       ].filter(c => c.mae !== null && c.mae !== undefined);
       if (!mosCands.length) return "hyper";
       mosCands.sort((a, b) => a.mae - b.mae);
@@ -1015,9 +1034,7 @@
     L.DomEvent.disableClickPropagation(document.getElementById("ndfd-grid-ctrl"));
     L.DomEvent.disableScrollPropagation(document.getElementById("ndfd-grid-ctrl"));
 
-    // =========================================================================
-    // 1. HIGH-RES (~10m USGS 3DEP) LIVE MOUSE ELEVATION READOUT (AWS Terrarium)
-    // =========================================================================
+    // --- High-Res (~10m USGS 3DEP) Elevation Readout ---
     const TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
     const elevTileCache = new Map();
     const ELEV_CACHE_MAX = 140;
@@ -1099,9 +1116,7 @@
       img.src = `${TERRARIUM_URL}/${z}/${tx}/${ty}.png`;
     }
 
-    // =========================================================================
-    // 2. EXACT NATIVE 2.5KM NDFD GRID OVERLAY (CANVAS LAYER + SPATIAL LOOKUP)
-    // =========================================================================
+    // --- Native 2.5km NDFD Grid Overlay ---
     function buildNdfdSpatialIndex(gridBundle) {
       const ny = gridBundle.grid.ny;
       const nx = gridBundle.grid.nx;
@@ -1172,8 +1187,8 @@
 
       for (let k = 0; k < cands.length; k++) {
         const flatIdx = cands[k];
-        const val = pObj.values[flatIdx];
-        if (val === null || val === undefined) continue;
+        const val = roundWholeF(pObj.values[flatIdx]);
+        if (val === null) continue;
         const r = Math.floor(flatIdx / nx);
         const c = flatIdx - r * nx;
         const i00 = r * cw + c;
@@ -1257,8 +1272,8 @@
           const cRow0 = r * cw;
           const cRow1 = (r + 1) * cw;
           for (let c = 0; c < nx; c++) {
-            const v = vals[rowOff + c];
-            if (v === null || v === undefined) continue;
+            const v = roundWholeF(vals[rowOff + c]);
+            if (v === null) continue;
 
             const i00 = cRow0 + c;
             const i01 = i00 + 1;
@@ -1337,7 +1352,7 @@
         document.getElementById("ndfd-grid-meta").innerHTML =
           `Anchor: <strong>${ndfdGridData.anchor_utc}</strong> (${ndfdGridData.anchor_cycle} pkg)<br>` +
           `Native ${dxKm} km mesh • ${g.active_fgz_cells.toLocaleString()} FGZ cells`;
-        updateColorbarForRange(pObj.min_f, pObj.max_f);
+        updateColorbarForRange(roundWholeF(pObj.min_f), roundWholeF(pObj.max_f));
       }
 
       syncCwaBorderLayer();
@@ -1366,7 +1381,7 @@
             const p = data.periods[pk];
             const opt = document.createElement("option");
             opt.value = pk;
-            opt.textContent = `${p.label} (${p.verify_date}) [${Math.round(p.min_f)}°..${Math.round(p.max_f)}°F]`;
+            opt.textContent = `${p.label} (${p.verify_date}) [${roundWholeF(p.min_f)}°..${roundWholeF(p.max_f)}°F]`;
             sel.appendChild(opt);
           });
 
@@ -1415,11 +1430,6 @@
       if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
     };
 
-    document.getElementById("ndfd-band-chk").onchange = (e) => {
-      ndfdDiscreteBands = e.target.checked;
-      refreshNdfdOverlayUI();
-    };
-
     document.getElementById("ndfd-mesh-chk").onchange = (e) => {
       ndfdShowMesh = e.target.checked;
       if (ndfdCanvasLayer) ndfdCanvasLayer.redraw();
@@ -1439,7 +1449,7 @@
       }
       const hit = lookupNdfdCellAtLatLon(lat, lon);
       if (hit) {
-        el.textContent = `${hit.tempF.toFixed(1)}°F  [i=${hit.conusI}, j=${hit.conusJ}]`;
+        el.textContent = `${hit.tempF}°F  [i=${hit.conusI}, j=${hit.conusJ}]`;
       } else {
         el.textContent = "Outside FGZ CWA";
       }
@@ -1476,6 +1486,7 @@
 
       const catalog = {
         Intercept: { title: "Station Baseline Offset", unit: "°F", agg: "Constant offset", desc: "Fixed starting adjustment for this station before weather factors are applied." },
+        "NBM Guidance": { title: "NBM Guidance Value", unit: "°F", agg: "NOAA NBM 2.5km", desc: "Forecast temperature from NOAA's National Blend of Models for this window." },
         "Raw HRRR Anchor": { title: "Starting Raw HRRR Forecast", unit: "°F", agg: "Starting point", desc: "The unadjusted HRRR temperature forecast. Each MOS model starts here and adds or subtracts corrections based on weather conditions." },
         "Robust Ridge+Huber MOS": { title: "Linear Weather Model", unit: "°F", agg: "Blend component", desc: "Applies smooth, steady corrections based on local HRRR weather, nearby terrain, and global model trends—resistant to unusual outlier days." },
         "LightGBM L1 Trees": { title: "Pattern-Matching Tree Model", unit: "°F", agg: "Blend component", desc: "Learns sharp weather interactions—such as clear skies + calm winds + snow cover causing sudden valley cold pools." },
@@ -1586,8 +1597,9 @@
 
         const p = getPeriodByKey(stn, activeModel, selectedPeriodKey);
         const tileName = getMapTileLabel(stn);
-        const tempVal = getDisplayValue(stn, activeModel, p);
-        const badge = (tempVal !== null && tempVal !== undefined) ? `${tileName}: ${tempVal.toFixed(0)}°` : `${tileName}: --`;
+        const rawTemp = getDisplayValue(stn, activeModel, p);
+        const tempVal = activeModel === "ndfd" ? roundWholeF(rawTemp) : rawTemp;
+        const badge = (tempVal !== null && tempVal !== undefined) ? `${tileName}: ${Number(tempVal).toFixed(0)}°` : `${tileName}: --`;
         const icon = L.divIcon({
           className: "",
           html: `<div class="${getPinClass(stn.network)}" title="${stn.id} — ${stn.name} (${NETWORK_LABELS[stn.network] || stn.network})">${badge}</div>`,
@@ -1598,68 +1610,93 @@
           .addTo(markersLayer)
           .on("click", () => {
             document.getElementById("stn-select").value = stn.id;
-            renderStation(stn.id);
+            renderStation(stn.id, true);
           });
       });
     }
 
     map.on("zoomend", renderMarkers);
 
-    // --- Unified Forecast Matrix (Original, Super, Hyper, NWS NDFD, NBM, Raw HRRR) ---
+    function syncOtherModelsToggleUI() {
+      const arrow = document.getElementById("other-models-arrow");
+      const label = document.getElementById("other-models-label");
+      const btn = document.getElementById("toggle-other-models-btn");
+      if (btn) btn.setAttribute("aria-expanded", String(showOtherForecasts));
+      if (arrow) arrow.textContent = showOtherForecasts ? "▾" : "▸";
+      if (label) label.textContent = showOtherForecasts ? "Hide extra" : "More forecasts";
+      document.querySelectorAll("#matrix-body tr.secondary-row").forEach(tr => {
+        tr.classList.toggle("collapsed", !showOtherForecasts);
+      });
+    }
+
+    document.getElementById("toggle-other-models-btn").onclick = () => {
+      showOtherForecasts = !showOtherForecasts;
+      syncOtherModelsToggleUI();
+    };
+
     function renderForecastMatrix(stn) {
       const basePeriods = getModelPeriods(stn, "hyper");
       if (!basePeriods.length) return;
       if (!selectedPeriodKey || !basePeriods.some(p => p.key === selectedPeriodKey)) {
-        selectedPeriodKey = basePeriods[0].key;
+        selectedPeriodKey = pickDay1MinPeriodKey(basePeriods) || basePeriods[0].key;
       }
+
+      const primaryKey = getPrimaryForecastKey(stn);
+      const orderedRows = [
+        ...ALL_FORECAST_MODELS.filter(r => r.key === primaryKey),
+        ...ALL_FORECAST_MODELS.filter(r => r.key !== primaryKey)
+      ];
 
       const thead = document.getElementById("matrix-head");
       const tbody = document.getElementById("matrix-body");
 
       thead.innerHTML = `<tr>
-        <th class="col-model">Forecast Product</th>
+        <th class="col-model">Strongest Forecast</th>
         ${basePeriods.map(p => `<th>${p.label}<span class="p-date">${p.verify_date}</span></th>`).join("")}
       </tr>`;
 
       tbody.innerHTML = "";
-      TABLE_ROWS.forEach(row => {
+      orderedRows.forEach((row, rIdx) => {
         if (["original", "super", "hyper"].includes(row.key) && (!stn.models || !stn.models[row.key])) {
           if (!(row.key === "original" && stn.periods && stn.periods.length)) return;
         }
+        const isSecondary = rIdx > 0;
         const tr = document.createElement("tr");
+        tr.className = isSecondary ? `secondary-row ${showOtherForecasts ? "" : "collapsed"}` : "primary-row";
+
         const tdLbl = document.createElement("td");
         tdLbl.className = "model-name";
-        tdLbl.innerHTML = `<div class="model-title">${row.label}</div><div class="model-desc">${row.desc}</div>`;
+        const tagSuffix = !isSecondary ? " (Strongest)" : "";
+        tdLbl.innerHTML = `<div class="model-title">${row.label}${tagSuffix}</div><div class="model-desc">${row.desc}</div>`;
         tr.appendChild(tdLbl);
 
         basePeriods.forEach(bp => {
           const p = getPeriodByKey(stn, row.key, bp.key);
-          const val = getDisplayValue(stn, row.key, p);
-          const ndfdVal = getBenchmarkValue(stn, "ndfd", bp);
+          const rawVal = getDisplayValue(stn, row.key, p);
+          const val = row.key === "ndfd" ? roundWholeF(rawVal) : rawVal;
+          const ndfdVal = roundWholeF(getBenchmarkValue(stn, "ndfd", bp));
           const td = document.createElement("td");
           const isSelected = (activeModel === row.key && selectedPeriodKey === bp.key);
 
           if (val !== null && val !== undefined) {
             td.className = `matrix-cell ${bp.kind} ${isSelected ? "selected" : ""}`;
             let subHtml = "";
+            const formattedTemp = row.key === "ndfd" ? `${val}°F` : `${Number(val).toFixed(1)}°F`;
             if (row.key === "ndfd") {
               subHtml = "Official NWS";
             } else if (ndfdVal !== null && ndfdVal !== undefined) {
-              const diff = val - ndfdVal;
-              const fb = (["original", "super", "hyper"].includes(row.key) && p.used_raw_fallback)
-                ? `<span class="fb-pill" title="Using Raw HRRR fallback">RAW</span>`
-                : "";
-              subHtml = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}° vs NDFD${fb}`;
+              const diff = Number(val) - ndfdVal;
+              subHtml = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}° vs NDFD`;
             } else if (row.key === "raw") {
               subHtml = `Holdout: ${p.holdout_raw_mae}°F`;
             } else {
               subHtml = "NDFD N/A";
             }
             td.innerHTML = `
-              <div class="m-temp">${val.toFixed(1)}°F</div>
+              <div class="m-temp">${formattedTemp}</div>
               <div class="m-sub">${subHtml}</div>
             `;
-            td.title = `Click to show ${row.label} — ${bp.label} on the map`;
+            td.title = `Click to verify ${row.label} — ${bp.label} vs. NDFD & update map`;
             td.onclick = () => {
               const kindChanged = (activeVerifKind !== bp.kind);
               activeModel = row.key;
@@ -1688,9 +1725,9 @@
         });
         tbody.appendChild(tr);
       });
+      syncOtherModelsToggleUI();
     }
 
-    // --- Helper: Forecast Initialization / NDFD Anchor Timestamp for Hover Tooltips ---
     function getForecastInitText(row, seriesKey, cyc, kind) {
       if (seriesKey === "obs") return null;
 
@@ -1732,7 +1769,6 @@
       return `Init: ${initStr}`;
     }
 
-    // --- Rolling 60-Day Paged Verification + Persistent Multi-Series Toggles ---
     function renderSeriesToggleBar(stn) {
       const bar = document.getElementById("series-toggle-bar");
       bar.innerHTML = "";
@@ -1776,8 +1812,10 @@
       }
 
       if (!userCustomizedChartSeries) {
-        const bestMos = getBestMosKeyForSlice(verif || curSlice, activeVerifKind);
-        visibleChartSeries = new Set(["obs", bestMos, "ndfd"]);
+        const defaultMos = MODEL_META[activeModel] && !["ndfd", "raw"].includes(activeModel)
+          ? activeModel
+          : getBestMosKeyForSlice(verif || curSlice, activeVerifKind);
+        visibleChartSeries = new Set(["obs", defaultMos, "ndfd"]);
       }
 
       renderSeriesToggleBar(stn);
@@ -1819,7 +1857,7 @@
         original: r => r.mos_f,
         super:    r => r.super_mos_f ?? null,
         hyper:    r => r.hyper_mos_f ?? null,
-        ndfd:     r => r.ndfd_f ?? null,
+        ndfd:     r => roundWholeF(r.ndfd_f),
         nbm:      r => r.nbm_f ?? null,
         raw:      r => r.raw_f
       };
@@ -1886,19 +1924,17 @@
       });
     }
 
-    // --- Plain-English "How X Works" Section ---
     function renderBreakdownTable(stn, activeP) {
       const winText = activeP.window_desc || "";
       const isBench = activeModel === "raw" || activeModel === "ndfd" || activeModel === "nbm";
       const isHyper = activeModel === "hyper" && activeP.hyper_arch;
       const isSuper = activeModel === "super" && activeP.top_drivers && !isHyper;
-      const modelLabel = MODEL_META[activeModel]?.label || "MOS";
+      const modelLabel = MODEL_META[activeModel]?.label || "Forecast";
 
       document.getElementById("breakdown-title").textContent = `How ${modelLabel} Works`;
-
-      document.getElementById("breakdown-window").textContent = (!isBench && activeP.used_raw_fallback)
-        ? `⚠️ Using Raw HRRR (${activeP.raw_hrrr_f.toFixed(1)}°F) because historical testing showed Raw HRRR (${activeP.holdout_raw_mae}°F avg error) outperformed MOS (${activeP.holdout_mos_mae}°F) for this slot.`
-        : (winText ? `${activeP.label} (${activeP.verify_date}) • ${winText}` : `${activeP.label} (${activeP.verify_date})`);
+      document.getElementById("breakdown-window").textContent = winText
+        ? `${activeP.label} (${activeP.verify_date}) • ${winText}`
+        : `${activeP.label} (${activeP.verify_date})`;
 
       const superBox = document.getElementById("super-explainer");
       const driversWrap = document.getElementById("super-drivers-wrap");
@@ -1906,20 +1942,24 @@
       tbody.innerHTML = "";
 
       if (isBench) {
-        const val = getDisplayValue(stn, activeModel, activeP);
+        const rawVal = getDisplayValue(stn, activeModel, activeP);
+        const val = activeModel === "ndfd" ? roundWholeF(rawVal) : rawVal;
         const descMap = {
           raw:  `<strong>Raw HRRR:</strong> Direct, unadjusted 2-meter temperature output from NOAA's high-resolution HRRRv4 weather model (long-term avg error at this site: <strong>${activeP.holdout_raw_mae}°F</strong>).`,
-          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service MinT/MaxT 2.5397 km gridded forecast produced by WFO Flagstaff. Verification pairs <strong>12Z &amp; 18Z</strong> MOS runs against the finalized <strong>21Z</strong> afternoon package and <strong>00Z &amp; 06Z</strong> MOS runs against the finalized <strong>09Z</strong> overnight package.`,
+          ndfd: `<strong>NWS NDFD:</strong> Official National Weather Service MinT/MaxT 2.5397 km gridded forecast produced by WFO Flagstaff (rounded to nearest whole °F). Verification pairs <strong>12Z &amp; 18Z</strong> MOS runs against the finalized <strong>21Z</strong> afternoon package and <strong>00Z &amp; 06Z</strong> MOS runs against the finalized <strong>09Z</strong> overnight package.`,
           nbm:  `<strong>NBM:</strong> NOAA's National Blend of Models (2.5 km CONUS grid), combining dozens of national and global models with statistical bias correction.`
         };
         superBox.style.display = "block";
         superBox.innerHTML = descMap[activeModel];
         driversWrap.style.display = "none";
+        const fmtVal = val !== null && val !== undefined
+          ? (activeModel === "ndfd" ? `${val} °F` : `${Number(val).toFixed(1)} °F`)
+          : "--";
         tbody.innerHTML = `<tr>
           <td><div class="pred-cell"><span class="pred-title">${modelLabel} Forecast</span></div></td>
-          <td class="num">${val !== null && val !== undefined ? val.toFixed(1) + " °F" : "--"}</td>
+          <td class="num">${fmtVal}</td>
           <td class="num">1.0</td>
-          <td class="num">${val !== null && val !== undefined ? val.toFixed(1) + "°F" : "--"}</td>
+          <td class="num">${fmtVal}</td>
         </tr>`;
         return;
       }
@@ -1939,7 +1979,7 @@
         driversWrap.style.display = activeP.top_drivers ? "block" : "none";
       } else {
         superBox.style.display = "block";
-        superBox.innerHTML = `<strong>Original MOS:</strong> Uses a classic station-specific linear regression equation on HRRR temperature, moisture, winds, clouds, and upper-air conditions to adjust the raw forecast.`;
+        superBox.innerHTML = `<strong>${modelLabel}:</strong> Uses weather guidance and statistical adjustments tailored to this station and forecast window.`;
         driversWrap.style.display = "none";
       }
 
@@ -2012,10 +2052,29 @@
       }
     }
 
-    function renderStation(stnId) {
+    function renderStation(stnId, resetFocusToDay1Min = false) {
       selectedStn = stnId;
       const stn = forecastData.stations[stnId];
       if (!stn) return;
+
+      const primaryKey = getPrimaryForecastKey(stn);
+      const periods = getModelPeriods(stn, primaryKey);
+
+      if (resetFocusToDay1Min || !selectedPeriodKey || !periods.some(p => p.key === selectedPeriodKey)) {
+        activeModel = primaryKey;
+        const minMaxDiff = stn.prefer_day1_min ||
+          (stn.best_by_kind?.min && stn.best_by_kind?.max && stn.best_by_kind.min !== stn.best_by_kind.max);
+        if (minMaxDiff || resetFocusToDay1Min) {
+          selectedPeriodKey = pickDay1MinPeriodKey(periods);
+        } else {
+          selectedPeriodKey = pickDay1MinPeriodKey(periods) || periods[0]?.key || null;
+        }
+        const chosenP = getPeriodByKey(stn, activeModel, selectedPeriodKey);
+        if (chosenP?.kind) {
+          activeVerifKind = chosenP.kind;
+          document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
+        }
+      }
 
       const netLabel = NETWORK_LABELS[stn.network] || stn.network;
       const obsStr = (stn.prev_obs_min !== null && stn.prev_obs_max !== null)
@@ -2033,7 +2092,6 @@
       renderVerificationChart(stn);
     }
 
-    // --- Week Navigation Buttons (◀ = older week, ▶ = newer week) ---
     document.getElementById("week-prev-btn").onclick = () => {
       if (!forecastData) return;
       const stn = forecastData.stations[selectedStn];
@@ -2118,17 +2176,10 @@
 
         if (!data.stations[selectedStn]) selectedStn = data.stations["KFLG"] ? "KFLG" : Object.keys(data.stations)[0];
         selectEl.value = selectedStn;
-        selectEl.onchange = () => { renderStation(selectEl.value); };
+        selectEl.onchange = () => { renderStation(selectEl.value, true); };
 
-        const initPeriods = getModelPeriods(data.stations[selectedStn], activeModel);
-        if (initPeriods.length) {
-          selectedPeriodKey = initPeriods[0].key;
-          activeVerifKind = initPeriods[0].kind;
-          document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
-        }
-
+        renderStation(selectedStn, true);
         renderMarkers();
-        renderStation(selectedStn);
         ensureNdfdGridLoaded();
       })
       .catch(() => {
