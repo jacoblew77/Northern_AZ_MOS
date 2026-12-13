@@ -872,6 +872,63 @@
       return stnNet === filterKey;
     }
 
+    function pickBestSchemaForKind(stn, kind) {
+      const p7d = stn?.past_7d_verification;
+      if (!p7d) return "hyper";
+      const cyc = forecastData?.synoptic_cycle || activeVerifCycle || "06Z";
+      const cycV = p7d[cyc] || {};
+
+      const specs = [
+        { key: "hyper",    wmae: `${kind}_hyper_wmae`, mae: `${kind}_hyper_mae` },
+        { key: "super",    wmae: `${kind}_super_wmae`, mae: `${kind}_super_mae` },
+        { key: "original", wmae: `${kind}_mos_wmae`,   mae: `${kind}_mos_mae` },
+        { key: "nbm",      wmae: `${kind}_nbm_wmae`,   mae: `${kind}_nbm_mae` }
+      ];
+
+      const selectWithMargin = (scores) => {
+        const keys = Object.keys(scores);
+        if (!keys.length) return "hyper";
+        let best = keys[0];
+        for (const k of keys) {
+          if (scores[k] < scores[best]) best = k;
+        }
+        if (scores.hyper !== undefined && best !== "hyper" && (scores.hyper - scores[best]) < 0.15) {
+          return "hyper";
+        }
+        return best;
+      };
+
+      // 1. Active cycle recency-weighted MAE (requires >= 3 observations)
+      const cycScores = {};
+      for (const sp of specs) {
+        const w = cycV[sp.wmae];
+        const n = cycV[`${sp.wmae}_n`];
+        if (w !== null && w !== undefined && (n === undefined || Number(n) >= 3)) {
+          cycScores[sp.key] = Number(w);
+        }
+      }
+      if (Object.keys(cycScores).length) return selectWithMargin(cycScores);
+
+      // 2. Fallback: average MAE across available cycles
+      const fallbackScores = {};
+      for (const sp of specs) {
+        if (cycV[sp.mae] !== null && cycV[sp.mae] !== undefined) {
+          fallbackScores[sp.key] = Number(cycV[sp.mae]);
+        } else {
+          const vals = Object.values(p7d)
+            .map(cv => cv?.[sp.mae])
+            .filter(v => v !== null && v !== undefined)
+            .map(Number);
+          if (vals.length) {
+            fallbackScores[sp.key] = vals.reduce((a, b) => a + b, 0) / vals.length;
+          }
+        }
+      }
+      if (Object.keys(fallbackScores).length) return selectWithMargin(fallbackScores);
+
+      return "hyper";
+    }
+
     function getPrimaryForecastKey(stn) {
       if (stn?.primary_schema && MODEL_META[stn.primary_schema]) {
         return stn.primary_schema;
@@ -879,6 +936,10 @@
       const p0 = (stn?.periods || [])[0];
       if (p0?.selected_schema && MODEL_META[p0.selected_schema]) {
         return p0.selected_schema;
+      }
+      if (stn?.past_7d_verification) {
+        // Default to Day 1 Min T strongest performer (matches best_7d Min T priority)
+        return pickBestSchemaForKind(stn, "min");
       }
       if (stn?.models?.hyper?.periods?.length) return "hyper";
       if (stn?.models?.super?.periods?.length) return "super";
@@ -1694,10 +1755,10 @@
             `;
             td.title = `Click to verify ${row.label} — ${bp.label} vs. NDFD & update map`;
             td.onclick = () => {
-              const kindChanged = (activeVerifKind !== bp.kind);
               activeModel = row.key;
               selectedPeriodKey = bp.key;
               activeVerifKind = bp.kind;
+              userCustomizedChartSeries = false;
               document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.toggle("active", b.dataset.vkind === activeVerifKind));
 
               if (ndfdGridData && ndfdGridData.periods?.[bp.key]) {
@@ -1711,7 +1772,7 @@
               const nextP = getPeriodByKey(stn, activeModel, selectedPeriodKey);
               if (nextP) renderBreakdownTable(stn, nextP);
               updateMapStatusPill();
-              if (kindChanged) renderVerificationChart(stn);
+              renderVerificationChart(stn);
             };
           } else {
             td.className = `matrix-cell empty ${bp.kind}`;
