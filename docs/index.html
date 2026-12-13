@@ -2110,6 +2110,7 @@
     }
 
     function renderStation(stnId, resetFocusToDay1Min = false) {
+      const stationChanged = (selectedStn !== stnId);
       selectedStn = stnId;
       const stn = forecastData.stations[stnId];
       if (!stn) return;
@@ -2117,8 +2118,9 @@
       const primaryKey = getPrimaryForecastKey(stn);
       const periods = getModelPeriods(stn, primaryKey);
 
-      if (resetFocusToDay1Min || !selectedPeriodKey || !periods.some(p => p.key === selectedPeriodKey)) {
+      if (resetFocusToDay1Min || stationChanged || !selectedPeriodKey || !periods.some(p => p.key === selectedPeriodKey)) {
         activeModel = primaryKey;
+        userCustomizedChartSeries = false;
         const minMaxDiff = stn.prefer_day1_min ||
           (stn.best_by_kind?.min && stn.best_by_kind?.max && stn.best_by_kind.min !== stn.best_by_kind.max);
         if (minMaxDiff || resetFocusToDay1Min) {
@@ -2182,6 +2184,7 @@
         document.querySelectorAll(".vtoggle-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeVerifKind = btn.dataset.vkind;
+        userCustomizedChartSeries = false;
         if (forecastData) renderVerificationChart(forecastData.stations[selectedStn]);
       };
     });
@@ -2191,6 +2194,7 @@
         document.querySelectorAll(".vcyc-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeVerifCycle = btn.dataset.vcyc;
+        userCustomizedChartSeries = false;
         if (forecastData) renderVerificationChart(forecastData.stations[selectedStn]);
       };
     });
