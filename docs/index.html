@@ -894,10 +894,6 @@
     }
 
     function getModelPeriods(stn, modelKey) {
-      const primaryKey = getPrimaryForecastKey(stn);
-      if (stn.periods && stn.periods.length && (modelKey === primaryKey || !stn.models)) {
-        return stn.periods;
-      }
       if (modelKey === "raw" || modelKey === "ndfd" || modelKey === "nbm") {
         return stn.models?.hyper?.periods || stn.models?.super?.periods || stn.periods || [];
       }
