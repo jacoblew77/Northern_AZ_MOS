@@ -667,6 +667,7 @@
 
   <script>
     let forecastData = null;
+    let verificationHistoryData = null;
     let selectedStn = "KFLG";
     let selectedPeriodKey = null;
     let activeNetwork = "ALL";
@@ -683,7 +684,11 @@
     let userCustomizedChartSeries = false;
     let visibleChartSeries = new Set(["obs", "hyper", "ndfd"]);
 
-    // NDFD 2.5km Native Grid State (1°F discrete bands removed; whole-degree rounding applied)
+    const HISTORY_RETENTION_DAYS = 60;
+    const BEST_SCHEMA_HALFLIFE_DAYS = 6.0;
+    const BEST_SCHEMA_MIN_OBS = 3;
+    const BEST_SCHEMA_FLIP_MARGIN_F = 0.15;
+
     let ndfdGridData = null;
     let ndfdGridFetchPromise = null;
     let ndfdGridEnabled = false;
@@ -765,6 +770,218 @@
       if (val === null || val === undefined || val === "") return null;
       const n = Number(val);
       return Number.isFinite(n) ? Math.round(n) : null;
+    }
+
+    function parseIsoDateUtc(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return null;
+      const parts = isoStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+      return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    }
+
+    function formatIsoDateUtc(dtUtc) {
+      const y = dtUtc.getUTCFullYear();
+      const m = String(dtUtc.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dtUtc.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysIso(isoStr, deltaDays) {
+      const dt = parseIsoDateUtc(isoStr);
+      if (!dt) return null;
+      dt.setUTCDate(dt.getUTCDate() + deltaDays);
+      return formatIsoDateUtc(dt);
+    }
+
+    function getReferenceTodayIso() {
+      if (verificationHistoryData?.today_mst) return verificationHistoryData.today_mst;
+      let maxIso = null;
+      const recs = verificationHistoryData?.records || {};
+      Object.values(recs).forEach(stnDays => {
+        if (!stnDays || typeof stnDays !== "object") return;
+        Object.keys(stnDays).forEach(dIso => {
+          if (!maxIso || dIso > maxIso) maxIso = dIso;
+        });
+      });
+      return maxIso || new Date().toISOString().slice(0, 10);
+    }
+
+    function build8dSliceFromHistory(stnId, cyc, endIso, todayIso, weekOffset) {
+      const stnDays = verificationHistoryData?.records?.[stnId] || {};
+      const stnObs = verificationHistoryData?.obs?.[stnId] || {};
+      const evalDates = [];
+      for (let off = 7; off >= 0; off--) {
+        const dIso = addDaysIso(endIso, -off);
+        if (dIso) evalDates.push(dIso);
+      }
+      const startIso = evalDates[0] || endIso;
+      const endActualIso = evalDates[evalDates.length - 1] || endIso;
+
+      const fmtShort = (iso) => {
+        const dt = parseIsoDateUtc(iso);
+        if (!dt) return iso;
+        return `${SHORT_MONTHS[dt.getUTCMonth()]} ${String(dt.getUTCDate()).padStart(2, "0")}`;
+      };
+
+      const sliceOut = {
+        week_offset: weekOffset,
+        start_date: startIso,
+        end_date: endActualIso,
+        range_label: `${fmtShort(startIso)} – ${fmtShort(endActualIso)}`,
+        min: [],
+        max: [],
+        min_mos_mae: null, min_raw_mae: null, min_super_mae: null, min_hyper_mae: null,
+        min_nbm_mae: null, min_ndfd_mae: null,
+        max_mos_mae: null, max_raw_mae: null, max_super_mae: null, max_hyper_mae: null,
+        max_nbm_mae: null, max_ndfd_mae: null
+      };
+
+      ["min", "max"].forEach(kind => {
+        const errs = { mos: [], raw: [], super: [], hyper: [], nbm: [], ndfd: [] };
+        evalDates.forEach(dIso => {
+          const fcst = stnDays[dIso]?.[cyc]?.[kind] || {};
+          const obsVal = stnObs[dIso]?.[kind] ?? null;
+          const mf = fcst.mos_f ?? null;
+          const rf = fcst.raw_f ?? null;
+          const sf = fcst.super_mos_f ?? null;
+          const hf = fcst.hyper_mos_f ?? null;
+          const nbmf = fcst.nbm_f ?? null;
+          const ndfdf = roundWholeF(fcst.ndfd_f);
+
+          if (obsVal !== null && obsVal !== undefined) {
+            const ov = Number(obsVal);
+            if (mf !== null && mf !== undefined) errs.mos.push(Math.abs(Number(mf) - ov));
+            if (rf !== null && rf !== undefined) errs.raw.push(Math.abs(Number(rf) - ov));
+            if (sf !== null && sf !== undefined) errs.super.push(Math.abs(Number(sf) - ov));
+            if (hf !== null && hf !== undefined) errs.hyper.push(Math.abs(Number(hf) - ov));
+            if (nbmf !== null && nbmf !== undefined) errs.nbm.push(Math.abs(Number(nbmf) - ov));
+            if (ndfdf !== null && ndfdf !== undefined) errs.ndfd.push(Math.abs(Number(ndfdf) - ov));
+          }
+
+          const dtUtc = parseIsoDateUtc(dIso);
+          const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+          const mm = dtUtc ? String(dtUtc.getUTCMonth() + 1).padStart(2, "0") : "";
+          const dd = dtUtc ? String(dtUtc.getUTCDate()).padStart(2, "0") : "";
+          const lbl = dIso === todayIso
+            ? `Today ${mm}/${dd}`
+            : (dtUtc ? `${dayNames[dtUtc.getUTCDay()]} ${mm}/${dd}` : dIso);
+
+          sliceOut[kind].push({
+            date: dIso,
+            label: lbl,
+            obs_f: obsVal,
+            mos_f: mf,
+            super_mos_f: sf,
+            hyper_mos_f: hf,
+            nbm_f: nbmf,
+            ndfd_f: ndfdf,
+            raw_f: rf,
+            init_utc: fcst.init_utc || null,
+            ndfd_anchor_utc: fcst.ndfd_anchor_utc || null,
+            ndfd_final: fcst.ndfd_final ?? null
+          });
+        });
+
+        const avg = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;
+        sliceOut[`${kind}_mos_mae`] = avg(errs.mos);
+        sliceOut[`${kind}_raw_mae`] = avg(errs.raw);
+        sliceOut[`${kind}_super_mae`] = avg(errs.super);
+        sliceOut[`${kind}_hyper_mae`] = avg(errs.hyper);
+        sliceOut[`${kind}_nbm_mae`] = avg(errs.nbm);
+        sliceOut[`${kind}_ndfd_mae`] = avg(errs.ndfd);
+      });
+
+      return sliceOut;
+    }
+
+    function getHistoryPagesForCycle(stnId, cyc) {
+      if (!verificationHistoryData?.records?.[stnId]) return [];
+      const todayIso = getReferenceTodayIso();
+      const earliestIso = addDaysIso(todayIso, -HISTORY_RETENTION_DAYS);
+      const maxOffsets = Math.floor(HISTORY_RETENTION_DAYS / 7) + 1;
+      const pages = [];
+
+      for (let wOff = 0; wOff <= maxOffsets; wOff++) {
+        const endIso = addDaysIso(todayIso, -7 * wOff);
+        if (!endIso || (earliestIso && endIso < earliestIso)) break;
+        const sl = build8dSliceFromHistory(stnId, cyc, endIso, todayIso, wOff);
+        if (wOff === 0) {
+          pages.push(sl);
+        } else {
+          const hasAny = ["min", "max"].some(kind =>
+            (sl[kind] || []).some(r =>
+              ["obs_f", "mos_f", "super_mos_f", "hyper_mos_f", "nbm_f", "ndfd_f", "raw_f"].some(k => r[k] !== null && r[k] !== undefined)
+            )
+          );
+          if (hasAny) pages.push(sl);
+        }
+      }
+      return pages;
+    }
+
+    function computeHistoryWmaeForKind(stnId, cyclesToCheck, kind) {
+      const stnDays = verificationHistoryData?.records?.[stnId] || {};
+      const stnObs = verificationHistoryData?.obs?.[stnId] || {};
+      const refIso = getReferenceTodayIso();
+      const refDt = parseIsoDateUtc(refIso);
+      const minIso = addDaysIso(refIso, -HISTORY_RETENTION_DAYS);
+      const decay = Math.log(2.0) / BEST_SCHEMA_HALFLIFE_DAYS;
+
+      const fieldSpecs = [
+        { key: "hyper",    field: "hyper_mos_f" },
+        { key: "super",    field: "super_mos_f" },
+        { key: "original", field: "mos_f" },
+        { key: "nbm",      field: "nbm_f" }
+      ];
+
+      const scores = {};
+      fieldSpecs.forEach(({ key, field }) => {
+        let wSum = 0.0;
+        let weSum = 0.0;
+        let nObs = 0;
+
+        Object.entries(stnObs).forEach(([dIso, obsVals]) => {
+          if (dIso > refIso || (minIso && dIso < minIso) || !obsVals || obsVals[kind] === null || obsVals[kind] === undefined) {
+            return;
+          }
+          const dayRec = stnDays[dIso];
+          if (!dayRec || typeof dayRec !== "object") return;
+          const dt = parseIsoDateUtc(dIso);
+          const ageDays = (refDt && dt) ? Math.max(0, Math.round((refDt.getTime() - dt.getTime()) / 86400000)) : 0;
+          const w = Math.exp(-decay * ageDays);
+          const obsF = Number(obsVals[kind]);
+
+          cyclesToCheck.forEach(cyc => {
+            const fcst = dayRec[cyc]?.[kind];
+            if (!fcst || fcst[field] === null || fcst[field] === undefined) return;
+            const err = Math.abs(Number(fcst[field]) - obsF);
+            if (Number.isFinite(err)) {
+              wSum += w;
+              weSum += w * err;
+              nObs += 1;
+            }
+          });
+        });
+
+        if (nObs >= BEST_SCHEMA_MIN_OBS && wSum > 0.0) {
+          scores[key] = weSum / w_sum;
+        }
+      });
+
+      return scores;
+    }
+
+    function selectSchemaWithMarginJs(scores) {
+      const keys = Object.keys(scores);
+      if (!keys.length) return "hyper";
+      let best = keys[0];
+      for (const k of keys) {
+        if (scores[k] < scores[best]) best = k;
+      }
+      if (scores.hyper !== undefined && best !== "hyper" && (scores.hyper - scores[best]) < BEST_SCHEMA_FLIP_MARGIN_F) {
+        return "hyper";
+      }
+      return best;
     }
 
     function tempToRgb(rawTempF) {
@@ -873,60 +1090,20 @@
     }
 
     function pickBestSchemaForKind(stn, kind) {
-      const p7d = stn?.past_7d_verification;
-      if (!p7d) return "hyper";
+      const stnId = stn?.id;
+      if (!stnId || !verificationHistoryData?.records?.[stnId]) {
+        return stn?.best_by_kind?.[kind] || stn?.primary_schema || "hyper";
+      }
       const cyc = forecastData?.synoptic_cycle || activeVerifCycle || "06Z";
-      const cycV = p7d[cyc] || {};
-
-      const specs = [
-        { key: "hyper",    wmae: `${kind}_hyper_wmae`, mae: `${kind}_hyper_mae` },
-        { key: "super",    wmae: `${kind}_super_wmae`, mae: `${kind}_super_mae` },
-        { key: "original", wmae: `${kind}_mos_wmae`,   mae: `${kind}_mos_mae` },
-        { key: "nbm",      wmae: `${kind}_nbm_wmae`,   mae: `${kind}_nbm_mae` }
-      ];
-
-      const selectWithMargin = (scores) => {
-        const keys = Object.keys(scores);
-        if (!keys.length) return "hyper";
-        let best = keys[0];
-        for (const k of keys) {
-          if (scores[k] < scores[best]) best = k;
-        }
-        if (scores.hyper !== undefined && best !== "hyper" && (scores.hyper - scores[best]) < 0.15) {
-          return "hyper";
-        }
-        return best;
-      };
-
-      // 1. Active cycle recency-weighted MAE (requires >= 3 observations)
-      const cycScores = {};
-      for (const sp of specs) {
-        const w = cycV[sp.wmae];
-        const n = cycV[`${sp.wmae}_n`];
-        if (w !== null && w !== undefined && (n === undefined || Number(n) >= 3)) {
-          cycScores[sp.key] = Number(w);
-        }
+      const cycScores = computeHistoryWmaeForKind(stnId, [cyc], kind);
+      if (Object.keys(cycScores).length) {
+        return selectSchemaWithMarginJs(cycScores);
       }
-      if (Object.keys(cycScores).length) return selectWithMargin(cycScores);
-
-      // 2. Fallback: average MAE across available cycles
-      const fallbackScores = {};
-      for (const sp of specs) {
-        if (cycV[sp.mae] !== null && cycV[sp.mae] !== undefined) {
-          fallbackScores[sp.key] = Number(cycV[sp.mae]);
-        } else {
-          const vals = Object.values(p7d)
-            .map(cv => cv?.[sp.mae])
-            .filter(v => v !== null && v !== undefined)
-            .map(Number);
-          if (vals.length) {
-            fallbackScores[sp.key] = vals.reduce((a, b) => a + b, 0) / vals.length;
-          }
-        }
+      const pooledScores = computeHistoryWmaeForKind(stnId, ["00Z", "06Z", "12Z", "18Z"], kind);
+      if (Object.keys(pooledScores).length) {
+        return selectSchemaWithMarginJs(pooledScores);
       }
-      if (Object.keys(fallbackScores).length) return selectWithMargin(fallbackScores);
-
-      return "hyper";
+      return stn?.best_by_kind?.[kind] || stn?.primary_schema || "hyper";
     }
 
     function getPrimaryForecastKey(stn) {
@@ -937,8 +1114,7 @@
       if (p0?.selected_schema && MODEL_META[p0.selected_schema]) {
         return p0.selected_schema;
       }
-      if (stn?.past_7d_verification) {
-        // Default to Day 1 Min T strongest performer (matches best_7d Min T priority)
+      if (verificationHistoryData?.records?.[stn?.id]) {
         return pickBestSchemaForKind(stn, "min");
       }
       if (stn?.models?.hyper?.periods?.length) return "hyper";
@@ -982,8 +1158,8 @@
       }
       if (period[benchKey + "_f"] !== undefined) return period[benchKey + "_f"];
 
-      const cyc = forecastData?.synoptic_cycle;
-      const rows = stn.past_7d_verification?.[cyc]?.[period.kind] || [];
+      const cyc = forecastData?.synoptic_cycle || activeVerifCycle || "06Z";
+      const rows = getHistoryPagesForCycle(stn.id, cyc)[0]?.[period.kind] || [];
       if (!rows.length) return null;
       const field = benchKey === "ndfd" ? "ndfd_f" : "nbm_f";
       const dtParts = (period.verify_date || "").match(/([A-Za-z]+)\s+(\d+)/);
@@ -1022,33 +1198,6 @@
       return mosCands[0].key;
     }
 
-    function getCyclePages(verif) {
-      if (!verif) return [];
-      if (Array.isArray(verif.pages) && verif.pages.length > 0) {
-        return verif.pages;
-      }
-      return [{
-        week_offset: 0,
-        start_date: verif.start_date,
-        end_date: verif.end_date,
-        range_label: verif.range_label || "Past 7d + Today",
-        min: verif.min || [],
-        max: verif.max || [],
-        min_mos_mae: verif.min_mos_mae,
-        min_super_mae: verif.min_super_mae,
-        min_hyper_mae: verif.min_hyper_mae,
-        min_nbm_mae: verif.min_nbm_mae,
-        min_ndfd_mae: verif.min_ndfd_mae,
-        min_raw_mae: verif.min_raw_mae,
-        max_mos_mae: verif.max_mos_mae,
-        max_super_mae: verif.max_super_mae,
-        max_hyper_mae: verif.max_hyper_mae,
-        max_nbm_mae: verif.max_nbm_mae,
-        max_ndfd_mae: verif.max_ndfd_mae,
-        max_raw_mae: verif.max_raw_mae
-      }];
-    }
-
     function getMapTileLabel(stn) {
       if (stn.network === "AZ_ASOS") return stn.id;
       return stn.name
@@ -1066,7 +1215,6 @@
       return mapCls[net] || "pin-label";
     }
 
-    // --- Leaflet Map Setup ---
     const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       className: "dark-tiles",
@@ -1091,7 +1239,6 @@
     L.DomEvent.disableClickPropagation(document.getElementById("ndfd-grid-ctrl"));
     L.DomEvent.disableScrollPropagation(document.getElementById("ndfd-grid-ctrl"));
 
-    // --- High-Res (~10m USGS 3DEP) Elevation Readout ---
     const TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
     const elevTileCache = new Map();
     const ELEV_CACHE_MAX = 140;
@@ -1173,7 +1320,6 @@
       img.src = `${TERRARIUM_URL}/${z}/${tx}/${ty}.png`;
     }
 
-    // --- Native 2.5km NDFD Grid Overlay ---
     function buildNdfdSpatialIndex(gridBundle) {
       const ny = gridBundle.grid.ny;
       const nx = gridBundle.grid.nx;
@@ -1847,15 +1993,13 @@
     }
 
     function renderVerificationChart(stn) {
-      const verifAll = stn.past_7d_verification;
-      const verif = verifAll ? verifAll[activeVerifCycle] : null;
       const winnerTextEl = document.getElementById("verif-winner-text");
       const chipsEl = document.getElementById("verif-mae-chips");
       const prevBtn = document.getElementById("week-prev-btn");
       const nextBtn = document.getElementById("week-next-btn");
       const rangeLblEl = document.getElementById("week-range-label");
 
-      const pages = getCyclePages(verif);
+      const pages = getHistoryPagesForCycle(stn.id, activeVerifCycle);
       if (activeWeekPageIdx >= pages.length) {
         activeWeekPageIdx = Math.max(0, pages.length - 1);
       }
@@ -1871,7 +2015,7 @@
       if (!userCustomizedChartSeries) {
         const defaultMos = MODEL_META[activeModel] && !["ndfd", "raw"].includes(activeModel)
           ? activeModel
-          : getBestMosKeyForSlice(verif || curSlice, activeVerifKind);
+          : getBestMosKeyForSlice(curSlice, activeVerifKind);
         visibleChartSeries = new Set(["obs", defaultMos, "ndfd"]);
       }
 
@@ -2154,7 +2298,7 @@
     document.getElementById("week-prev-btn").onclick = () => {
       if (!forecastData) return;
       const stn = forecastData.stations[selectedStn];
-      const pages = getCyclePages(stn?.past_7d_verification?.[activeVerifCycle]);
+      const pages = getHistoryPagesForCycle(stn?.id, activeVerifCycle);
       if (activeWeekPageIdx < pages.length - 1) {
         activeWeekPageIdx += 1;
         renderVerificationChart(stn);
@@ -2199,10 +2343,19 @@
       };
     });
 
-    fetch(`./all_forecasts.json?t=${Date.now()}`, { cache: "no-store" })
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then(data => {
+    Promise.all([
+      fetch(`./all_forecasts.json?t=${Date.now()}`, { cache: "no-store" }).then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }),
+      fetch(`./verification_history.json?t=${Date.now()}`, { cache: "no-store" })
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null)
+    ])
+      .then(([data, histData]) => {
         forecastData = data;
+        verificationHistoryData = histData;
+
         const firstStn = Object.values(data.stations)[0];
         if (firstStn && (!firstStn.models || !firstStn.models.hyper)) {
           activeModel = (firstStn && firstStn.models && firstStn.models.super) ? "super" : "original";
