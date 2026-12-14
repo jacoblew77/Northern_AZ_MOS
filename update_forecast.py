@@ -17,8 +17,8 @@ update_forecast.py — Operational 6-Hourly Runner: Original + Super + Hyper MOS
    and 31-mem GEFS ENS from dynamical.org Icechunk (gracefully degrades if any feed lags).
 6. Evaluates Original MOS (OLS), Super MOS (Ridge + L1-GBDT + EWMA), and Hyper MOS
    (J2 82-Member Super-Ensemble on Min T; J4 Causal Error-Memory Stack on Max T).
-7. Retains 60 days of verification history and backfills ALL missing systems chronologically
-   with a built-in run/time checkpoint so GitHub Actions commits progress cleanly without timeouts.
+7. Stores 60 days of forecast records + observed extremes in `docs/verification_history.json`
+   so `docs/all_forecasts.json` and `docs/latest_forecasts.json` stay compact.
 """
 import argparse
 import datetime as _dt
@@ -31,6 +31,14 @@ BEST_SCHEMA_HALFLIFE_DAYS = 6.0
 BEST_SCHEMA_MIN_OBS = 3
 BEST_SCHEMA_FLIP_MARGIN_F = 0.15
 CANDIDATE_SCHEMAS = ("hyper", "super", "original", "nbm")
+SYNOPTIC_CYCLES = ("00Z", "06Z", "12Z", "18Z")
+
+SCHEMA_HIST_FIELDS = (
+    ("hyper", "hyper_mos_f"),
+    ("super", "super_mos_f"),
+    ("original", "mos_f"),
+    ("nbm", "nbm_f"),
+)
 
 
 def _round_ndfd_whole(val):
@@ -46,77 +54,6 @@ def _round_ndfd_whole(val):
         return val
 
 
-def _extract_full_rows_for_cycle_kind(cyc_v: dict, kind: str) -> list:
-    """Returns deduplicated chronological daily verification rows across the full 60-day history."""
-    if not isinstance(cyc_v, dict):
-        return []
-    full_hist = cyc_v.get(f"{kind}_history_60d")
-    if isinstance(full_hist, list) and full_hist:
-        return full_hist
-
-    by_date = {}
-    pages = cyc_v.get("pages")
-    if isinstance(pages, list) and pages:
-        for pg in pages:
-            if isinstance(pg, dict):
-                for r in pg.get(kind, []) or []:
-                    if isinstance(r, dict) and r.get("date"):
-                        by_date[r["date"]] = r
-    else:
-        for r in cyc_v.get(kind, []) or []:
-            if isinstance(r, dict) and r.get("date"):
-                by_date[r["date"]] = r
-
-    return [by_date[d] for d in sorted(by_date)]
-
-
-def _compute_recency_weighted_mae(rows: list, field: str, ref_date: _dt.date, halflife_days: float = BEST_SCHEMA_HALFLIFE_DAYS) -> tuple:
-    """Computes exponentially recency-weighted MAE across completed observations; returns (w_mae, obs_count)."""
-    decay = _math.log(2.0) / max(0.5, float(halflife_days))
-    w_sum = 0.0
-    we_sum = 0.0
-    n_obs = 0
-    for r in rows:
-        if not isinstance(r, dict):
-            continue
-        obs_v = r.get("obs_f")
-        fcst_v = r.get(field)
-        d_iso = r.get("date")
-        if obs_v is None or fcst_v is None or not d_iso:
-            continue
-        try:
-            dt = _dt.date.fromisoformat(str(d_iso))
-        except ValueError:
-            continue
-        age_days = max(0, (ref_date - dt).days)
-        w = _math.exp(-decay * float(age_days))
-        w_sum += w
-        we_sum += w * abs(float(fcst_v) - float(obs_v))
-        n_obs += 1
-
-    if n_obs == 0 or w_sum <= 0.0:
-        return (None, 0)
-    return (we_sum / w_sum, n_obs)
-
-
-def _infer_ref_date_from_p7d(p7d: dict) -> _dt.date:
-    max_dt = None
-    for cyc_v in (p7d or {}).values():
-        if not isinstance(cyc_v, dict):
-            continue
-        for kind in ("min", "max"):
-            for r in _extract_full_rows_for_cycle_kind(cyc_v, kind):
-                d_iso = r.get("date") if isinstance(r, dict) else None
-                if d_iso:
-                    try:
-                        dt = _dt.date.fromisoformat(str(d_iso))
-                        if max_dt is None or dt > max_dt:
-                            max_dt = dt
-                    except ValueError:
-                        continue
-    return max_dt or _dt.date.today()
-
-
 def _select_schema_with_margin(scores: dict, incumbent: str = "hyper", margin: float = BEST_SCHEMA_FLIP_MARGIN_F) -> str:
     """Selects lowest-MAE schema (including NBM) while requiring challengers to beat the incumbent by `margin` °F."""
     if not scores:
@@ -129,80 +66,130 @@ def _select_schema_with_margin(scores: dict, incumbent: str = "hyper", margin: f
     return best_sch
 
 
-def _pick_best_7d_schema_for_kind(stn_src: dict, synoptic_cycle: str, kind: str, ref_date: _dt.date = None) -> str:
+def _infer_ref_date_from_history(stn_hist: dict, obs_map: dict) -> _dt.date:
+    max_dt = None
+    for d_iso in list((stn_hist or {}).keys()) + list((obs_map or {}).keys()):
+        try:
+            dt = _dt.date.fromisoformat(str(d_iso))
+            if max_dt is None or dt > max_dt:
+                max_dt = dt
+        except ValueError:
+            continue
+    return max_dt or _dt.date.today()
+
+
+def _compute_wmae_from_history(
+    stn_hist: dict,
+    obs_map: dict,
+    cycles: tuple,
+    kind: str,
+    field: str,
+    ref_date: _dt.date,
+    halflife_days: float = BEST_SCHEMA_HALFLIFE_DAYS,
+) -> tuple:
     """
-    Returns 'hyper', 'super', 'original', or 'nbm' using recency-weighted MAE (~6d half-life) across
-    completed observations in the 60-day history, with minimum-observation fallback across cycles
-    and a ~0.15°F flip margin against noisy switching.
+    Computes recency-weighted MAE and unweighted MAE directly from verification_history
+    records + obs_map across the specified synoptic cycle(s).
+    Returns (w_mae, unweighted_mae, n_obs).
     """
-    p7d = stn_src.get("past_7d_verification", {}) or {}
-    cyc_v = p7d.get(synoptic_cycle, {}) or {}
+    decay = _math.log(2.0) / max(0.5, float(halflife_days))
+    min_iso = (ref_date - _dt.timedelta(days=HISTORY_RETENTION_DAYS)).isoformat()
+    max_iso = ref_date.isoformat()
+
+    w_sum = 0.0
+    we_sum = 0.0
+    e_sum = 0.0
+    n_obs = 0
+
+    for d_iso, obs_vals in (obs_map or {}).items():
+        if d_iso < min_iso or d_iso > max_iso or not isinstance(obs_vals, dict):
+            continue
+        obs_v = obs_vals.get(kind)
+        if obs_v is None:
+            continue
+        day_hist = (stn_hist or {}).get(d_iso)
+        if not isinstance(day_hist, dict):
+            continue
+        try:
+            dt = _dt.date.fromisoformat(str(d_iso))
+            obs_f = float(obs_v)
+        except (TypeError, ValueError):
+            continue
+
+        age_days = max(0, (ref_date - dt).days)
+        w = _math.exp(-decay * float(age_days))
+
+        for cyc in cycles:
+            rec = (day_hist.get(cyc) or {}).get(kind)
+            if not isinstance(rec, dict):
+                continue
+            fcst_v = rec.get("ndfd_f") if field == "ndfd_f" else rec.get(field)
+            if field == "ndfd_f":
+                fcst_v = _round_ndfd_whole(fcst_v)
+            if fcst_v is None:
+                continue
+            try:
+                err = abs(float(fcst_v) - obs_f)
+            except (TypeError, ValueError):
+                continue
+            if _math.isnan(err) or _math.isinf(err):
+                continue
+            w_sum += w
+            we_sum += w * err
+            e_sum += err
+            n_obs += 1
+
+    if n_obs == 0 or w_sum <= 0.0:
+        return (None, None, 0)
+    return (we_sum / w_sum, e_sum / n_obs, n_obs)
+
+
+def _pick_best_schema_from_history(
+    stn_hist: dict,
+    obs_map: dict,
+    synoptic_cycle: str,
+    kind: str,
+    ref_date: _dt.date = None,
+) -> str:
+    """
+    Returns 'hyper', 'super', 'original', or 'nbm' directly from verification_history
+    records + obs_map using recency-weighted MAE (~6d half-life, >= 3 obs, 0.15°F flip margin).
+    """
+    if not stn_hist or not obs_map:
+        return "hyper"
     if ref_date is None:
-        ref_date = _infer_ref_date_from_p7d(p7d)
+        ref_date = _infer_ref_date_from_history(stn_hist, obs_map)
 
-    schema_specs = (
-        ("hyper", "hyper_mos_f", f"{kind}_hyper_wmae", f"{kind}_hyper_mae"),
-        ("super", "super_mos_f", f"{kind}_super_wmae", f"{kind}_super_mae"),
-        ("original", "mos_f", f"{kind}_mos_wmae", f"{kind}_mos_mae"),
-        ("nbm", "nbm_f", f"{kind}_nbm_wmae", f"{kind}_nbm_mae"),
-    )
+    cyc_tuple = (synoptic_cycle,) if synoptic_cycle in SYNOPTIC_CYCLES else SYNOPTIC_CYCLES
 
-    cyc_rows = _extract_full_rows_for_cycle_kind(cyc_v, kind)
     cyc_scores = {}
-    for sch, field, wmae_key, _ in schema_specs:
-        pre_w = cyc_v.get(wmae_key)
-        pre_n = cyc_v.get(f"{wmae_key}_n")
-        if pre_w is not None and pre_n is not None:
-            if int(pre_n) >= BEST_SCHEMA_MIN_OBS:
-                cyc_scores[sch] = float(pre_w)
-        elif cyc_rows:
-            w_mae, n_obs = _compute_recency_weighted_mae(cyc_rows, field, ref_date)
-            if w_mae is not None and n_obs >= BEST_SCHEMA_MIN_OBS:
-                cyc_scores[sch] = float(w_mae)
+    cyc_unweighted = {}
+    for sch, field in SCHEMA_HIST_FIELDS:
+        w_mae, u_mae, n_obs = _compute_wmae_from_history(stn_hist, obs_map, cyc_tuple, kind, field, ref_date)
+        if w_mae is not None and n_obs >= BEST_SCHEMA_MIN_OBS:
+            cyc_scores[sch] = float(w_mae)
+        if u_mae is not None:
+            cyc_unweighted[sch] = float(u_mae)
 
     if cyc_scores:
         return _select_schema_with_margin(cyc_scores, incumbent="hyper")
 
-    decay = _math.log(2.0) / BEST_SCHEMA_HALFLIFE_DAYS
     pooled_scores = {}
-    for sch, field, _, _ in schema_specs:
-        w_tot, we_tot, n_tot = 0.0, 0.0, 0
-        for cv in p7d.values():
-            if not isinstance(cv, dict):
-                continue
-            for r in _extract_full_rows_for_cycle_kind(cv, kind):
-                obs_v = r.get("obs_f")
-                fcst_v = r.get(field)
-                d_iso = r.get("date")
-                if obs_v is None or fcst_v is None or not d_iso:
-                    continue
-                try:
-                    dt = _dt.date.fromisoformat(str(d_iso))
-                except ValueError:
-                    continue
-                age_days = max(0, (ref_date - dt).days)
-                w = _math.exp(-decay * float(age_days))
-                w_tot += w
-                we_tot += w * abs(float(fcst_v) - float(obs_v))
-                n_tot += 1
-        if n_tot >= BEST_SCHEMA_MIN_OBS and w_tot > 0.0:
-            pooled_scores[sch] = we_tot / w_tot
+    pooled_unweighted = {}
+    for sch, field in SCHEMA_HIST_FIELDS:
+        w_mae, u_mae, n_obs = _compute_wmae_from_history(stn_hist, obs_map, SYNOPTIC_CYCLES, kind, field, ref_date)
+        if w_mae is not None and n_obs >= BEST_SCHEMA_MIN_OBS:
+            pooled_scores[sch] = float(w_mae)
+        if u_mae is not None:
+            pooled_unweighted[sch] = float(u_mae)
 
     if pooled_scores:
         return _select_schema_with_margin(pooled_scores, incumbent="hyper")
 
-    fallback_scores = {}
-    for sch, _, _, mae_key in schema_specs:
-        val = cyc_v.get(mae_key)
-        if val is not None:
-            fallback_scores[sch] = float(val)
-        else:
-            vals = [float(cv[mae_key]) for cv in p7d.values() if isinstance(cv, dict) and cv.get(mae_key) is not None]
-            if vals:
-                fallback_scores[sch] = sum(vals) / len(vals)
-
-    if fallback_scores:
-        return _select_schema_with_margin(fallback_scores, incumbent="hyper")
+    if cyc_unweighted:
+        return _select_schema_with_margin(cyc_unweighted, incumbent="hyper")
+    if pooled_unweighted:
+        return _select_schema_with_margin(pooled_unweighted, incumbent="hyper")
 
     return "hyper"
 
@@ -232,7 +219,14 @@ def _build_nbm_periods_for_station(stn_src: dict, base_periods: list) -> dict:
     return out
 
 
-def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) -> tuple:
+def _select_periods_for_schema(
+    stn_src: dict,
+    schema: str,
+    synoptic_cycle: str,
+    stn_hist: dict = None,
+    obs_map: dict = None,
+    ref_date: _dt.date = None,
+) -> tuple:
     """
     Returns (selected_periods, best_by_kind, primary_schema, prefer_day1_min).
     When Max and Min use different schemas, defaults primary focus to Day 1 Min T.
@@ -255,9 +249,9 @@ def _select_periods_for_schema(stn_src: dict, schema: str, synoptic_cycle: str) 
     }
     by_schema_key["nbm"] = _build_nbm_periods_for_station(stn_src, base_periods)
 
-    ref_dt = _infer_ref_date_from_p7d(stn_src.get("past_7d_verification", {}) or {})
+    ref_dt = ref_date or _infer_ref_date_from_history(stn_hist or {}, obs_map or {})
     best_by_kind = {
-        kind: _pick_best_7d_schema_for_kind(stn_src, synoptic_cycle, kind, ref_date=ref_dt)
+        kind: _pick_best_schema_from_history(stn_hist or {}, obs_map or {}, synoptic_cycle, kind, ref_date=ref_dt)
         for kind in ("min", "max")
     }
     min_sch = best_by_kind.get("min", "hyper")
@@ -303,16 +297,43 @@ def _format_clean_latest_periods(chosen_periods: list, primary_schema: str) -> l
     return clean_periods
 
 
+def _prune_obs_map(obs_maps: dict, today_mst: _dt.date) -> dict:
+    cutoff_iso = (today_mst - _dt.timedelta(days=HISTORY_RETENTION_DAYS)).isoformat()
+    cleaned = {}
+    for sid, d_map in (obs_maps or {}).items():
+        if not isinstance(d_map, dict):
+            continue
+        sub = {
+            d_iso: {
+                "min": round(float(vals["min"]), 1) if vals.get("min") is not None else None,
+                "max": round(float(vals["max"]), 1) if vals.get("max") is not None else None,
+            }
+            for d_iso, vals in d_map.items()
+            if d_iso >= cutoff_iso and isinstance(vals, dict) and (vals.get("min") is not None or vals.get("max") is not None)
+        }
+        if sub:
+            cleaned[sid] = sub
+    return cleaned
+
+
 def _fast_rebuild_latest(
     all_out_path: str = "docs/all_forecasts.json",
     out_path: str = "docs/latest_forecasts.json",
     control_path: str = "control_stations.json",
+    hist_path: str = "docs/verification_history.json",
 ) -> None:
-    """Rebuilds docs/latest_forecasts.json from docs/all_forecasts.json + control_stations.json without ML/API imports."""
+    """Rebuilds docs/latest_forecasts.json from docs/all_forecasts.json + docs/verification_history.json + control_stations.json."""
     if not os.path.exists(all_out_path):
         raise FileNotFoundError(f"{all_out_path} not found; run a full forecast update first.")
     with open(all_out_path, "r") as f:
         all_bundle = json.load(f)
+
+    hist_bundle = {}
+    if os.path.exists(hist_path):
+        with open(hist_path, "r") as f:
+            hist_bundle = json.load(f)
+    hist_records = hist_bundle.get("records") or {}
+    obs_maps = hist_bundle.get("obs") or {}
 
     ctrl = {}
     if os.path.exists(control_path):
@@ -333,8 +354,10 @@ def _fast_rebuild_latest(
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
+        stn_h = hist_records.get(sid, {})
+        stn_obs = obs_maps.get(sid, {})
         chosen_periods, best_by_kind, primary_schema, prefer_day1_min = _select_periods_for_schema(
-            stn_src, schema, synoptic_cycle
+            stn_src, schema, synoptic_cycle, stn_hist=stn_h, obs_map=stn_obs
         )
         curated[sid] = {
             "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
@@ -346,7 +369,6 @@ def _fast_rebuild_latest(
             "prefer_day1_min": prefer_day1_min,
             "periods": _format_clean_latest_periods(chosen_periods, primary_schema),
             "hourly_curve": stn_src.get("hourly_curve", []),
-            "past_7d_verification": stn_src.get("past_7d_verification", {}),
             "control_city": city_label,
         }
 
@@ -1788,148 +1810,14 @@ def get_latest_obs_display(obs_map: dict, before_date: datetime.date) -> tuple:
     return None, None, None
 
 
-def _build_8d_verification_slice(
-    stn_hist: dict,
-    obs_map: dict,
-    cyc: str,
-    end_date: datetime.date,
-    today_mst: datetime.date,
-    week_offset: int,
+def build_curated_latest_forecasts(
+    all_stations_out: dict,
+    hist_records: dict = None,
+    obs_maps: dict = None,
+    synoptic_cycle: str = "",
+    ref_date: _dt.date = None,
+    control_path: str = CONTROL_FILE,
 ) -> dict:
-    eval_dates = [end_date - datetime.timedelta(days=offset) for offset in range(7, -1, -1)]
-    start_dt, end_dt = eval_dates[0], eval_dates[-1]
-    range_label = f"{start_dt.strftime('%b %d')} – {end_dt.strftime('%b %d')}"
-    slice_out = {
-        "week_offset": week_offset,
-        "start_date": start_dt.isoformat(),
-        "end_date": end_dt.isoformat(),
-        "range_label": range_label,
-        "min": [], "max": [],
-        "min_mos_mae": None, "min_raw_mae": None, "min_super_mae": None, "min_hyper_mae": None,
-        "min_nbm_mae": None, "min_ndfd_mae": None,
-        "max_mos_mae": None, "max_raw_mae": None, "max_super_mae": None, "max_hyper_mae": None,
-        "max_nbm_mae": None, "max_ndfd_mae": None,
-    }
-    for kind in ("min", "max"):
-        e_mos, e_raw, e_sup, e_hyp, e_nbm, e_ndfd = [], [], [], [], [], []
-        for dt in eval_dates:
-            d_iso = dt.isoformat()
-            fcst = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind) or {}
-            obs_v = obs_map.get(d_iso, {}).get(kind)
-            mf, rf = fcst.get("mos_f"), fcst.get("raw_f")
-            sf, hf = fcst.get("super_mos_f"), fcst.get("hyper_mos_f")
-            nbmf = fcst.get("nbm_f")
-            ndfdf = _round_ndfd_whole(fcst.get("ndfd_f"))
-            if obs_v is not None:
-                if mf is not None: e_mos.append(abs(mf - obs_v))
-                if rf is not None: e_raw.append(abs(rf - obs_v))
-                if sf is not None: e_sup.append(abs(sf - obs_v))
-                if hf is not None: e_hyp.append(abs(hf - obs_v))
-                if nbmf is not None: e_nbm.append(abs(nbmf - obs_v))
-                if ndfdf is not None: e_ndfd.append(abs(ndfdf - obs_v))
-            slice_out[kind].append({
-                "date": d_iso,
-                "label": f"Today {dt.strftime('%m/%d')}" if dt == today_mst else dt.strftime("%a %m/%d"),
-                "obs_f": obs_v,
-                "mos_f": mf,
-                "super_mos_f": sf,
-                "hyper_mos_f": hf,
-                "nbm_f": nbmf,
-                "ndfd_f": ndfdf,
-                "raw_f": rf,
-                "init_utc": fcst.get("init_utc"),
-                "ndfd_anchor_utc": fcst.get("ndfd_anchor_utc"),
-                "ndfd_final": fcst.get("ndfd_final"),
-            })
-        if e_mos: slice_out[f"{kind}_mos_mae"] = round(float(np.mean(e_mos)), 2)
-        if e_raw: slice_out[f"{kind}_raw_mae"] = round(float(np.mean(e_raw)), 2)
-        if e_sup: slice_out[f"{kind}_super_mae"] = round(float(np.mean(e_sup)), 2)
-        if e_hyp: slice_out[f"{kind}_hyper_mae"] = round(float(np.mean(e_hyp)), 2)
-        if e_nbm: slice_out[f"{kind}_nbm_mae"] = round(float(np.mean(e_nbm)), 2)
-        if e_ndfd: slice_out[f"{kind}_ndfd_mae"] = round(float(np.mean(e_ndfd)), 2)
-    return slice_out
-
-
-def build_station_7d_verification(stn_id: str, obs_map: dict, hist_records: dict, today_mst: datetime.date) -> dict:
-    stn_hist = hist_records.get(stn_id, {})
-    earliest_cutoff = today_mst - datetime.timedelta(days=HISTORY_RETENTION_DAYS)
-    max_week_offsets = (HISTORY_RETENTION_DAYS // 7) + 1
-
-    by_cycle = {}
-    for cyc in ALL_CYCLES:
-        pages = []
-        for w_off in range(max_week_offsets):
-            end_dt = today_mst - datetime.timedelta(days=7 * w_off)
-            if end_dt < earliest_cutoff:
-                break
-            sl = _build_8d_verification_slice(stn_hist, obs_map, cyc, end_dt, today_mst, w_off)
-            if w_off == 0:
-                pages.append(sl)
-            else:
-                has_any_data = any(
-                    any(
-                        r.get(k) is not None
-                        for k in ("obs_f", "mos_f", "super_mos_f", "hyper_mos_f", "nbm_f", "ndfd_f", "raw_f")
-                    )
-                    for kind in ("min", "max")
-                    for r in sl[kind]
-                )
-                if has_any_data:
-                    pages.append(sl)
-
-        latest = pages[0]
-        cyc_out = {
-            "min": latest["min"],
-            "max": latest["max"],
-            "range_label": latest["range_label"],
-            "start_date": latest["start_date"],
-            "end_date": latest["end_date"],
-            "min_mos_mae": latest["min_mos_mae"],
-            "min_raw_mae": latest["min_raw_mae"],
-            "min_super_mae": latest["min_super_mae"],
-            "min_hyper_mae": latest["min_hyper_mae"],
-            "min_nbm_mae": latest["min_nbm_mae"],
-            "min_ndfd_mae": latest["min_ndfd_mae"],
-            "max_mos_mae": latest["max_mos_mae"],
-            "max_raw_mae": latest["max_raw_mae"],
-            "max_super_mae": latest["max_super_mae"],
-            "max_hyper_mae": latest["max_hyper_mae"],
-            "max_nbm_mae": latest["max_nbm_mae"],
-            "max_ndfd_mae": latest["max_ndfd_mae"],
-            "page_count": len(pages),
-            "pages": pages,
-            "weeks": {str(pg["week_offset"]): pg for pg in pages},
-        }
-
-        full_dates = [today_mst - datetime.timedelta(days=d) for d in range(HISTORY_RETENTION_DAYS, -1, -1)]
-        for kind in ("min", "max"):
-            full_rows = []
-            for dt in full_dates:
-                d_iso = dt.isoformat()
-                fcst = stn_hist.get(d_iso, {}).get(cyc, {}).get(kind) or {}
-                obs_v = obs_map.get(d_iso, {}).get(kind)
-                if obs_v is None and not fcst:
-                    continue
-                full_rows.append({
-                    "date": d_iso,
-                    "obs_f": obs_v,
-                    "mos_f": fcst.get("mos_f"),
-                    "super_mos_f": fcst.get("super_mos_f"),
-                    "hyper_mos_f": fcst.get("hyper_mos_f"),
-                    "nbm_f": fcst.get("nbm_f"),
-                    "ndfd_f": _round_ndfd_whole(fcst.get("ndfd_f")),
-                    "raw_f": fcst.get("raw_f"),
-                })
-            for m_tag, field in (("mos", "mos_f"), ("super", "super_mos_f"), ("hyper", "hyper_mos_f"), ("nbm", "nbm_f"), ("ndfd", "ndfd_f"), ("raw", "raw_f")):
-                w_mae, n_obs = _compute_recency_weighted_mae(full_rows, field, today_mst, halflife_days=BEST_SCHEMA_HALFLIFE_DAYS)
-                cyc_out[f"{kind}_{m_tag}_wmae"] = round(float(w_mae), 3) if w_mae is not None else None
-                cyc_out[f"{kind}_{m_tag}_wmae_n"] = int(n_obs)
-
-        by_cycle[cyc] = cyc_out
-    return by_cycle
-
-
-def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str = "", control_path: str = CONTROL_FILE) -> dict:
     if not os.path.exists(control_path):
         return all_stations_out
     with open(control_path, "r") as f:
@@ -1948,8 +1836,10 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
         if sid not in all_stations_out or sid in curated:
             continue
         stn_src = all_stations_out[sid]
+        stn_h = (hist_records or {}).get(sid, {})
+        stn_obs = (obs_maps or {}).get(sid, {})
         chosen_periods, best_by_kind, primary_schema, prefer_day1_min = _select_periods_for_schema(
-            stn_src, schema, synoptic_cycle
+            stn_src, schema, synoptic_cycle, stn_hist=stn_h, obs_map=stn_obs, ref_date=ref_date
         )
         curated[sid] = {
             "id": stn_src["id"], "name": stn_src["name"], "network": stn_src["network"],
@@ -1961,7 +1851,6 @@ def build_curated_latest_forecasts(all_stations_out: dict, synoptic_cycle: str =
             "prefer_day1_min": prefer_day1_min,
             "periods": _format_clean_latest_periods(chosen_periods, primary_schema),
             "hourly_curve": stn_src["hourly_curve"],
-            "past_7d_verification": stn_src["past_7d_verification"],
             "control_city": city_label,
         }
     return curated
@@ -2165,7 +2054,6 @@ def evaluate_synoptic_run(
                 }
                 orig_periods.append(p_orig)
 
-            # Enrich features for Super & Hyper MOS
             feats = add_physics_features(feats, va, eq["fhrs"])
             feats = add_v3_trajectory_features(feats, va, eq)
             feats = compute_single_run_meso_features(feats, meta, topo[sid], base_feats_by_period[p_key])
@@ -2315,6 +2203,13 @@ def evaluate_synoptic_run(
             for old_iso in [d for d in stn_hist if d < prune_cutoff]:
                 del stn_hist[old_iso]
 
+            best_by_kind = {
+                k: _pick_best_schema_from_history(stn_hist, obs_map, run_cyc, k, ref_date=today_mst)
+                for k in ("min", "max")
+            }
+            primary_schema = best_by_kind.get("min", "hyper")
+            prefer_day1_min = best_by_kind.get("min") != best_by_kind.get("max")
+
             last_min, last_max, obs_date_lbl = get_latest_obs_display(obs_map, today_mst)
             all_stations_out[sid] = {
                 "id": sid, "name": meta["name"], "network": meta["network"],
@@ -2322,6 +2217,9 @@ def evaluate_synoptic_run(
                 "obs_date_label": obs_date_lbl,
                 "prev_obs_min": round(last_min, 1) if last_min is not None else None,
                 "prev_obs_max": round(last_max, 1) if last_max is not None else None,
+                "primary_schema": primary_schema,
+                "best_by_kind": best_by_kind,
+                "prefer_day1_min": prefer_day1_min,
                 "periods": orig_periods,
                 "models": {
                     "original": {"periods": orig_periods},
@@ -2333,7 +2231,6 @@ def evaluate_synoptic_run(
                     "ndfd": stn_ndfd_map,
                 },
                 "hourly_curve": hourly_curve,
-                "past_7d_verification": build_station_7d_verification(sid, obs_map, hist_records, today_mst),
             }
 
     return all_stations_out
@@ -2342,7 +2239,7 @@ def evaluate_synoptic_run(
 def main():
     t0_wall = time.monotonic()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json only.")
+    parser.add_argument("--latest-only", action="store_true", help="Rebuild docs/latest_forecasts.json from docs/all_forecasts.json + docs/verification_history.json only.")
     parser.add_argument("--backfill-days", type=int, default=0, help="Trigger backfill across the full 60-day verification window for ALL missing systems.")
     parser.add_argument("--max-mos-backfill-runs", type=int, default=DEFAULT_MAX_MOS_BACKFILL_RUNS, help="Max full 36-fhr HRRR+Ensemble MOS cycles to evaluate per workflow run before checkpointing.")
     parser.add_argument("--max-backfill-minutes", type=float, default=DEFAULT_MAX_BACKFILL_MINUTES, help="Wall-clock safety cutoff (minutes) for backfilling so the active cycle and git commit always succeed.")
@@ -2392,6 +2289,8 @@ def main():
         old_ver = hb.get("schema_version")
         if old_ver in (2, 3, HIST_SCHEMA_VERSION):
             hist_records = {k: v for k, v in hb.get("records", {}).items() if k in stations}
+            if not obs_maps and isinstance(hb.get("obs"), dict):
+                obs_maps = {k: v for k, v in hb["obs"].items() if k in stations}
             if old_ver == 2:
                 print("Migrating verification_history.json v2 -> v4: purging old nbm_f/ndfd_f values (keeping all MOS history).")
                 for stn_d in hist_records.values():
@@ -2512,6 +2411,7 @@ def main():
     except Exception as exc:
         print(f"  [!] NDFD FGZ native grid export warning: {exc}")
 
+    pruned_obs = _prune_obs_map(obs_maps, today_mst)
     base_meta = {
         "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "updated_mst": now_az.strftime("%Y-%m-%d %I:%M %p MST"),
@@ -2519,10 +2419,26 @@ def main():
         "synoptic_cycle": chosen_cyc,
     }
 
-    curated_latest_out = build_curated_latest_forecasts(all_stations_out, synoptic_cycle=chosen_cyc)
+    curated_latest_out = build_curated_latest_forecasts(
+        all_stations_out,
+        hist_records=hist_records,
+        obs_maps=pruned_obs,
+        synoptic_cycle=chosen_cyc,
+        ref_date=today_mst,
+    )
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(HIST_JSON, "w") as f:
-        json.dump({"schema_version": HIST_SCHEMA_VERSION, "updated_utc": base_meta["updated_utc"], "records": hist_records}, f, separators=(",", ":"))
+        json.dump(
+            {
+                "schema_version": HIST_SCHEMA_VERSION,
+                "updated_utc": base_meta["updated_utc"],
+                "today_mst": today_mst.isoformat(),
+                "records": hist_records,
+                "obs": pruned_obs,
+            },
+            f,
+            separators=(",", ":"),
+        )
     with open(ALL_OUT_JSON, "w") as f:
         json.dump({**base_meta, "stations": all_stations_out}, f, separators=(",", ":"))
     with open(OUT_JSON, "w") as f:
