@@ -1,6 +1,6 @@
 {
-  "updated_utc": "2026-12-17 14:48 UTC",
-  "updated_mst": "2026-12-17 07:46 AM MST",
+  "updated_utc": "2026-12-17 17:07 UTC",
+  "updated_mst": "2026-12-17 10:05 AM MST",
   "hrrr_init_utc": "2026-12-17 12:00Z",
   "synoptic_cycle": "12Z",
   "stations": {
@@ -10406,9 +10406,9 @@
       "lat": 34.8122,
       "lon": -109.8925,
       "elev_ft": 5407,
-      "obs_date_label": "Sat, Dec 05",
-      "prev_obs_min": 29.0,
-      "prev_obs_max": 50.0,
+      "obs_date_label": "Wed, Dec 16",
+      "prev_obs_min": 19.0,
+      "prev_obs_max": 43.0,
       "primary_schema": "hyper",
       "best_by_kind": {
         "min": "hyper",
@@ -10437,10 +10437,10 @@
           "verify_date": "Thu, Dec 17",
           "selected_schema": "hyper",
           "raw_hrrr_f": 44.9,
-          "mos_f": 47.4,
-          "mos_eq_f": 46.7,
+          "mos_f": 47.3,
+          "mos_eq_f": 47.3,
           "ndfd_f": 46,
-          "delta_f": 1.4,
+          "delta_f": 1.3,
           "holdout_mos_mae": 3.35,
           "holdout_raw_mae": 4.55,
           "breakdown": [
@@ -10452,27 +10452,27 @@
             },
             {
               "term": "Robust Ridge+Huber MOS",
-              "value": 3.3,
+              "value": 3.68,
               "weight": 0.194,
-              "contrib": 0.64
+              "contrib": 0.71
             },
             {
               "term": "LightGBM L1 Trees",
-              "value": 1.15,
+              "value": 2.57,
               "weight": 0.183,
-              "contrib": 0.21
+              "contrib": 0.47
             },
             {
               "term": "CatBoost Symmetric L1",
-              "value": 0.91,
+              "value": 1.43,
               "weight": 0.169,
-              "contrib": 0.15
+              "contrib": 0.24
             },
             {
               "term": "Regional Pooled Peer MOS",
-              "value": 1.99,
+              "value": 1.52,
               "weight": 0.205,
-              "contrib": 0.41
+              "contrib": 0.31
             },
             {
               "term": "Historical Analog Twin",
@@ -10482,9 +10482,9 @@
             },
             {
               "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
-              "value": 0.93,
+              "value": 2.3,
               "weight": 0.203,
-              "contrib": 0.19
+              "contrib": 0.47
             },
             {
               "term": "82-Member Global Peer MOS",
@@ -10493,10 +10493,10 @@
               "contrib": 0.18
             },
             {
-              "term": "Causal Analog EWMA (12d obs)",
-              "value": 0.7,
+              "term": "Causal Analog EWMA (18d obs)",
+              "value": -0.03,
               "weight": 1.0,
-              "contrib": 0.7
+              "contrib": -0.03
             }
           ]
         },
@@ -10523,10 +10523,10 @@
           "verify_date": "Fri, Dec 18",
           "selected_schema": "hyper",
           "raw_hrrr_f": 21.5,
-          "mos_f": 16.6,
+          "mos_f": 16.3,
           "mos_eq_f": 16.0,
           "ndfd_f": 20,
-          "delta_f": -3.4,
+          "delta_f": -3.7,
           "holdout_mos_mae": 2.09,
           "holdout_raw_mae": 3.73,
           "breakdown": [
@@ -10567,10 +10567,10 @@
               "contrib": -0.39
             },
             {
-              "term": "Causal Analog EWMA (11d obs)",
-              "value": 0.55,
+              "term": "Causal Analog EWMA (18d obs)",
+              "value": 0.28,
               "weight": 1.0,
-              "contrib": 0.55
+              "contrib": 0.28
             }
           ]
         },
@@ -10592,10 +10592,10 @@
           "verify_date": "Fri, Dec 18",
           "selected_schema": "hyper",
           "raw_hrrr_f": 48.1,
-          "mos_f": 47.5,
-          "mos_eq_f": 46.8,
+          "mos_f": 47.7,
+          "mos_eq_f": 47.8,
           "ndfd_f": 46,
-          "delta_f": 1.5,
+          "delta_f": 1.7,
           "holdout_mos_mae": 3.38,
           "holdout_raw_mae": 4.87,
           "breakdown": [
@@ -10607,27 +10607,27 @@
             },
             {
               "term": "Robust Ridge+Huber MOS",
-              "value": -1.75,
+              "value": 0.4,
               "weight": 0.262,
-              "contrib": -0.46
+              "contrib": 0.11
             },
             {
               "term": "LightGBM L1 Trees",
-              "value": -1.21,
+              "value": 0.43,
               "weight": 0.165,
-              "contrib": -0.2
+              "contrib": 0.07
             },
             {
               "term": "CatBoost Symmetric L1",
-              "value": -2.83,
+              "value": -0.61,
               "weight": 0.192,
-              "contrib": -0.54
+              "contrib": -0.12
             },
             {
               "term": "Regional Pooled Peer MOS",
-              "value": -0.52,
+              "value": -1.75,
               "weight": 0.245,
-              "contrib": -0.13
+              "contrib": -0.43
             },
             {
               "term": "Historical Analog Twin",
@@ -10637,9 +10637,9 @@
             },
             {
               "term": "Tukey Quantile GBDT (Q25/Q50/Q75)",
-              "value": -1.24,
+              "value": 0.12,
               "weight": 0.028,
-              "contrib": -0.03
+              "contrib": 0.0
             },
             {
               "term": "82-Member Global Peer MOS",
@@ -10648,10 +10648,10 @@
               "contrib": 0.12
             },
             {
-              "term": "Causal Analog EWMA (11d obs)",
-              "value": 0.69,
+              "term": "Causal Analog EWMA (18d obs)",
+              "value": -0.17,
               "weight": 1.0,
-              "contrib": 0.69
+              "contrib": -0.17
             }
           ]
         }
